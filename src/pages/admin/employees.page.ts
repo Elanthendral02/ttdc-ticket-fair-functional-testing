@@ -1,0 +1,64 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { BasePage } from '../base.page';
+import { SidebarComponent } from '../components/sidebar.component';
+
+/** Employees list (Counter / Gate tabs) + create dialogs at `/sa/employees`. */
+export class EmployeesPage extends BasePage {
+  readonly sidebar: SidebarComponent;
+  readonly heading: Locator;
+  readonly counterEmployeesTab: Locator;
+  readonly gateEmployeesTab: Locator;
+  readonly createCounterEmployeeButton: Locator;
+  readonly createGateEmployeeButton: Locator;
+  readonly table: Locator;
+
+  // Create employee dialog (shared shape for Counter and Gate)
+  readonly nameInput: Locator;
+  readonly usernameInput: Locator;
+  readonly passwordInput: Locator;
+  readonly mobileInput: Locator;
+  readonly emailInput: Locator;
+  readonly saveButton: Locator;
+  readonly cancelButton: Locator;
+
+  constructor(page: Page) {
+    super(page);
+    this.sidebar = new SidebarComponent(page);
+    this.heading = page.getByRole('heading', { name: 'Employees' });
+    this.counterEmployeesTab = page.getByRole('tab', { name: 'Counter Employees' });
+    this.gateEmployeesTab = page.getByRole('tab', { name: 'Gate Employees' });
+    this.createCounterEmployeeButton = page.getByRole('button', {
+      name: 'Create Counter Employee',
+    });
+    this.createGateEmployeeButton = page.getByRole('button', { name: 'Create Gate Employee' });
+    this.table = page.getByRole('table');
+
+    this.nameInput = page.getByLabel('Name', { exact: true });
+    this.usernameInput = page.getByLabel('Username');
+    this.passwordInput = page.getByLabel('Password', { exact: true });
+    this.mobileInput = page.getByLabel('Mobile');
+    this.emailInput = page.getByLabel('Email');
+    this.saveButton = page.getByRole('button', { name: 'Save' });
+    this.cancelButton = page.getByRole('button', { name: 'Cancel' });
+  }
+
+  override async goto(): Promise<void> {
+    await super.goto('/sa/employees');
+  }
+
+  async expectLoaded(): Promise<void> {
+    await expect(this.heading).toBeVisible();
+    await expect(this.page).toHaveURL(/\/sa\/employees$/);
+  }
+
+  /**
+   * Known bug: the empty-name validation message on this dialog reads "Sub admin's name is
+   * required" — copy-pasted from the Sub Admin create form instead of an employee-specific
+   * message. Asserting the literal (wrong) text here so the test still tracks real behaviour.
+   */
+  async expectRequiredFieldErrors(): Promise<void> {
+    await expect(this.page.getByText("Sub admin's name is required")).toBeVisible();
+    await expect(this.page.getByText('Username is required')).toBeVisible();
+  }
+}

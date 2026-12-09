@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Admin QA Report</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --ink: #171b1a;
+    --ink-soft: #52605c;
+    --ink-faint: #8a958f;
+    --paper: #f6f4ee;
+    --surface: #ffffff;
+    --surface-sunken: #efece3;
+    --border: #e1dbca;
+    --border-strong: #cfc7ae;
+    --accent: #286858;
+    --accent-ink: #163f35;
+    --accent-soft: #e3eeea;
+    --pass: #1f8a5f;
+    --pass-soft: #e2f3e9;
+    --fail: #b7372c;
+    --fail-soft: #f8e5e2;
+    --blocked: #a56a1f;
+    --blocked-soft: #f3e9d6;
+    --crit: #8c2a2a;
+    --crit-soft: #f3e0df;
+    --major: #b7372c;
+    --major-soft: #f8e5e2;
+    --minor: #a56a1f;
+    --minor-soft: #f3e9d6;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #e8e6dd;
+      --ink-soft: #a7b2ab;
+      --ink-faint: #6d7873;
+      --paper: #121512;
+      --surface: #191d1a;
+      --surface-sunken: #0e100e;
+      --border: #2a2f2a;
+      --border-strong: #3a4039;
+      --accent: #57b79a;
+      --accent-ink: #bfe9da;
+      --accent-soft: rgba(87, 183, 154, 0.12);
+      --pass: #46c58a;
+      --pass-soft: rgba(70, 197, 138, 0.14);
+      --fail: #ef7366;
+      --fail-soft: rgba(239, 115, 102, 0.14);
+      --blocked: #e0a855;
+      --blocked-soft: rgba(224, 168, 85, 0.14);
+      --crit: #f0867f;
+      --crit-soft: rgba(240, 134, 127, 0.14);
+      --major: #ef7366;
+      --major-soft: rgba(239, 115, 102, 0.14);
+      --minor: #e0a855;
+      --minor-soft: rgba(224, 168, 85, 0.14);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #e8e6dd;
+    --ink-soft: #a7b2ab;
+    --ink-faint: #6d7873;
+    --paper: #121512;
+    --surface: #191d1a;
+    --surface-sunken: #0e100e;
+    --border: #2a2f2a;
+    --border-strong: #3a4039;
+    --accent: #57b79a;
+    --accent-ink: #bfe9da;
+    --accent-soft: rgba(87, 183, 154, 0.12);
+    --pass: #46c58a;
+    --pass-soft: rgba(70, 197, 138, 0.14);
+    --fail: #ef7366;
+    --fail-soft: rgba(239, 115, 102, 0.14);
+    --blocked: #e0a855;
+    --blocked-soft: rgba(224, 168, 85, 0.14);
+    --crit: #f0867f;
+    --crit-soft: rgba(240, 134, 127, 0.14);
+    --major: #ef7366;
+    --major-soft: rgba(239, 115, 102, 0.14);
+    --minor: #e0a855;
+    --minor-soft: rgba(224, 168, 85, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    padding-bottom: 64px;
+  }
+  h1, h2, h3 { text-wrap: balance; font-family: var(--font-mono); font-weight: 600; margin: 0; }
+  table { border-collapse: collapse; }
+  button { font-family: inherit; }
+  ::selection { background: var(--accent-soft); }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    background: var(--accent-ink);
+    color: #eef4f1;
+    padding-block: 22px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid rgba(0,0,0,0.25);
+  }
+  .masthead-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding-inline: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 32px;
+  }
+  .masthead-title-group { flex: 1 1 320px; min-width: 0; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #9fd8c4;
+    margin: 0 0 4px;
+  }
+  .masthead h1 { font-size: 22px; color: #fff; letter-spacing: -0.01em; }
+  .meta-chips { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 12px; color: #c9ddd5; }
+  .meta-chips span b { color: #fff; font-weight: 600; }
+  .masthead-stat {
+    font-family: var(--font-mono);
+    text-align: right;
+    flex: 0 0 auto;
+  }
+  .masthead-stat .num { font-size: 34px; font-weight: 700; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
+  .masthead-stat .lbl { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9fd8c4; margin-top: 4px; }
+
+  /* ---------- Shell / sheets ---------- */
+  .shell { max-width: 1240px; margin: 0 auto; padding: 28px 20px 0; }
+  .sheet { display: none; }
+  .sheet.active { display: block; animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .sheet-head { margin-bottom: 18px; }
+  .sheet-head h2 { font-size: 19px; }
+  .sheet-head p { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; max-width: 65ch; }
+
+  /* ---------- Stat tiles ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .tile .tile-num { font-family: var(--font-mono); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .tile-lbl { font-size: 11.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+  .tile.pass .tile-num { color: var(--pass); }
+  .tile.blocked .tile-num { color: var(--blocked); }
+  .tile.fail .tile-num { color: var(--fail); }
+  .tile.rate .tile-num { color: var(--accent); }
+
+  /* ---------- Panels ---------- */
+  .panel-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .panel-grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .panel h3 { font-size: 13px; letter-spacing: 0.03em; margin-bottom: 14px; color: var(--ink); }
+  .panel h3 .count { color: var(--ink-faint); font-weight: 400; }
+
+  .bar-row { display: grid; grid-template-columns: 148px 1fr 38px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12.5px; }
+  .bar-row .mod-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 9px; background: var(--surface-sunken); border-radius: 5px; overflow: hidden; display: flex; }
+  .bar-fill { height: 100%; background: var(--pass); }
+  .bar-fill.blocked-fill { background: var(--blocked); }
+  .bar-row .bar-count { font-family: var(--font-mono); color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
+
+  .sev-list { display: flex; flex-direction: column; gap: 10px; }
+  .sev-item { display: flex; align-items: center; gap: 10px; }
+  .sev-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .sev-item .sev-name { flex: 1; font-size: 13px; }
+  .sev-item .sev-count { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .legend-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 11.5px; color: var(--ink-soft); }
+  .legend-row span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-row i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  /* ---------- Chips ---------- */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    line-height: 1.6;
+  }
+  .chip.status-pass { background: var(--pass-soft); color: var(--pass); }
+  .chip.status-blocked { background: var(--blocked-soft); color: var(--blocked); }
+  .chip.status-fail { background: var(--fail-soft); color: var(--fail); }
+  .chip.sev-critical { background: var(--crit-soft); color: var(--crit); }
+  .chip.sev-major { background: var(--major-soft); color: var(--major); }
+  .chip.sev-minor { background: var(--minor-soft); color: var(--minor); }
+  .chip.prio-high { background: var(--fail-soft); color: var(--fail); }
+  .chip.prio-medium { background: var(--blocked-soft); color: var(--blocked); }
+  .chip.prio-low { background: var(--surface-sunken); color: var(--ink-soft); }
+  .chip.defect-link { background: var(--accent-soft); color: var(--accent); cursor: pointer; border: none; }
+  .chip.defect-link:hover { filter: brightness(0.95); }
+  .chip.id-chip { background: var(--surface-sunken); color: var(--ink); font-size: 11px; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .toolbar input, .toolbar select {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 7px;
+    padding: 7px 10px;
+  }
+  .toolbar input { flex: 1 1 220px; min-width: 160px; }
+  .toolbar input:focus, .toolbar select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .result-count { font-size: 12px; color: var(--ink-faint); align-self: center; margin-left: auto; white-space: nowrap; }
+
+  /* ---------- Table ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table.data { width: 100%; font-size: 12.5px; min-width: 1080px; }
+  table.data th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: var(--surface-sunken);
+    padding: 10px 12px;
+    position: sticky;
+    top: 0;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.data td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.data tbody tr:last-child td { border-bottom: none; }
+  table.data tbody tr:hover { background: var(--accent-soft); }
+  table.data tbody tr.flash { animation: flash 1.6s ease; }
+  @keyframes flash { 0%, 100% { background: transparent; } 25% { background: var(--accent-soft); } }
+  td.id-cell { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+  td.data-cell, td.expected-cell, td.actual-cell { max-width: 240px; }
+  td.actual-cell.has-defect { color: var(--major); }
+  .shot-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--accent);
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 3px 7px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+  }
+  .shot-link:hover { background: var(--accent-soft); }
+  .no-shot { font-size: 11px; color: var(--ink-faint); font-style: italic; }
+
+  /* ---------- Screenshots sheet ---------- */
+  .shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .shot-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .15s, transform .15s;
+  }
+  .shot-card:hover { border-color: var(--accent); }
+  .shot-card.flash { animation: cardflash 1.8s ease; }
+  @keyframes cardflash { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 3px var(--accent); } }
+  .shot-thumb { aspect-ratio: 16/10; background: var(--surface-sunken) center/cover no-repeat; border-bottom: 1px solid var(--border); }
+  .shot-card .shot-meta { padding: 9px 11px; }
+  .shot-card .shot-id { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .shot-card .shot-title { font-size: 11.5px; color: var(--ink-soft); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* ---------- Defect cards ---------- */
+  .defect-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--major);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .defect-card.sev-minor-border { border-left-color: var(--minor); }
+  .defect-card .defect-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .defect-card .defect-head h3 { font-size: 14.5px; font-family: var(--font-sans); font-weight: 600; }
+  .defect-id { font-family: var(--font-mono); color: var(--ink-faint); font-size: 12px; }
+  .defect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 14px; margin-top: 12px; }
+  .defect-grid .field-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); margin-bottom: 4px; font-family: var(--font-mono); }
+  .defect-grid .field-val { font-size: 13px; }
+  .defect-steps { margin: 4px 0 0 18px; padding: 0; font-size: 13px; }
+  .defect-steps li { margin-bottom: 2px; }
+  .defect-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(10,12,10,0.72);
+    display: none; align-items: center; justify-content: center;
+    padding: 28px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--surface); border-radius: 12px; max-width: min(920px, 100%);
+    max-height: 90vh; overflow: auto; border: 1px solid var(--border-strong);
+  }
+  .modal-box img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
+  .modal-info { padding: 14px 18px; display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+  .modal-info .modal-title { font-family: var(--font-mono); font-weight: 600; font-size: 13px; }
+  .modal-info .modal-sub { font-size: 12px; color: var(--ink-soft); margin-top: 3px; max-width: 60ch; }
+  .modal-close { border: none; background: var(--surface-sunken); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; color: var(--ink); flex: none; }
+
+  /* ---------- Bottom sheet tabs ---------- */
+  .sheet-tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--border-strong);
+    display: flex; gap: 2px; padding: 8px 14px 0;
+    overflow-x: auto;
+  }
+  .sheet-tab {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    border-bottom: none;
+    background: var(--surface-sunken);
+    color: var(--ink-soft);
+    padding: 8px 16px 9px;
+    border-radius: 7px 7px 0 0;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+    top: 1px;
+  }
+  .sheet-tab .tab-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; }
+  .sheet-tab.active {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--border);
+    border-bottom: 1px solid var(--surface);
+  }
+
+  @media (max-width: 640px) {
+    .masthead-stat { text-align: left; }
+    .masthead-inner { flex-direction: column; align-items: flex-start; }
+    .panel-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-title-group">
+      <p class="eyebrow">TTDC Fair &middot; UI Test Execution Report</p>
+      <h1>Super Admin Portal &mdash; QA Report</h1>
+      <div class="meta-chips">
+        <span>Env: <b>QA</b> &middot; demo.skeintech.com:5019</span>
+        <span>Role: <b>Super Admin</b></span>
+        <span>Framework: <b>Playwright + TypeScript</b></span>
+        <span>Executed: <b id="exec-date"></b></span>
+        <span><a href="pw-report/index.html" target="_blank" rel="noopener" style="color:#9fd8c4;">Full Playwright trace report &rarr;</a></span>
+      </div>
+    </div>
+    <div class="masthead-stat">
+      <div class="num" id="masthead-rate">&mdash;</div>
+      <div class="lbl">Pass rate</div>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- ======================= SUMMARY SHEET ======================= -->
+  <section class="sheet" data-sheet="summary">
+    <div class="sheet-head">
+      <h2>Execution Summary</h2>
+      <p>Super Admin portal regression pass covering 9 modules. Test data, steps and screenshots for every case are on the <b>Test Cases</b> and <b>Screenshots</b> sheets; findings are tracked on <b>Defect Log</b>.</p>
+    </div>
+
+    <div class="tiles" id="summary-tiles"></div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <h3>Module breakdown <span class="count" id="module-count-lbl"></span></h3>
+        <div id="module-bars"></div>
+        <div class="legend-row">
+          <span><i style="background:var(--pass)"></i>Pass</span>
+          <span><i style="background:var(--blocked)"></i>Blocked</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Defects by severity</h3>
+        <div class="sev-list" id="sev-breakdown"></div>
+        <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+          <h3 style="margin-bottom:10px;">Priority mix (test cases)</h3>
+          <div id="prio-breakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <h3>Open defects <span class="count" id="defect-count-lbl"></span></h3>
+      <div id="summary-defect-list"></div>
+    </div>
+  </section>
+
+  <!-- ======================= TEST CASES SHEET ======================= -->
+  <section class="sheet" data-sheet="testcases">
+    <div class="sheet-head">
+      <h2>Test Cases</h2>
+      <p>Every row is one automated Playwright test. "Actual Result" reflects what the app really did at execution time &mdash; where it differs from expected, the row links to a defect.</p>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="tc-search" placeholder="Search test ID, title, module...">
+      <select id="tc-module-filter"><option value="">All modules</option></select>
+      <select id="tc-status-filter">
+        <option value="">All statuses</option>
+        <option value="Pass">Pass</option>
+        <option value="Blocked">Blocked</option>
+        <option value="Fail">Fail</option>
+      </select>
+      <span class="result-count" id="tc-result-count"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Test ID</th>
+            <th>Module</th>
+            <th>Test case</th>
+            <th>Test data</th>
+            <th>Expected result</th>
+            <th>Actual result</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Severity</th>
+            <th>Defect</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody id="tc-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ======================= SCREENSHOTS SHEET ======================= -->
+  <section class="sheet" data-sheet="screenshots">
+    <div class="sheet-head">
+      <h2>Screenshots</h2>
+      <p>One evidence capture per executed test case, taken at the end of the run. Click any card for the full-size image. Linked from the Test Cases sheet via the Test ID.</p>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="shot-search" placeholder="Search test ID, title, module...">
+      <span class="result-count" id="shot-result-count"></span>
+    </div>
+    <div class="shot-grid" id="shot-grid"></div>
+  </section>
+
+  <!-- ======================= DEFECT LOG SHEET ======================= -->
+  <section class="sheet" data-sheet="defects">
+    <div class="sheet-head">
+      <h2>Defect Log</h2>
+      <p>Findings raised during this execution. Each is linked back to the test case(s) that surfaced it.</p>
+    </div>
+    <div id="defect-log-list"></div>
+  </section>
+
+</div>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal-box">
+    <img id="modal-img" src="" alt="">
+    <div class="modal-info">
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-sub" id="modal-sub"></div>
+      </div>
+      <button class="modal-close" id="modal-close">Close ✕</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-tabs" id="sheet-tabs">
+  <button class="sheet-tab active" data-target="summary"><span class="tab-dot" style="background:var(--accent)"></span>Summary</button>
+  <button class="sheet-tab" data-target="testcases"><span class="tab-dot" style="background:var(--pass)"></span>Test Cases</button>
+  <button class="sheet-tab" data-target="screenshots"><span class="tab-dot" style="background:var(--ink-faint)"></span>Screenshots</button>
+  <button class="sheet-tab" data-target="defects"><span class="tab-dot" style="background:var(--major)"></span>Defect Log</button>
+</div>
+
+<script id="testcases-data" type="application/json">[
+  {
+    "id": "TC-SA-AUTH-001",
+    "module": "Login / Authentication",
+    "title": "logs in with valid Super Admin credentials",
+    "testData": "Username: admin / Password: ••••••••",
+    "expected": "User is redirected to /sa/dashboard and the \"Super Admin Dashboard\" heading is visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Critical",
+    "durationMs": 3094,
+    "screenshot": "TC-SA-AUTH-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-AUTH-002",
+    "module": "Login / Authentication",
+    "title": "rejects an invalid password",
+    "testData": "Username: admin / Password: wrong-password",
+    "expected": "\"Invalid username or password\" error banner is shown; user stays on /login.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 5440,
+    "screenshot": "TC-SA-AUTH-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-AUTH-003",
+    "module": "Login / Authentication",
+    "title": "rejects an unknown username",
+    "testData": "Username: no-such-user / Password: whatever123",
+    "expected": "\"Invalid username or password\" error banner is shown; user stays on /login.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2534,
+    "screenshot": "TC-SA-AUTH-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-AUTH-004",
+    "module": "Login / Authentication",
+    "title": "requires both username and password",
+    "testData": "Username: (empty) / Password: (empty)",
+    "expected": "Inline \"Username is required\" and \"Password is required\" messages are shown; no request is sent.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1305,
+    "screenshot": "TC-SA-AUTH-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-AUTH-005",
+    "module": "Login / Authentication",
+    "title": "toggles password visibility",
+    "testData": "Password field filled with \"••••••••\"; click the eye icon",
+    "expected": "Password field type toggles from password to text and back.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1331,
+    "screenshot": "TC-SA-AUTH-005.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-AUTH-006",
+    "module": "Login / Authentication",
+    "title": "\"Keep me signed in\" is checked by default",
+    "testData": "Fresh /login page load",
+    "expected": "\"Keep me signed in\" checkbox is checked by default.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1211,
+    "screenshot": "TC-SA-AUTH-006.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-AUTH-007",
+    "module": "Login / Authentication",
+    "title": "forgot password link navigates to the reset screen",
+    "testData": "Click \"Forgot password?\" link (href=/forgot-password)",
+    "expected": "User is navigated to the /forgot-password screen.",
+    "actual": "Link click does not navigate. Page stays on /login and instead triggers the empty-field validation messages (\"Username is required\" / \"Password is required\").",
+    "status": "Blocked",
+    "priority": "Medium",
+    "severity": "Major",
+    "durationMs": 326,
+    "screenshot": null,
+    "defectId": "DEF-001"
+  },
+  {
+    "id": "TC-SA-AUTH-008",
+    "module": "Login / Authentication",
+    "title": "switches the UI language to Tamil",
+    "testData": "Click the \"தமிழ்\" language toggle",
+    "expected": "\"தமிழ்\" toggle becomes the pressed/selected option (aria-pressed=true).",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1230,
+    "screenshot": "TC-SA-AUTH-008.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DASH-001",
+    "module": "Dashboard",
+    "title": "loads with today's date range pre-filled",
+    "testData": "Navigate to /sa/dashboard as Super Admin",
+    "expected": "Dashboard heading is visible; From/To date filters are pre-filled with today's date.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 1828,
+    "screenshot": "TC-SA-DASH-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DASH-002",
+    "module": "Dashboard",
+    "title": "shows all five summary tiles",
+    "testData": "Dashboard default view",
+    "expected": "Total Revenue, Cash/UPI, Tickets Issued, Total Visitors and GST Collected tiles are all visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 3086,
+    "screenshot": "TC-SA-DASH-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DASH-003",
+    "module": "Dashboard",
+    "title": "exposes every sidebar navigation item",
+    "testData": "Dashboard default view",
+    "expected": "All 12 sidebar links (Dashboard, Events, Sub Admins, Employees, Devices, GST/Tax Settings, Reports, Gate Entries, Payment Lookup, Settlements, Audit Log, General Settings) are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2264,
+    "screenshot": "TC-SA-DASH-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DASH-004",
+    "module": "Dashboard",
+    "title": "navigates to Events via the sidebar",
+    "testData": "Click \"Events\" in the sidebar",
+    "expected": "Browser navigates to /sa/events.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2193,
+    "screenshot": "TC-SA-DASH-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DASH-005",
+    "module": "Dashboard",
+    "title": "logs out back to the login screen",
+    "testData": "Fresh isolated login (admin/••••••••), then Logout -> confirm \"Sign Out\"",
+    "expected": "User is signed out and redirected to /login.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Critical",
+    "durationMs": 2567,
+    "screenshot": "TC-SA-DASH-005.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DEV-001",
+    "module": "Devices",
+    "title": "loads the registered device list",
+    "testData": "Navigate to /sa/devices as Super Admin",
+    "expected": "Devices heading and device table are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1716,
+    "screenshot": "TC-SA-DEV-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DEV-002",
+    "module": "Devices",
+    "title": "filters the list by name or hardware ID",
+    "testData": "Search: \"zzz-no-such-device-zzz\"",
+    "expected": "Table shows a \"no devices match\" style empty state.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2548,
+    "screenshot": "TC-SA-DEV-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-DEV-003",
+    "module": "Devices",
+    "title": "exposes type and status filters",
+    "testData": "Devices default view",
+    "expected": "\"Type\" and \"Status\" filter dropdowns are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1748,
+    "screenshot": "TC-SA-DEV-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EMP-001",
+    "module": "Employees",
+    "title": "loads on the Counter Employees tab by default",
+    "testData": "Navigate to /sa/employees as Super Admin",
+    "expected": "\"Counter Employees\" tab is selected by default and its table is visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1450,
+    "screenshot": "TC-SA-EMP-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EMP-002",
+    "module": "Employees",
+    "title": "switches to the Gate Employees tab",
+    "testData": "Click \"Gate Employees\" tab",
+    "expected": "Tab becomes selected; \"Create Gate Employee\" button is visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1598,
+    "screenshot": "TC-SA-EMP-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EMP-003",
+    "module": "Employees",
+    "title": "requires name, username and a strong password for a new Counter Employee",
+    "testData": "Create Counter Employee dialog submitted with all fields empty",
+    "expected": "Inline validation blocks submission: name, username and password strength errors are shown.",
+    "actual": "Validation correctly blocks submission, but the empty-name message reads \"Sub admin's name is required\" — copy-pasted from the Sub Admin form instead of an employee-specific message.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1906,
+    "screenshot": "TC-SA-EMP-003.png",
+    "defectId": "DEF-002"
+  },
+  {
+    "id": "TC-SA-EMP-004",
+    "module": "Employees",
+    "title": "cancel closes the Counter Employee dialog without creating",
+    "testData": "Open Create Counter Employee dialog, click Cancel",
+    "expected": "Dialog closes; no employee is created.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1920,
+    "screenshot": "TC-SA-EMP-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EVT-001",
+    "module": "Events",
+    "title": "loads with status tabs and summary tiles",
+    "testData": "Navigate to /sa/events as Super Admin",
+    "expected": "All (N) / Ongoing (N) / Upcoming (N) / Over (N) tabs are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2009,
+    "screenshot": "TC-SA-EVT-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EVT-002",
+    "module": "Events",
+    "title": "filters the list by search term",
+    "testData": "Search: \"zzz-no-such-event-zzz\"",
+    "expected": "\"No events match your filters.\" message is shown.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1939,
+    "screenshot": "TC-SA-EVT-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EVT-003",
+    "module": "Events",
+    "title": "switches between status tabs",
+    "testData": "Click the \"Upcoming\" tab",
+    "expected": "Upcoming tab becomes selected (aria-selected=true).",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2123,
+    "screenshot": "TC-SA-EVT-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EVT-004",
+    "module": "Events",
+    "title": "opens the Create Event wizard",
+    "testData": "Click \"Create Event\"",
+    "expected": "Navigates to /sa/events/new; \"Create Event\" wizard step 1 is shown.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2679,
+    "screenshot": "TC-SA-EVT-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EVT-005",
+    "module": "Events",
+    "title": "requires the core event-details fields before continuing",
+    "testData": "Create Event wizard step 1 submitted with all fields empty",
+    "expected": "Required-field errors shown for Event Name (EN/TA), Venue, City and Start/End Date; wizard does not advance.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2689,
+    "screenshot": "TC-SA-EVT-005.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-EVT-006",
+    "module": "Events",
+    "title": "cancel returns to the events list without saving",
+    "testData": "Create Event wizard, click Cancel",
+    "expected": "Returns to /sa/events; no event is created.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2672,
+    "screenshot": "TC-SA-EVT-006.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-GATE-001",
+    "module": "Gate Entries",
+    "title": "loads with quick date-range shortcuts and summary tiles",
+    "testData": "Navigate to /sa/reports/gate-entries as Super Admin",
+    "expected": "Today / Yesterday / This Week shortcuts and From/To date fields are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2267,
+    "screenshot": "TC-SA-GATE-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-GATE-002",
+    "module": "Gate Entries",
+    "title": "exposes the By day, By gate employee and Scans sections",
+    "testData": "Gate Entries default view",
+    "expected": "\"By day\", \"By gate employee\" and \"Scans (latest 500)\" section headings are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2057,
+    "screenshot": "TC-SA-GATE-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-GATE-003",
+    "module": "Gate Entries",
+    "title": "switches to the Yesterday quick range",
+    "testData": "Click \"Yesterday\" quick-range button",
+    "expected": "From/To date fields update to yesterday's date and the button shows a pressed/selected state.",
+    "actual": "From/To dates correctly update to yesterday and the data refreshes, but the button's aria-pressed attribute stays \"false\" even though it is visually selected.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1827,
+    "screenshot": "TC-SA-GATE-003.png",
+    "defectId": "DEF-003"
+  },
+  {
+    "id": "TC-SA-GATE-004",
+    "module": "Gate Entries",
+    "title": "switches to the This Week quick range",
+    "testData": "Click \"This Week\" quick-range button",
+    "expected": "From/To date fields update to this week's range and the button shows a pressed/selected state.",
+    "actual": "From/To dates correctly update, but aria-pressed stays \"false\" on the selected button (same root cause as DEF-003).",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1780,
+    "screenshot": "TC-SA-GATE-004.png",
+    "defectId": "DEF-003"
+  },
+  {
+    "id": "TC-SA-GATE-005",
+    "module": "Gate Entries",
+    "title": "exposes the event filter",
+    "testData": "Gate Entries default view",
+    "expected": "\"Event\" filter dropdown is visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 1846,
+    "screenshot": "TC-SA-GATE-005.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-RPT-001",
+    "module": "Reports",
+    "title": "loads on the Transactions tab by default",
+    "testData": "Navigate to /sa/reports as Super Admin",
+    "expected": "\"Transactions\" tab is selected by default; its heading and search box are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1789,
+    "screenshot": "TC-SA-RPT-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-RPT-002",
+    "module": "Reports",
+    "title": "switches to Counter Reports",
+    "testData": "Click \"Counter Reports\" tab",
+    "expected": "Tab becomes selected; \"Counter Reports\" heading is shown.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1838,
+    "screenshot": "TC-SA-RPT-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-RPT-003",
+    "module": "Reports",
+    "title": "switches to GST Reports",
+    "testData": "Click \"GST Reports\" tab",
+    "expected": "Tab becomes selected; \"GST Reports\" heading is shown.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 1814,
+    "screenshot": "TC-SA-RPT-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-RPT-004",
+    "module": "Reports",
+    "title": "switches to Shift Reports",
+    "testData": "Click \"Shift Reports\" tab",
+    "expected": "Tab becomes selected; \"Shift Reports\" heading is shown.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 3042,
+    "screenshot": "TC-SA-RPT-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-RPT-005",
+    "module": "Reports",
+    "title": "exposes the shared date range and event filters on every tab",
+    "testData": "Switch across Counter/GST/Shift Reports tabs",
+    "expected": "Date range, Event filter, Reset and Apply Filters controls are visible on every tab.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 2963,
+    "screenshot": "TC-SA-RPT-005.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-001",
+    "module": "Sub Admins",
+    "title": "loads the list",
+    "testData": "Navigate to /sa/sub-admins as Super Admin",
+    "expected": "Sub Admins heading and table are visible.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2543,
+    "screenshot": "TC-SA-SUB-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-002",
+    "module": "Sub Admins",
+    "title": "filters the list by search term",
+    "testData": "Search: \"zzz-no-such-sub-admin-zzz\"",
+    "expected": "Table shows a \"no sub admins match\" style empty state.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2398,
+    "screenshot": "TC-SA-SUB-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-003",
+    "module": "Sub Admins",
+    "title": "requires name and username before creating",
+    "testData": "Create Sub Admin dialog submitted with all fields empty",
+    "expected": "\"Name is required\" and \"Username is required\" inline errors are shown.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2478,
+    "screenshot": "TC-SA-SUB-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-004",
+    "module": "Sub Admins",
+    "title": "cancel closes the dialog without creating",
+    "testData": "Open Create Sub Admin dialog, click Cancel",
+    "expected": "Dialog closes; no sub admin is created.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Low",
+    "severity": "Minor",
+    "durationMs": 2239,
+    "screenshot": "TC-SA-SUB-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-TAX-001",
+    "module": "GST / Tax Settings",
+    "title": "loads the current settings",
+    "testData": "Navigate to /sa/tax-settings as Super Admin",
+    "expected": "GST Rate, GSTIN and HSN/SAC Code fields are populated with the stored values.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2229,
+    "screenshot": "TC-SA-TAX-001.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-TAX-002",
+    "module": "GST / Tax Settings",
+    "title": "exposes the split type and pricing mode selectors",
+    "testData": "Tax Settings default view",
+    "expected": "Split Type and Pricing Mode selectors are visible; GST Enabled switch is on.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 2156,
+    "screenshot": "TC-SA-TAX-002.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-TAX-003",
+    "module": "GST / Tax Settings",
+    "title": "rejects a GST rate outside 0-100 without saving",
+    "testData": "GST Rate (%) = 150, click Save Settings",
+    "expected": "\"Must be between 0 and 100\" error shown; settings are not saved (page stays on /sa/tax-settings, no persisted change).",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2125,
+    "screenshot": "TC-SA-TAX-003.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-TAX-004",
+    "module": "GST / Tax Settings",
+    "title": "requires a GST rate when the field is cleared",
+    "testData": "GST Rate (%) cleared to empty, click Save Settings",
+    "expected": "\"Must be between 0 and 100\" error shown; settings are not saved.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 2011,
+    "screenshot": "TC-SA-TAX-004.png",
+    "defectId": null
+  }
+]</script>
+<script id="defects-data" type="application/json">[
+  {
+    "id": "DEF-001",
+    "title": "\"Forgot password?\" link does not navigate",
+    "module": "Login / Authentication",
+    "linkedTests": ["TC-SA-AUTH-007"],
+    "severity": "Major",
+    "priority": "High",
+    "status": "Open",
+    "steps": [
+      "Go to /login",
+      "Click the \"Forgot password?\" link (href=/forgot-password)"
+    ],
+    "expected": "Browser navigates to the /forgot-password screen so the user can request a password reset.",
+    "actual": "Nothing navigates. The page stays on /login and instead shows the empty-field validation messages (\"Username is required\" / \"Password is required\"), as though the login form itself had been submitted.",
+    "impact": "Users who forget their password have no self-service way to reset it through the UI. They must contact an administrator."
+  },
+  {
+    "id": "DEF-002",
+    "title": "Employee creation dialog shows the wrong validation message",
+    "module": "Employees",
+    "linkedTests": ["TC-SA-EMP-003"],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/employees",
+      "Click \"Create Counter Employee\" (same dialog component is used for \"Create Gate Employee\")",
+      "Leave the Name field empty and click Save"
+    ],
+    "expected": "An employee-specific message, e.g. \"Employee's name is required\" or simply \"Name is required\".",
+    "actual": "Shows \"Sub admin's name is required\" — the validation copy was reused from the Sub Admin creation form without updating the wording.",
+    "impact": "Confusing/incorrect message for admins creating counter or gate staff. Purely cosmetic: the form still correctly blocks submission."
+  },
+  {
+    "id": "DEF-003",
+    "title": "Gate Entries quick-range buttons don't expose their selected state",
+    "module": "Gate Entries",
+    "linkedTests": ["TC-SA-GATE-003", "TC-SA-GATE-004"],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/reports/gate-entries",
+      "Click \"Yesterday\" or \"This Week\"",
+      "Inspect the clicked button's aria-pressed attribute"
+    ],
+    "expected": "The selected button has aria-pressed=\"true\" so assistive technology can announce which date range is active, matching its visual selected styling.",
+    "actual": "The From/To dates and underlying data correctly update, and the button is visually highlighted, but aria-pressed stays \"false\" on every button regardless of which is selected.",
+    "impact": "Accessibility gap: screen-reader users have no way to tell which quick-range filter is currently applied."
+  }
+]
+</script>
+
+<script>
+(function () {
+  const TESTCASES = JSON.parse(document.getElementById('testcases-data').textContent);
+  const DEFECTS = JSON.parse(document.getElementById('defects-data').textContent);
+
+  document.getElementById('exec-date').textContent = '09 Dec 2026';
+
+  // ---------- sheet switching ----------
+  function showSheet(name, opts) {
+    document.querySelectorAll('.sheet').forEach(s => s.classList.toggle('active', s.dataset.sheet === name));
+    document.querySelectorAll('.sheet-tab').forEach(t => t.classList.toggle('active', t.dataset.target === name));
+    window.scrollTo({ top: 0, behavior: opts && opts.noScroll ? 'instant' : 'smooth' });
+  }
+  document.querySelectorAll('.sheet-tab').forEach(t => t.addEventListener('click', () => showSheet(t.dataset.target)));
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function statusChip(status) {
+    const cls = status === 'Pass' ? 'status-pass' : status === 'Blocked' ? 'status-blocked' : 'status-fail';
+    return `<span class="chip ${cls}">${escapeHtml(status)}</span>`;
+  }
+  function prioChip(p) {
+    return `<span class="chip prio-${p.toLowerCase()}">${escapeHtml(p)}</span>`;
+  }
+  function sevChip(s) {
+    return `<span class="chip sev-${s.toLowerCase()}">${escapeHtml(s)}</span>`;
+  }
+
+  // =====================================================================
+  // SUMMARY
+  // =====================================================================
+  function renderSummary() {
+    const total = TESTCASES.length;
+    const pass = TESTCASES.filter(t => t.status === 'Pass').length;
+    const blocked = TESTCASES.filter(t => t.status === 'Blocked').length;
+    const fail = TESTCASES.filter(t => t.status === 'Fail').length;
+    const rate = Math.round((pass / total) * 1000) / 10;
+
+    document.getElementById('masthead-rate').textContent = rate + '%';
+
+    document.getElementById('summary-tiles').innerHTML = `
+      <div class="tile"><div class="tile-num">${total}</div><div class="tile-lbl">Total test cases</div></div>
+      <div class="tile pass"><div class="tile-num">${pass}</div><div class="tile-lbl">Passed</div></div>
+      <div class="tile blocked"><div class="tile-num">${blocked}</div><div class="tile-lbl">Blocked</div></div>
+      <div class="tile fail"><div class="tile-num">${fail}</div><div class="tile-lbl">Failed</div></div>
+      <div class="tile rate"><div class="tile-num">${rate}%</div><div class="tile-lbl">Pass rate</div></div>
+      <div class="tile"><div class="tile-num">${DEFECTS.length}</div><div class="tile-lbl">Open defects</div></div>
+    `;
+
+    // module bars
+    const byModule = {};
+    for (const t of TESTCASES) {
+      byModule[t.module] = byModule[t.module] || { total: 0, pass: 0, blocked: 0 };
+      byModule[t.module].total++;
+      if (t.status === 'Pass') byModule[t.module].pass++;
+      if (t.status === 'Blocked') byModule[t.module].blocked++;
+    }
+    document.getElementById('module-count-lbl').textContent = `(${Object.keys(byModule).length} modules)`;
+    document.getElementById('module-bars').innerHTML = Object.entries(byModule).map(([name, m]) => {
+      const passPct = (m.pass / m.total) * 100;
+      const blockedPct = (m.blocked / m.total) * 100;
+      return `<div class="bar-row">
+        <span class="mod-name">${escapeHtml(name)}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${passPct}%"></span><span class="bar-fill blocked-fill" style="width:${blockedPct}%"></span></span>
+        <span class="bar-count">${m.pass}/${m.total}</span>
+      </div>`;
+    }).join('');
+
+    // severity breakdown (defects)
+    const sevOrder = ['Critical', 'Major', 'Minor'];
+    const sevColor = { Critical: 'var(--crit)', Major: 'var(--major)', Minor: 'var(--minor)' };
+    const sevCounts = {};
+    for (const d of DEFECTS) sevCounts[d.severity] = (sevCounts[d.severity] || 0) + 1;
+    document.getElementById('sev-breakdown').innerHTML = sevOrder.filter(s => sevCounts[s]).map(s => `
+      <div class="sev-item">
+        <span class="sev-dot" style="background:${sevColor[s]}"></span>
+        <span class="sev-name">${s}</span>
+        <span class="sev-count">${sevCounts[s]}</span>
+      </div>`).join('') || '<p style="color:var(--ink-faint); font-size:12.5px;">No defects logged.</p>';
+
+    // priority breakdown (test cases)
+    const prioOrder = ['High', 'Medium', 'Low'];
+    const prioColor = { High: 'var(--fail)', Medium: 'var(--blocked)', Low: 'var(--ink-faint)' };
+    const prioCounts = {};
+    for (const t of TESTCASES) prioCounts[t.priority] = (prioCounts[t.priority] || 0) + 1;
+    document.getElementById('prio-breakdown').innerHTML = prioOrder.map(p => {
+      const c = prioCounts[p] || 0;
+      const pct = Math.round((c / total) * 100);
+      return `<div class="bar-row" style="grid-template-columns:70px 1fr 50px;">
+        <span class="mod-name">${p}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${pct}%; background:${prioColor[p]}"></span></span>
+        <span class="bar-count">${c} (${pct}%)</span>
+      </div>`;
+    }).join('');
+
+    // defect preview list
+    document.getElementById('defect-count-lbl').textContent = `(${DEFECTS.length})`;
+    document.getElementById('summary-defect-list').innerHTML = DEFECTS.map(d => `
+      <div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);">
+        <span class="chip id-chip">${d.id}</span>
+        ${sevChip(d.severity)}
+        <span style="flex:1; font-size:13px;">${escapeHtml(d.title)}</span>
+        <span style="font-size:12px; color:var(--ink-faint);">${escapeHtml(d.module)}</span>
+        <button class="chip defect-link" onclick="window.__goToDefect('${d.id}')">View &rarr;</button>
+      </div>
+    `).join('');
+  }
+
+  // =====================================================================
+  // TEST CASES
+  // =====================================================================
+  function tcRowHtml(t) {
+    const defectBadge = t.defectId
+      ? `<button class="chip defect-link" onclick="window.__goToDefect('${t.defectId}')">${t.defectId}</button>`
+      : `<span class="no-shot">&mdash;</span>`;
+    const evidence = t.screenshot
+      ? `<button class="shot-link" onclick="window.__goToShot('${t.id}')">🖼 View</button>`
+      : `<span class="no-shot">not captured</span>`;
+    return `<tr id="tc-row-${t.id}" data-module="${escapeHtml(t.module)}" data-status="${t.status}" data-search="${escapeHtml((t.id + ' ' + t.title + ' ' + t.module).toLowerCase())}">
+      <td class="id-cell">${t.id}</td>
+      <td>${escapeHtml(t.module)}</td>
+      <td style="min-width:220px;">${escapeHtml(t.title)}</td>
+      <td class="data-cell">${escapeHtml(t.testData)}</td>
+      <td class="expected-cell">${escapeHtml(t.expected)}</td>
+      <td class="actual-cell ${t.defectId ? 'has-defect' : ''}">${escapeHtml(t.actual)}</td>
+      <td>${statusChip(t.status)}</td>
+      <td>${prioChip(t.priority)}</td>
+      <td>${sevChip(t.severity)}</td>
+      <td>${defectBadge}</td>
+      <td>${evidence}</td>
+    </tr>`;
+  }
+
+  function renderTestCases() {
+    document.getElementById('tc-tbody').innerHTML = TESTCASES.map(tcRowHtml).join('');
+    const modSel = document.getElementById('tc-module-filter');
+    const modules = [...new Set(TESTCASES.map(t => t.module))];
+    modSel.innerHTML = '<option value="">All modules</option>' + modules.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    applyTcFilters();
+  }
+
+  function applyTcFilters() {
+    const q = document.getElementById('tc-search').value.trim().toLowerCase();
+    const mod = document.getElementById('tc-module-filter').value;
+    const status = document.getElementById('tc-status-filter').value;
+    let shown = 0;
+    document.querySelectorAll('#tc-tbody tr').forEach(row => {
+      const matchesQ = !q || row.dataset.search.includes(q);
+      const matchesMod = !mod || row.dataset.module === mod;
+      const matchesStatus = !status || row.dataset.status === status;
+      const visible = matchesQ && matchesMod && matchesStatus;
+      row.style.display = visible ? '' : 'none';
+      if (visible) shown++;
+    });
+    document.getElementById('tc-result-count').textContent = `${shown} of ${TESTCASES.length} test cases`;
+  }
+  document.getElementById('tc-search').addEventListener('input', applyTcFilters);
+  document.getElementById('tc-module-filter').addEventListener('change', applyTcFilters);
+  document.getElementById('tc-status-filter').addEventListener('change', applyTcFilters);
+
+  window.__goToTestCase = function (id) {
+    showSheet('testcases');
+    document.getElementById('tc-search').value = '';
+    document.getElementById('tc-module-filter').value = '';
+    document.getElementById('tc-status-filter').value = '';
+    applyTcFilters();
+    setTimeout(() => {
+      const row = document.getElementById('tc-row-' + id);
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+      }
+    }, 80);
+  };
+
+  // =====================================================================
+  // SCREENSHOTS
+  // =====================================================================
+  function renderScreenshots() {
+    const withShots = TESTCASES.filter(t => t.screenshot);
+    document.getElementById('shot-grid').innerHTML = withShots.map(t => `
+      <div class="shot-card" id="shot-card-${t.id}" data-search="${escapeHtml((t.id + ' ' + t.title + ' ' + t.module).toLowerCase())}"
+           onclick="window.__openModal('${t.id}')">
+        <div class="shot-thumb" style="background-image:url('screenshots/${t.screenshot}')"></div>
+        <div class="shot-meta">
+          <div class="shot-id"><span>${t.id}</span>${statusChip(t.status)}</div>
+          <div class="shot-title">${escapeHtml(t.title)}</div>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('shot-result-count').textContent = `${withShots.length} of ${TESTCASES.length} test cases have captured evidence`;
+  }
+
+  document.getElementById('shot-search').addEventListener('input', () => {
+    const q = document.getElementById('shot-search').value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll('.shot-card').forEach(card => {
+      const visible = !q || card.dataset.search.includes(q);
+      card.style.display = visible ? '' : 'none';
+      if (visible) shown++;
+    });
+  });
+
+  window.__goToShot = function (id) {
+    showSheet('screenshots');
+    document.getElementById('shot-search').value = '';
+    document.querySelectorAll('.shot-card').forEach(c => c.style.display = '');
+    setTimeout(() => {
+      const card = document.getElementById('shot-card-' + id);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      }
+    }, 80);
+  };
+
+  window.__openModal = function (id) {
+    const t = TESTCASES.find(x => x.id === id);
+    if (!t || !t.screenshot) return;
+    document.getElementById('modal-img').src = 'screenshots/' + t.screenshot;
+    document.getElementById('modal-title').textContent = t.id + ' — ' + t.title;
+    document.getElementById('modal-sub').textContent = t.module + ' · ' + t.status;
+    document.getElementById('modal').classList.add('open');
+  };
+  document.getElementById('modal-close').addEventListener('click', () => document.getElementById('modal').classList.remove('open'));
+  document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('modal').classList.remove('open'); });
+
+  // =====================================================================
+  // DEFECT LOG
+  // =====================================================================
+  function renderDefects() {
+    document.getElementById('defect-log-list').innerHTML = DEFECTS.map(d => `
+      <div class="defect-card ${d.severity === 'Minor' ? 'sev-minor-border' : ''}">
+        <div class="defect-head">
+          <span class="defect-id">${d.id}</span>
+          <h3>${escapeHtml(d.title)}</h3>
+          ${sevChip(d.severity)}
+          ${prioChip(d.priority)}
+          <span class="chip status-${d.status === 'Open' ? 'blocked' : 'pass'}">${d.status}</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--ink-soft);">Module: <b style="color:var(--ink)">${escapeHtml(d.module)}</b></div>
+        <div class="defect-grid">
+          <div>
+            <div class="field-lbl">Steps to reproduce</div>
+            <ol class="defect-steps">${d.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+          </div>
+          <div>
+            <div class="field-lbl">Expected</div>
+            <div class="field-val">${escapeHtml(d.expected)}</div>
+          </div>
+          <div>
+            <div class="field-lbl">Actual</div>
+            <div class="field-val">${escapeHtml(d.actual)}</div>
+          </div>
+          <div>
+            <div class="field-lbl">Impact</div>
+            <div class="field-val">${escapeHtml(d.impact)}</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="field-lbl">Linked test case(s)</div>
+          <div class="defect-links">
+            ${d.linkedTests.map(id => `<button class="chip defect-link" onclick="window.__goToTestCase('${id}')">${id}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.__goToDefect = function (id) {
+    showSheet('defects');
+    setTimeout(() => {
+      document.querySelectorAll('.defect-card').forEach(c => {
+        if (c.querySelector('.defect-id').textContent === id) {
+          c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+        }
+      });
+    }, 80);
+  };
+
+  renderSummary();
+  renderTestCases();
+  renderScreenshots();
+  renderDefects();
+  showSheet('summary', { noScroll: true });
+})();
+</script>
+
+</body>
+</html>

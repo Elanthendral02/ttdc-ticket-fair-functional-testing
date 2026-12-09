@@ -1,0 +1,49 @@
+[
+  {
+    "id": "DEF-001",
+    "title": "\"Forgot password?\" link does not navigate",
+    "module": "Login / Authentication",
+    "linkedTests": ["TC-SA-AUTH-007"],
+    "severity": "Major",
+    "priority": "High",
+    "status": "Open",
+    "steps": ["Go to /login", "Click the \"Forgot password?\" link (href=/forgot-password)"],
+    "expected": "Browser navigates to the /forgot-password screen so the user can request a password reset.",
+    "actual": "Nothing navigates. The page stays on /login and instead shows the empty-field validation messages (\"Username is required\" / \"Password is required\"), as though the login form itself had been submitted.",
+    "impact": "Users who forget their password have no self-service way to reset it through the UI. They must contact an administrator."
+  },
+  {
+    "id": "DEF-002",
+    "title": "Employee creation dialog shows the wrong validation message",
+    "module": "Employees",
+    "linkedTests": ["TC-SA-EMP-003"],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/employees",
+      "Click \"Create Counter Employee\" (same dialog component is used for \"Create Gate Employee\")",
+      "Leave the Name field empty and click Save"
+    ],
+    "expected": "An employee-specific message, e.g. \"Employee's name is required\" or simply \"Name is required\".",
+    "actual": "Shows \"Sub admin's name is required\" — the validation copy was reused from the Sub Admin creation form without updating the wording.",
+    "impact": "Confusing/incorrect message for admins creating counter or gate staff. Purely cosmetic: the form still correctly blocks submission."
+  },
+  {
+    "id": "DEF-003",
+    "title": "Gate Entries quick-range buttons don't expose their selected state",
+    "module": "Gate Entries",
+    "linkedTests": ["TC-SA-GATE-003", "TC-SA-GATE-004"],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/reports/gate-entries",
+      "Click \"Yesterday\" or \"This Week\"",
+      "Inspect the clicked button's aria-pressed attribute"
+    ],
+    "expected": "The selected button has aria-pressed=\"true\" so assistive technology can announce which date range is active, matching its visual selected styling.",
+    "actual": "The From/To dates and underlying data correctly update, and the button is visually highlighted, but aria-pressed stays \"false\" on every button regardless of which is selected.",
+    "impact": "Accessibility gap: screen-reader users have no way to tell which quick-range filter is currently applied."
+  }
+]

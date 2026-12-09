@@ -50,6 +50,14 @@ export default defineConfig({
       testMatch: /global\.teardown\.ts/,
     },
     {
+      name: 'auth',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: roleConfigs['super-admin'].baseURL,
+      },
+      testDir: './tests/auth',
+    },
+    {
       name: 'super-admin',
       use: {
         ...devices['Desktop Chrome'],

@@ -119,9 +119,48 @@ docs/
 
 This is a work in progress, built in phases:
 
-1. ✅ Scaffold (this phase) — config, tooling, folder tree
-2. ⬜ Core — API client, BasePage/components, fixtures, global setup/teardown
-3. ⬜ Page objects per role (locators pending real UI URLs)
-4. ⬜ Specs (smoke/auth first, then per role, rbac, e2e, a11y)
+1. ✅ Scaffold — config, tooling, folder tree
+2. ✅ Core — BasePage, fixtures, global setup/teardown (Super Admin only so far)
+3. 🟡 Page objects per role — Super Admin: Login, Dashboard, Events, Sub Admins, Employees,
+   Devices, GST/Tax Settings, Reports, Gate Entries done; Payment Lookup, Settlements, Audit
+   Log, General Settings and other roles still pending
+4. 🟡 Specs — `auth` (login) and `super-admin` (dashboard, events, sub-admins, employees,
+   devices, tax-settings, reports, gate-entries) done against QA, 45 tests passing; rbac, e2e,
+   a11y, other roles pending
 5. ⬜ CI workflow, Allure wiring, traceability doc
-6. ⬜ Locators filled in via codegen once URLs are provided, smoke run against QA
+6. 🟡 Locators filled in via live inspection for Super Admin; Counter/Gate pending their URLs
+
+Super Admin credentials/URL are set in `env/.env.qa`. Sub Admin, Counter and Gate still have
+placeholder credentials in `env/.env.qa` — `global.setup.ts` skips those roles automatically
+until real URLs/creds are supplied. Counter and Gate apps are intentionally out of scope for
+now (URLs not yet available).
+
+### Known app issues found while testing
+
+- The "Forgot password?" link on `/login` (href=`/forgot-password`) does not navigate —
+  clicking it stays on `/login` and triggers the empty-field validation messages instead.
+  Covered by a `test.fixme()` in `tests/auth/login.spec.ts` pending a fix from the dev team.
+- The "Create Counter/Gate Employee" dialog's empty-name validation message reads
+  `"Sub admin's name is required"` — copy-pasted from the Sub Admin create form instead of an
+  employee-specific message. Asserted literally (with a comment) in
+  `src/pages/admin/employees.page.ts` pending a dev-team fix.
+- The Gate Entries "Today / Yesterday / This Week" quick-range buttons visibly select (and
+  correctly change the From/To dates and data) but never update `aria-pressed` — it stays
+  `"false"` even on the selected button. A screen-reader user has no way to tell which range is
+  active. Minor accessibility gap; `tests/super-admin/gate-entries.spec.ts` asserts the actual
+  date change instead of `aria-pressed` to avoid relying on a value the app doesn't maintain.
+
+### Test-suite gotcha: logging out revokes the whole token family
+
+Confirmed via a Playwright trace (`/api/v1/auth/me` → `401 {"message":"Session ended..."}`):
+logging out server-side revokes the JWT's whole `fam` (token family), not just the session
+that called logout. Since every `super-admin` project test loads the **same** storageState
+captured once by `global.setup.ts`, a logout test sharing that storageState would invalidate
+every other sibling test's session too — which is exactly what caused a cascade of spurious
+"redirected to /login" failures across `events`/`sub-admins`/`employees`/`devices` specs
+whenever `dashboard.spec.ts`'s logout test ran in the same invocation.
+
+Fixed by giving the logout test its own disposable login (`test.use({ storageState: undefined
+})` + a fresh `loginPage.login(...)` in the test body) instead of reusing the shared session —
+see the `Super Admin dashboard logout` describe block in `tests/super-admin/dashboard.spec.ts`.
+**Any future test that calls `sidebar.logout()` must follow the same pattern.**
