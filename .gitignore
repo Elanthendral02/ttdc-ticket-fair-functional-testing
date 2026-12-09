@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+
+# env files (secrets) - keep only env/.env.example committed
+env/.env
+env/.env.dev
+env/.env.qa
+env/.env.uat
+env/.env.prod
+.env
+.env.*
+!env/.env.example
+
+# auth / storage state (contains session tokens)
+.auth/
+
+# test artifacts
+test-results/
+playwright-report/
+reports/
+blob-report/
+allure-results/
+allure-report/
+
+# logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

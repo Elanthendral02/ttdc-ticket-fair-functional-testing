@@ -1,0 +1,8 @@
+node_modules
+dist
+.auth
+reports
+playwright-report
+test-results
+allure-results
+*.csv

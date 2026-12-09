@@ -1,0 +1,63 @@
+{
+  "name": "ttdc-ui-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend (UI) end-to-end test automation for the TTDC Fair Ticketing System, built with Playwright + TypeScript.",
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test",
+    "test:dev": "cross-env TEST_ENV=dev playwright test",
+    "test:qa": "cross-env TEST_ENV=qa playwright test",
+    "test:uat": "cross-env TEST_ENV=uat playwright test",
+    "test:prod:readonly": "cross-env TEST_ENV=prod playwright test --grep @readonly",
+    "smoke:qa": "cross-env TEST_ENV=qa playwright test --grep @smoke",
+    "role:super-admin": "cross-env TEST_ENV=qa playwright test --project=super-admin",
+    "role:sub-admin": "cross-env TEST_ENV=qa playwright test --project=sub-admin",
+    "role:counter": "cross-env TEST_ENV=qa playwright test --project=counter",
+    "role:gate": "cross-env TEST_ENV=qa playwright test --project=gate",
+    "role:customer": "cross-env TEST_ENV=qa playwright test --project=public",
+    "e2e": "cross-env TEST_ENV=qa playwright test tests/e2e --grep @e2e",
+    "a11y": "cross-env TEST_ENV=qa playwright test tests/a11y --grep @a11y",
+    "report": "playwright show-report",
+    "allure:generate": "allure generate ./reports/allure-results --clean -o ./reports/allure-report",
+    "allure:open": "allure open ./reports/allure-report",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "format": "prettier --write \"**/*.{ts,json,md,yml,yaml}\"",
+    "typecheck": "tsc --noEmit",
+    "codegen": "playwright codegen",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "@faker-js/faker": "^9.3.0",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "@typescript-eslint/eslint-plugin": "^8.18.1",
+    "@typescript-eslint/parser": "^8.18.1",
+    "allure-commandline": "^2.32.0",
+    "allure-playwright": "^3.1.1",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.7",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-playwright": "^2.1.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.11",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "zod": "^3.24.1"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
+}
