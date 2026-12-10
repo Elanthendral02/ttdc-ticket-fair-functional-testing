@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { SidebarComponent } from '../components/sidebar.component';
+import { requiredLabel } from '../../utils/locators';
 
 export interface EmployeeInput {
   name: string;
@@ -44,16 +45,26 @@ export class EmployeesPage extends BasePage {
     this.createGateEmployeeButton = page.getByRole('button', { name: 'Create Gate Employee' });
     this.table = page.getByRole('table');
 
-    // exact: true everywhere — confirmed on the Sub Admins page that a QA-AUTO test name
+    // requiredLabel() everywhere — confirmed on the Sub Admins page that a QA-AUTO test name
     // containing a field's own label text (e.g. "...Username...") otherwise strict-mode-collides
     // with a non-exact getByLabel, since the list's row switches expose aria-labels built from
-    // the employee's name.
-    this.nameInput = page.getByLabel('Name', { exact: true });
-    this.usernameInput = page.getByLabel('Username', { exact: true });
-    this.passwordInput = page.getByLabel('Password', { exact: true });
-    this.mobileInput = page.getByLabel('Mobile', { exact: true });
-    this.emailInput = page.getByLabel('Email', { exact: true });
-    this.saveButton = page.getByRole('button', { name: 'Save' });
+    // the employee's name. A plain `exact: true` isn't enough on its own — dev's build renders
+    // required fields as "Name *" where QA's renders plain "Name" — so requiredLabel() keeps the
+    // exact-match strictness while tolerating that optional asterisk.
+    this.nameInput = page.getByLabel(requiredLabel('Name'));
+    this.usernameInput = page.getByLabel(requiredLabel('Username'));
+    this.passwordInput = page.getByLabel(requiredLabel('Password'));
+    this.mobileInput = page.getByLabel(requiredLabel('Mobile'));
+    this.emailInput = page.getByLabel(requiredLabel('Email'));
+    // QA's build labels the submit button plain "Save"; dev's labels it "Create Counter
+    // Employee" / "Create Gate Employee" depending which dialog is open — the SAME text as the
+    // list page's own trigger buttons, so this must be scoped to the open dialog: confirmed live
+    // that once the dialog closes, the trigger button is visible again and collides with an
+    // unscoped match (both "Create Counter Employee" and "Create Gate Employee" live permanently
+    // on the list page).
+    this.saveButton = page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Save|Create (Counter|Gate) Employee)$/ });
     this.cancelButton = page.getByRole('button', { name: 'Cancel' });
   }
 
@@ -67,12 +78,12 @@ export class EmployeesPage extends BasePage {
   }
 
   /**
-   * Known bug: the empty-name validation message on this dialog reads "Sub admin's name is
-   * required" — copy-pasted from the Sub Admin create form instead of an employee-specific
-   * message. Asserting the literal (wrong) text here so the test still tracks real behaviour.
+   * DEF-002 (QA only): QA's build shows "Sub admin's name is required" here — copy-pasted from
+   * the Sub Admin create form. Confirmed live that dev's build shows the correct employee-specific
+   * "Name is required" instead, so this asserts the dev (fixed) text.
    */
   async expectRequiredFieldErrors(): Promise<void> {
-    await expect(this.page.getByText("Sub admin's name is required")).toBeVisible();
+    await expect(this.page.getByText('Name is required', { exact: true })).toBeVisible();
     await expect(this.page.getByText('Username is required')).toBeVisible();
     await expect(this.page.getByText(/Password needs at least 8 characters/)).toBeVisible();
   }

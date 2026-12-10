@@ -7,8 +7,10 @@ everything it needs to continue without re-discovering what's below.
 ## What this is
 
 Playwright + TypeScript UI test automation for the TTDC Fair Ticketing System's **Super Admin
-portal**, against a live QA environment at `https://demo.skeintech.com:5019` (login:
-`admin` / see `env/.env.qa` — already filled in locally, gitignored, never commit it).
+portal**. The existing QA report (below) was built against `https://demo.skeintech.com:5019`
+(`env/.env.qa`), but **the user has since moved all testing to a new dev environment**,
+`https://fts-dev.emeetify.com` (`env/.env.dev`, `TEST_ENV=dev`) — see "Dev environment" below
+before assuming QA is still the active target. Both env files are gitignored, never commit them.
 
 - **Repo**: https://github.com/Elanthendral02/ttdc-ticket-fair-functional-testing
 - **Branch**: `feature/super-admin-automation` (pushed, clean working tree as of this handoff)
@@ -188,6 +190,10 @@ Logged in `docs/qa-reports/super-admin/defects.json` and the HTML report's Defec
   and triggers empty-field validation instead. Covered by `test.fixme()` in `login.spec.ts`.
 - **DEF-002** (Minor): Create Counter/Gate Employee dialog shows `"Sub admin's name is
 required"` (copy-pasted from the Sub Admin form) instead of an employee-specific message.
+  **Confirmed FIXED on the dev environment** (`https://fts-dev.emeetify.com`) — it correctly shows
+  `"Name is required"` there. `EmployeesPage.expectRequiredFieldErrors()` now asserts the fixed
+  text since dev is the active target; this defect record stays since it was found (and may still
+  reproduce) on QA.
 - **DEF-003** (Minor, accessibility): Gate Entries' Today/Yesterday/This Week buttons visibly
   select and correctly filter data, but never update `aria-pressed` — stays `"false"`.
 - **DEF-004** (Minor): Create Event's Event Name/Venue/City accept special-characters-only or
@@ -210,6 +216,59 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
 - **DEF-011** (Minor): the Sub Admin's own dashboard (`/sub/dashboard`) shows the heading "Super
   Admin Dashboard" — copy-pasted from the Super Admin portal's dashboard. Same category of mislabel
   as DEF-002.
+
+## Dev environment — now the primary test target
+
+The user has moved all testing to a new environment: `https://fts-dev.emeetify.com` (`TEST_ENV=dev`,
+`env/.env.dev` — gitignored, has real Super Admin creds `admin` / see the file locally). Run
+against it with `TEST_ENV=dev npx playwright test ...` instead of the default `qa`. Only Super
+Admin credentials are filled in so far — Sub Admin/Counter/Gate are still `REPLACE_ME` in
+`env/.env.dev` (same `isPlaceholder()` auto-skip in `global.setup.ts` as QA originally had).
+
+Dev is NOT just a copy of QA with different data — it's a different build, confirmed live by
+running the whole `super-admin` + `auth` suite against it and fixing what broke:
+
+1. *_Required-field labels render with a trailing " *"*_ on dev (e.g. `"Name *"`) where QA
+   renders the plain label (`"Name"`). Any `getByLabel(x, { exact: true })` on a required field
+   broke. Fixed with a shared `requiredLabel()` helper (`src/utils/locators.ts`) — a regex that
+   keeps exact-match strictness but tolerates the optional asterisk — used in `sub-admins.page.ts`,
+   `employees.page.ts`, `events.page.ts`. Non-exact `getByLabel` calls were unaffected (substring
+   matching already tolerates the suffix).
+2. **Employees dialog's submit button text differs**: QA's is generically `"Save"`; dev's reads
+   `"Create Counter Employee"` / `"Create Gate Employee"` depending which dialog is open — the
+   SAME text as the list page's own trigger buttons. `EmployeesPage.saveButton` now matches
+   `/^(Save|Create (Counter|Gate) Employee)$/` scoped inside `getByRole('dialog')` (unscoped
+   collides with the trigger button once the dialog closes).
+3. **DEF-002 is fixed on dev** — see the defect entry above.
+4. **Create Event wizard has two NEW required fields on dev that don't exist on QA**: a
+   Description textarea and a mandatory event banner image upload (accepts PNG/JPEG, max 2MB).
+   Every wizard test that advances past step 1 was blocked on this. Fixed: `EventDetailsInput`
+   gained optional `description`/`bannerImagePath` fields that default (a throwaway 1x1 PNG at
+   `tests/assets/event-banner.png`) when omitted, and `fillEventDetails()` only fills/uploads them
+   `if (await locator.count())` — so the same method still works unmodified on QA, where these
+   fields don't exist at all.
+5. **Tax Settings' GSTIN and HSN/SAC Code were empty on dev** (fresh/unseeded environment data,
+   not a bug) — set once live via the real UI to `33AAAAA0000A1Z5` / `999692` (same placeholder
+   values QA already uses), the same way the persistent `qa_sub_admin` account was set up once.
+6. **The two originally QA-only known defects reproduce identically on dev**: Dashboard's
+   Cash/UPI tile split (DEF discussion in "Known app defects" — not yet its own DEF-00N, see the
+   2-known-failures paragraph below) and Events' "Over" tab renamed "Completed". Left as-is per
+   the existing "flagged, not actioned" handling — same precedent as QA.
+7. **Dev shows occasional flakiness under parallel load** — two different tests (`creates an
+event with only the required fields...` hit a backend "Internal server error" alert; a
+   cross-tab Employees deactivation hit a detached-DOM click) each failed once in a full 4-worker
+   run but passed cleanly every time when rerun alone or in a smaller group. Looks like dev's
+   backend is lighter-weight than QA's and struggles under concurrent writes — not a locator bug,
+   don't "fix" these by changing selectors if seen again; just retry.
+8. Dev's Tax Settings "Save Settings" toast includes an oddly-phrased extra line — _"The
+   applicable GST rate and exemption threshold for fair entry tickets must be confirmed with
+   TTDC's accounts/tax team. Nothing is assumed in code — everything here is configurable."_ —
+   worth a second look; flagged to the user as possibly suspicious copy rather than ignored.
+
+With all of the above, the `super-admin` + `auth` suite is effectively fully green on dev (only
+the 2 known pre-existing defects fail, matching QA's own known-failure count — plus the
+occasional flake under heavy parallel load described above). The `sub-admin` project hasn't been
+run against dev yet (no Sub Admin credentials provisioned there).
 
 ## Gotchas already paid for — read before touching related code
 
@@ -287,14 +346,16 @@ should always have it back to `'only-on-failure'` at rest.
 ## Running tests
 
 ```bash
-npm run role:super-admin          # just the super-admin project
-npx playwright test --project=super-admin --project=auth --reporter=list   # both together
+TEST_ENV=dev npx playwright test --project=super-admin --project=auth --reporter=list  # the active target
+npm run role:super-admin          # just the super-admin project (defaults to TEST_ENV=qa)
 npm run typecheck && npm run lint # before committing, always
 ```
 
-`TEST_ENV` defaults to `qa` (see `src/config/env.ts`); real URLs/creds live in `env/.env.qa`
-(gitignored). If tests fail with weird auth/session errors, check for zombie Chrome processes
-first (gotcha #6 above) before assuming it's a real regression.
+`TEST_ENV` defaults to `qa` (see `src/config/env.ts`) — **pass `TEST_ENV=dev` explicitly**, since
+that's the environment the user is now actually testing against (see "Dev environment" above);
+real URLs/creds live in `env/.env.<name>` (gitignored). If tests fail with weird auth/session
+errors, check for zombie Chrome processes first (gotcha #6 above) before assuming it's a real
+regression.
 
 ## Git state at handoff time
 

@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { SidebarComponent } from '../components/sidebar.component';
+import { requiredLabel } from '../../utils/locators';
 
 export interface SubAdminInput {
   name: string;
@@ -60,15 +61,18 @@ export class SubAdminsPage extends BasePage {
     this.table = page.getByRole('table');
 
     this.dialogHeading = page.getByRole('heading', { name: 'Create Sub Admin' });
-    // exact: true everywhere — the underlying list's row switches have aria-labels like
+    // requiredLabel() everywhere — the underlying list's row switches have aria-labels like
     // "<sub admin name> Login OTP" / "<sub admin name> Active/Inactive", and a QA-AUTO test name
     // that happens to contain a field's own label text (e.g. "...Username..." or "...Email...")
-    // would otherwise strict-mode-collide with a non-exact getByLabel for that field.
-    this.nameInput = page.getByLabel('Name', { exact: true });
-    this.usernameInput = page.getByLabel('Username', { exact: true });
-    this.passwordInput = page.getByLabel('Password', { exact: true });
-    this.mobileInput = page.getByLabel('Mobile', { exact: true });
-    this.emailInput = page.getByLabel('Email', { exact: true });
+    // would otherwise strict-mode-collide with a non-exact getByLabel for that field. A plain
+    // `exact: true` isn't enough on its own — dev's build renders required fields as "Name *"
+    // where QA's renders plain "Name" — so requiredLabel() keeps the exact-match strictness while
+    // tolerating that optional asterisk.
+    this.nameInput = page.getByLabel(requiredLabel('Name'));
+    this.usernameInput = page.getByLabel(requiredLabel('Username'));
+    this.passwordInput = page.getByLabel(requiredLabel('Password'));
+    this.mobileInput = page.getByLabel(requiredLabel('Mobile'));
+    this.emailInput = page.getByLabel(requiredLabel('Email'));
     this.createSubmitButton = page.getByRole('button', { name: 'Create Sub Admin' });
     this.cancelButton = page.getByRole('button', { name: 'Cancel' });
     this.closeButton = page.getByRole('button', { name: 'Close' });

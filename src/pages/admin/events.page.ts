@@ -1,7 +1,21 @@
+import path from 'path';
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { SidebarComponent } from '../components/sidebar.component';
+import { requiredLabel } from '../../utils/locators';
+
+/** 1x1 PNG used to satisfy the wizard's event banner upload — content doesn't matter, only that
+ * it's a real PNG under the 2MB/PNG-or-JPG limit the dialog enforces. */
+const DEFAULT_BANNER_IMAGE_PATH = path.resolve(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  'tests',
+  'assets',
+  'event-banner.png',
+);
 
 /** Events list at `/sa/events`. */
 export class EventsPage extends BasePage {
@@ -69,6 +83,16 @@ export interface EventDetailsInput {
   timingsStart?: string;
   /** HHMMAM/PM, e.g. "1000AM". Optional — the form defaults to 08:00 PM if left unfilled. */
   timingsEnd?: string;
+  /**
+   * Required on dev's build (not on QA's) — defaults to a generic description when omitted so
+   * existing call sites don't need to care unless a test specifically exercises this field.
+   */
+  description?: string;
+  /**
+   * Required on dev's build (not on QA's) — defaults to a throwaway 1x1 PNG when omitted, for the
+   * same reason as `description`.
+   */
+  bannerImagePath?: string;
 }
 
 export interface TicketCategoryInput {
@@ -104,6 +128,8 @@ export class CreateEventPage extends BasePage {
   readonly venueTamilInput: Locator;
   readonly cityEnglishInput: Locator;
   readonly cityTamilInput: Locator;
+  readonly descriptionInput: Locator;
+  readonly bannerFileInput: Locator;
   readonly addTicketCategoryButton: Locator;
   readonly maxTicketsPerDeviceInput: Locator;
 
@@ -120,6 +146,9 @@ export class CreateEventPage extends BasePage {
     this.venueTamilInput = page.getByLabel('Venue (Tamil)');
     this.cityEnglishInput = page.getByLabel('City (English)');
     this.cityTamilInput = page.getByLabel('City (Tamil)');
+    // Required on dev's build only (not QA's) — see EventDetailsInput.description/bannerImagePath.
+    this.descriptionInput = page.getByLabel(requiredLabel('Description'));
+    this.bannerFileInput = page.locator('input[type="file"]');
     this.addTicketCategoryButton = page.getByRole('button', { name: 'Add Ticket Category' });
     this.maxTicketsPerDeviceInput = page.getByLabel('Max tickets per device');
   }
@@ -198,6 +227,17 @@ export class CreateEventPage extends BasePage {
   async fillEventDetails(details: EventDetailsInput): Promise<void> {
     await this.eventNameEnglishInput.fill(details.nameEnglish);
     await this.eventNameTamilInput.fill(details.nameTamil);
+    // Description and the banner upload only exist on dev's build, not QA's — confirmed live
+    // (QA's step 1 has no such fields at all), so these are skipped entirely when absent rather
+    // than failing on QA.
+    if (await this.descriptionInput.count()) {
+      await this.descriptionInput.fill(details.description ?? 'QA-AUTO event description');
+    }
+    if (await this.bannerFileInput.count()) {
+      await this.bannerFileInput.setInputFiles(
+        details.bannerImagePath ?? DEFAULT_BANNER_IMAGE_PATH,
+      );
+    }
     await this.venueEnglishInput.fill(details.venueEnglish);
     await this.venueTamilInput.fill(details.venueTamil);
     await this.cityEnglishInput.fill(details.cityEnglish);
@@ -255,7 +295,7 @@ export class CreateEventPage extends BasePage {
     await section.getByLabel('Employee First Name').fill(employee.firstName);
     await section.getByLabel('Employee Last Name').fill(employee.lastName);
     await section.getByLabel('Username').fill(employee.username);
-    await section.getByLabel('Password', { exact: true }).fill(employee.password);
+    await section.getByLabel(requiredLabel('Password')).fill(employee.password);
     await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
   }
 
