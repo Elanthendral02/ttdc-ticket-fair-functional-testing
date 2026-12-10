@@ -9,7 +9,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Critical",
-    "durationMs": 3768,
+    "durationMs": 3078,
     "screenshot": "TC-SA-AUTH-001.png",
     "defectId": null
   },
@@ -23,7 +23,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 3620,
+    "durationMs": 2142,
     "screenshot": "TC-SA-AUTH-002.png",
     "defectId": null
   },
@@ -37,7 +37,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2864,
+    "durationMs": 1552,
     "screenshot": "TC-SA-AUTH-003.png",
     "defectId": null
   },
@@ -51,7 +51,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 1123,
+    "durationMs": 1267,
     "screenshot": "TC-SA-AUTH-004.png",
     "defectId": null
   },
@@ -65,7 +65,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 965,
+    "durationMs": 970,
     "screenshot": "TC-SA-AUTH-005.png",
     "defectId": null
   },
@@ -79,7 +79,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 855,
+    "durationMs": 1054,
     "screenshot": "TC-SA-AUTH-006.png",
     "defectId": null
   },
@@ -93,7 +93,7 @@
     "status": "Blocked",
     "priority": "Medium",
     "severity": "Major",
-    "durationMs": 261,
+    "durationMs": 226,
     "screenshot": null,
     "defectId": "DEF-001"
   },
@@ -107,7 +107,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 980,
+    "durationMs": 894,
     "screenshot": "TC-SA-AUTH-008.png",
     "defectId": null
   },
@@ -121,7 +121,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2047,
+    "durationMs": 2097,
     "screenshot": "TC-SA-DASH-001.png",
     "defectId": null
   },
@@ -135,7 +135,7 @@
     "status": "Fail",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 13757,
+    "durationMs": 13605,
     "screenshot": "TC-SA-DASH-002.png",
     "defectId": null
   },
@@ -149,7 +149,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2489,
+    "durationMs": 2107,
     "screenshot": "TC-SA-DASH-003.png",
     "defectId": null
   },
@@ -163,7 +163,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2329,
+    "durationMs": 2744,
     "screenshot": "TC-SA-DASH-004.png",
     "defectId": null
   },
@@ -177,7 +177,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Critical",
-    "durationMs": 3443,
+    "durationMs": 2478,
     "screenshot": "TC-SA-DASH-005.png",
     "defectId": null
   },
@@ -191,7 +191,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 1689,
+    "durationMs": 1957,
     "screenshot": "TC-SA-DEV-001.png",
     "defectId": null
   },
@@ -205,7 +205,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2382,
+    "durationMs": 2158,
     "screenshot": "TC-SA-DEV-002.png",
     "defectId": null
   },
@@ -219,7 +219,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 2114,
+    "durationMs": 1894,
     "screenshot": "TC-SA-DEV-003.png",
     "defectId": null
   },
@@ -233,7 +233,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 1841,
+    "durationMs": 1920,
     "screenshot": "TC-SA-EMP-001.png",
     "defectId": null
   },
@@ -247,7 +247,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2248,
+    "durationMs": 1903,
     "screenshot": "TC-SA-EMP-002.png",
     "defectId": null
   },
@@ -261,7 +261,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 2274,
+    "durationMs": 2449,
     "screenshot": "TC-SA-EMP-003.png",
     "defectId": "DEF-002"
   },
@@ -275,7 +275,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 2641,
+    "durationMs": 2225,
     "screenshot": "TC-SA-EMP-004.png",
     "defectId": null
   },
@@ -289,7 +289,7 @@
     "status": "Fail",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 14118,
+    "durationMs": 13700,
     "screenshot": "TC-SA-EVT-001.png",
     "defectId": null
   },
@@ -303,7 +303,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 1817,
+    "durationMs": 1737,
     "screenshot": "TC-SA-EVT-002.png",
     "defectId": null
   },
@@ -317,7 +317,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 1837,
+    "durationMs": 1762,
     "screenshot": "TC-SA-EVT-003.png",
     "defectId": null
   },
@@ -331,7 +331,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 3016,
+    "durationMs": 2257,
     "screenshot": "TC-SA-EVT-004.png",
     "defectId": null
   },
@@ -345,7 +345,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 1825,
+    "durationMs": 1801,
     "screenshot": "TC-SA-EVT-005.png",
     "defectId": null
   },
@@ -359,7 +359,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 3712,
+    "durationMs": 2950,
     "screenshot": "TC-SA-EVT-006.png",
     "defectId": null
   },
@@ -373,7 +373,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 4037,
+    "durationMs": 3273,
     "screenshot": "TC-SA-EVT-007.png",
     "defectId": null
   },
@@ -387,7 +387,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2472,
+    "durationMs": 2517,
     "screenshot": "TC-SA-EVT-008.png",
     "defectId": null
   },
@@ -401,7 +401,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 4242,
+    "durationMs": 4135,
     "screenshot": "TC-SA-EVT-009.png",
     "defectId": null
   },
@@ -415,7 +415,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 4803,
+    "durationMs": 4520,
     "screenshot": "TC-SA-EVT-010.png",
     "defectId": null
   },
@@ -429,7 +429,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 4532,
+    "durationMs": 4619,
     "screenshot": "TC-SA-EVT-011.png",
     "defectId": null
   },
@@ -443,7 +443,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 5428,
+    "durationMs": 5100,
     "screenshot": "TC-SA-EVT-012.png",
     "defectId": null
   },
@@ -457,7 +457,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 4608,
+    "durationMs": 4705,
     "screenshot": "TC-SA-EVT-013.png",
     "defectId": null
   },
@@ -471,7 +471,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 4526,
+    "durationMs": 5419,
     "screenshot": "TC-SA-EVT-014.png",
     "defectId": null
   },
@@ -485,7 +485,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 5391,
+    "durationMs": 5825,
     "screenshot": "TC-SA-EVT-015.png",
     "defectId": null
   },
@@ -499,7 +499,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 5987,
+    "durationMs": 6138,
     "screenshot": "TC-SA-EVT-016.png",
     "defectId": null
   },
@@ -513,7 +513,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 5856,
+    "durationMs": 5385,
     "screenshot": "TC-SA-EVT-017.png",
     "defectId": "DEF-004"
   },
@@ -527,7 +527,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 5844,
+    "durationMs": 5281,
     "screenshot": "TC-SA-EVT-018.png",
     "defectId": "DEF-005"
   },
@@ -541,7 +541,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 7147,
+    "durationMs": 7202,
     "screenshot": "TC-SA-EVT-019.png",
     "defectId": "DEF-006"
   },
@@ -555,7 +555,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 7038,
+    "durationMs": 7632,
     "screenshot": "TC-SA-EVT-020.png",
     "defectId": null
   },
@@ -569,7 +569,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Critical",
-    "durationMs": 7022,
+    "durationMs": 8392,
     "screenshot": "TC-SA-EVT-021.png",
     "defectId": null
   },
@@ -583,7 +583,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Critical",
-    "durationMs": 12225,
+    "durationMs": 35456,
     "screenshot": "TC-SA-EVT-022.png",
     "defectId": null
   },
@@ -597,7 +597,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 7564,
+    "durationMs": 10440,
     "screenshot": "TC-SA-EVT-023.png",
     "defectId": null
   },
@@ -611,7 +611,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2367,
+    "durationMs": 3332,
     "screenshot": "TC-SA-GATE-001.png",
     "defectId": null
   },
@@ -625,7 +625,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2463,
+    "durationMs": 2433,
     "screenshot": "TC-SA-GATE-002.png",
     "defectId": null
   },
@@ -639,7 +639,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2544,
+    "durationMs": 2858,
     "screenshot": "TC-SA-GATE-003.png",
     "defectId": "DEF-003"
   },
@@ -653,7 +653,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2599,
+    "durationMs": 2904,
     "screenshot": "TC-SA-GATE-004.png",
     "defectId": "DEF-003"
   },
@@ -667,7 +667,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 2135,
+    "durationMs": 1939,
     "screenshot": "TC-SA-GATE-005.png",
     "defectId": null
   },
@@ -681,7 +681,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2126,
+    "durationMs": 2136,
     "screenshot": "TC-SA-RPT-001.png",
     "defectId": null
   },
@@ -695,7 +695,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2346,
+    "durationMs": 2294,
     "screenshot": "TC-SA-RPT-002.png",
     "defectId": null
   },
@@ -709,7 +709,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2705,
+    "durationMs": 2869,
     "screenshot": "TC-SA-RPT-003.png",
     "defectId": null
   },
@@ -723,7 +723,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2674,
+    "durationMs": 2567,
     "screenshot": "TC-SA-RPT-004.png",
     "defectId": null
   },
@@ -737,7 +737,7 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 2606,
+    "durationMs": 2669,
     "screenshot": "TC-SA-RPT-005.png",
     "defectId": null
   },
@@ -751,7 +751,7 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2227,
+    "durationMs": 2234,
     "screenshot": "TC-SA-SUB-001.png",
     "defectId": null
   },
@@ -765,21 +765,21 @@
     "status": "Pass",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 2443,
+    "durationMs": 3174,
     "screenshot": "TC-SA-SUB-002.png",
     "defectId": null
   },
   {
     "id": "TC-SA-SUB-003",
     "module": "Sub Admins",
-    "title": "requires name and username before creating",
+    "title": "requires name, username and password before creating",
     "testData": "Create Sub Admin dialog submitted with all fields empty",
-    "expected": "\"Name is required\" and \"Username is required\" inline errors are shown.",
+    "expected": "\"Name is required\", \"Username is required\" and the password complexity message are all shown.",
     "actual": "Matches expected result.",
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2788,
+    "durationMs": 2628,
     "screenshot": "TC-SA-SUB-003.png",
     "defectId": null
   },
@@ -793,8 +793,134 @@
     "status": "Pass",
     "priority": "Low",
     "severity": "Minor",
-    "durationMs": 2541,
+    "durationMs": 2711,
     "screenshot": "TC-SA-SUB-004.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-005",
+    "module": "Sub Admins",
+    "title": "rejects an invalid Mobile Number format",
+    "testData": "Name/Username/Password valid, Mobile: \"12345\" (5 digits, not 10)",
+    "expected": "\"Enter a valid 10-digit Indian mobile number\" shown; dialog stays open.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 3586,
+    "screenshot": "TC-SA-SUB-005.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-006",
+    "module": "Sub Admins",
+    "title": "rejects an invalid Email format",
+    "testData": "Name/Username/Password valid, Email: \"not-an-email\"",
+    "expected": "\"Enter a valid email\" shown; dialog stays open.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 4076,
+    "screenshot": "TC-SA-SUB-006.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-007",
+    "module": "Sub Admins",
+    "title": "rejects a duplicate username",
+    "testData": "Create 1st sub admin with a unique username (succeeds). Attempt a 2nd with the SAME username, different name.",
+    "expected": "\"Username already exists\" shown (both inline and as a toast); 2nd account is not created.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 10131,
+    "screenshot": "TC-SA-SUB-007.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-008",
+    "module": "Sub Admins",
+    "title": "rejects a duplicate full name",
+    "testData": "Create 1st sub admin with a unique Name (succeeds). Attempt a 2nd with the SAME Name, different username.",
+    "expected": "\"A user named '<name>' already exists. Use a different name.\" shown; 2nd account is not created.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 10320,
+    "screenshot": "TC-SA-SUB-008.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-009",
+    "module": "Sub Admins",
+    "title": "DEF-007: Name accepts special-characters-only text",
+    "testData": "Name: \"!@#$%^&*()_<timestamp>\" (zero letters), valid Username/Password",
+    "expected": "Should require at least one letter in Name.",
+    "actual": "Account is created successfully with the symbols-only Name, no validation error.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 8536,
+    "screenshot": "TC-SA-SUB-009.png",
+    "defectId": "DEF-007"
+  },
+  {
+    "id": "TC-SA-SUB-010",
+    "module": "Sub Admins",
+    "title": "unchecking View also clears Add and Edit on that screen",
+    "testData": "Access grid, Events row (default: View+Add+Edit all checked) — uncheck View",
+    "expected": "Add and Edit also become unchecked on that row — View is a prerequisite for Add/Edit.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 3656,
+    "screenshot": "TC-SA-SUB-010.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-011",
+    "module": "Sub Admins",
+    "title": "checking Add while View is off turns View back on",
+    "testData": "Access grid, Events row with View/Add/Edit all off — check Add",
+    "expected": "View also becomes checked — the dependency is enforced in both directions.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 3066,
+    "screenshot": "TC-SA-SUB-011.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-012",
+    "module": "Sub Admins",
+    "title": "creates a sub admin with custom access and zero access alike",
+    "testData": "Name/Username/Password/Mobile/Email all valid; Ticket Categories View unchecked; Gate staff Add/Edit unchecked (View kept)",
+    "expected": "Account is created; success toast shown; account appears in the list with the customized Access selections saved.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Major",
+    "durationMs": 6236,
+    "screenshot": "TC-SA-SUB-012.png",
+    "defectId": null
+  },
+  {
+    "id": "TC-SA-SUB-013",
+    "module": "Sub Admins",
+    "title": "allows creating a sub admin with every Access permission cleared",
+    "testData": "Name/Username/Password valid; every Access checkbox cleared before submitting",
+    "expected": "Account is created successfully — a zero-permission account is a valid starting point (the dialog's own subtitle says access can be changed later), not an error state.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "Medium",
+    "severity": "Minor",
+    "durationMs": 6419,
+    "screenshot": "TC-SA-SUB-013.png",
     "defectId": null
   },
   {
@@ -807,7 +933,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2456,
+    "durationMs": 2678,
     "screenshot": "TC-SA-TAX-001.png",
     "defectId": null
   },
@@ -821,7 +947,7 @@
     "status": "Fail",
     "priority": "Medium",
     "severity": "Minor",
-    "durationMs": 12999,
+    "durationMs": 14281,
     "screenshot": "TC-SA-TAX-002.png",
     "defectId": null
   },
@@ -835,7 +961,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2921,
+    "durationMs": 3467,
     "screenshot": "TC-SA-TAX-003.png",
     "defectId": null
   },
@@ -849,7 +975,7 @@
     "status": "Pass",
     "priority": "High",
     "severity": "Major",
-    "durationMs": 2948,
+    "durationMs": 2271,
     "screenshot": "TC-SA-TAX-004.png",
     "defectId": null
   }

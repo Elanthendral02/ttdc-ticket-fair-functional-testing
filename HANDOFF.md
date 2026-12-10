@@ -16,8 +16,8 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**70 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+**66 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 70 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
