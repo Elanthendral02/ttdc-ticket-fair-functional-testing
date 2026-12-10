@@ -159,6 +159,238 @@ test.describe('Employees — negative: format and uniqueness @super-admin @regre
 });
 
 /**
+ * Same format/uniqueness checks as above, but driven through the Create GATE Employee dialog
+ * instead of Counter — confirmed live this is the identical shared dialog component, but each
+ * check is verified independently here rather than assumed, since it's a genuinely separate
+ * button/dialog instance in the UI.
+ */
+test.describe('Employees — negative: Gate format and uniqueness @super-admin @regression', () => {
+  test.beforeEach(async ({ employeesPage }) => {
+    await employeesPage.goto();
+    await employeesPage.gateEmployeesTab.click();
+    await employeesPage.createGateEmployeeButton.click();
+  });
+
+  test('rejects an invalid Mobile Number format (Gate)', async ({ employeesPage }) => {
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} Neg Gate Mobile ${Date.now()}`,
+      username: `qaneggatemobile${Date.now()}`,
+      password: 'QaAuto@12345',
+      mobile: '12345', // 5 digits, not 10
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectInvalidMobileError();
+    await expect(employeesPage.saveButton).toBeVisible();
+  });
+
+  test('rejects an invalid Email format (Gate)', async ({ employeesPage }) => {
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} Neg Gate Email ${Date.now()}`,
+      username: `qaneggateemail${Date.now()}`,
+      password: 'QaAuto@12345',
+      email: 'not-an-email',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectInvalidEmailError();
+    await expect(employeesPage.saveButton).toBeVisible();
+  });
+
+  test('rejects a duplicate username (Gate)', async ({ employeesPage }) => {
+    const suffix = Date.now();
+    const username = `qagatedupusername${suffix}`;
+
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} Gate Dup Username A ${suffix}`,
+      username,
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectCreatedToast(
+      'Gate',
+      `${env.TEST_DATA_PREFIX} Gate Dup Username A ${suffix}`,
+    );
+
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} Gate Dup Username B ${suffix}`,
+      username, // same username as the one just created above
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectDuplicateUsernameError();
+    await employeesPage.cancelButton.click();
+
+    await employeesPage.deactivateEmployee(username);
+  });
+
+  test('rejects a duplicate full name (Gate)', async ({ employeesPage }) => {
+    const suffix = Date.now();
+    const name = `${env.TEST_DATA_PREFIX} Gate Dup Name ${suffix}`;
+
+    await employeesPage.fillCreateForm({
+      name,
+      username: `qagatedupname1${suffix}`,
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectCreatedToast('Gate', name);
+
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name, // same full name as the one just created above
+      username: `qagatedupname2${suffix}`,
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectDuplicateNameError(name);
+    await employeesPage.cancelButton.click();
+
+    await employeesPage.deactivateEmployee(`qagatedupname1${suffix}`);
+  });
+
+  test('rejects a duplicate mobile number (Gate)', async ({ employeesPage }) => {
+    const suffix = Date.now();
+    const mobile = `8${String(suffix).slice(-9)}`;
+
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} Gate Dup Mobile A ${suffix}`,
+      username: `qagatedupmobile1${suffix}`,
+      password: 'QaAuto@12345',
+      mobile,
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectCreatedToast(
+      'Gate',
+      `${env.TEST_DATA_PREFIX} Gate Dup Mobile A ${suffix}`,
+    );
+
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} Gate Dup Mobile B ${suffix}`,
+      username: `qagatedupmobile2${suffix}`,
+      password: 'QaAuto@12345',
+      mobile, // same mobile as the one just created above
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectDuplicateMobileError(mobile);
+    await employeesPage.cancelButton.click();
+
+    await employeesPage.deactivateEmployee(`qagatedupmobile1${suffix}`);
+  });
+});
+
+/**
+ * Cross-tab uniqueness: Counter and Gate Employees share ONE pool for username/full-name/mobile
+ * uniqueness, not two separate ones. Each test here creates a real Counter Employee, then
+ * attempts a Gate Employee reusing one of its unique fields — confirmed live (with a fresh page
+ * reload between checks, since toasts otherwise stack and can mislead) that all 3 are rejected
+ * with the exact same messages as a same-tab duplicate.
+ */
+test.describe('Employees — negative: cross-tab uniqueness @super-admin @regression', () => {
+  test('rejects a Gate Employee username already used by a Counter Employee', async ({
+    employeesPage,
+  }) => {
+    const suffix = Date.now();
+    const username = `qacrosstabuser${suffix}`;
+
+    await employeesPage.goto();
+    await employeesPage.createCounterEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} CrossTab Username ${suffix}`,
+      username,
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectCreatedToast(
+      'Counter',
+      `${env.TEST_DATA_PREFIX} CrossTab Username ${suffix}`,
+    );
+
+    await employeesPage.gateEmployeesTab.click();
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} CrossTab Username Gate ${suffix}`,
+      username, // same username as the Counter employee just created
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectDuplicateUsernameError();
+    await employeesPage.cancelButton.click();
+
+    // The Counter employee to deactivate is on the Counter tab, not the Gate tab we're on now.
+    await employeesPage.counterEmployeesTab.click();
+    await employeesPage.deactivateEmployee(username);
+  });
+
+  test('rejects a Gate Employee full name already used by a Counter Employee', async ({
+    employeesPage,
+  }) => {
+    const suffix = Date.now();
+    const name = `${env.TEST_DATA_PREFIX} CrossTab Name ${suffix}`;
+
+    await employeesPage.goto();
+    await employeesPage.createCounterEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name,
+      username: `qacrosstabname1${suffix}`,
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectCreatedToast('Counter', name);
+
+    await employeesPage.gateEmployeesTab.click();
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name, // same full name as the Counter employee just created
+      username: `qacrosstabname2${suffix}`,
+      password: 'QaAuto@12345',
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectDuplicateNameError(name);
+    await employeesPage.cancelButton.click();
+
+    await employeesPage.counterEmployeesTab.click();
+    await employeesPage.deactivateEmployee(`qacrosstabname1${suffix}`);
+  });
+
+  test('rejects a Gate Employee mobile number already used by a Counter Employee', async ({
+    employeesPage,
+  }) => {
+    const suffix = Date.now();
+    const mobile = `9${String(suffix).slice(-9)}`;
+
+    await employeesPage.goto();
+    await employeesPage.createCounterEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} CrossTab Mobile ${suffix}`,
+      username: `qacrosstabmobile1${suffix}`,
+      password: 'QaAuto@12345',
+      mobile,
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectCreatedToast(
+      'Counter',
+      `${env.TEST_DATA_PREFIX} CrossTab Mobile ${suffix}`,
+    );
+
+    await employeesPage.gateEmployeesTab.click();
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({
+      name: `${env.TEST_DATA_PREFIX} CrossTab Mobile Gate ${suffix}`,
+      username: `qacrosstabmobile2${suffix}`,
+      password: 'QaAuto@12345',
+      mobile, // same mobile as the Counter employee just created
+    });
+    await employeesPage.submitCreate();
+    await employeesPage.expectDuplicateMobileError(mobile);
+    await employeesPage.cancelButton.click();
+
+    await employeesPage.counterEmployeesTab.click();
+    await employeesPage.deactivateEmployee(`qacrosstabmobile1${suffix}`);
+  });
+});
+
+/**
  * Known defect (DEF-009, see docs/qa-reports/super-admin/defects.json): Name accepts
  * special-characters-only text with no validation — same character-class gap already confirmed
  * on Create Event's Event Name/Venue/City (DEF-004), Employee names via the wizard (DEF-005),
@@ -182,6 +414,24 @@ test.describe('Employees — known defects @super-admin @regression', () => {
 
     // No validation error — the dialog accepts it and the employee is created as-is.
     await employeesPage.expectCreatedToast('Counter', name);
+
+    await employeesPage.deactivateEmployee(username);
+  });
+
+  test('DEF-009: Name accepts special-characters-only text (Gate dialog)', async ({
+    employeesPage,
+  }) => {
+    const name = `!@#$%^&*()_${Date.now()}`;
+    const username = `qagatecharclass${Date.now()}`;
+
+    await employeesPage.goto();
+    await employeesPage.gateEmployeesTab.click();
+    await employeesPage.createGateEmployeeButton.click();
+    await employeesPage.fillCreateForm({ name, username, password: 'QaAuto@12345' });
+    await employeesPage.submitCreate();
+
+    // Same gap reproduces on the Gate dialog — confirmed live, not assumed from the Counter result.
+    await employeesPage.expectCreatedToast('Gate', name);
 
     await employeesPage.deactivateEmployee(username);
   });

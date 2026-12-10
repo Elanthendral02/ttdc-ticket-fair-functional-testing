@@ -16,8 +16,8 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**82 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked, 86 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+**91 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 95 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
@@ -26,7 +26,7 @@ via `npm run role:super-admin`-style commands (see "Running tests" below). Modul
 | Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                 |
 | Events             | `tests/super-admin/events.spec.ts`       | 31 tests — full Create Event wizard positive/negative coverage (see below)   |
 | Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
-| Employees          | `tests/super-admin/employees.spec.ts`    | 12 tests — full Create Counter/Gate Employee positive/negative (see below)   |
+| Employees          | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)   |
 | Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
 | GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                         |
 | Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
@@ -55,15 +55,22 @@ strict-mode-collides with that field's locator. Also `getByRole('alert')` after 
 create matches 2 stacked toasts (a success one + a separate "Login details were not emailed..."
 info one) — scope with `.filter({ hasText: 'Sub Admin created' })`, don't assert on `alert()` bare.
 
-**Employees module now has 12 tests** covering the full Create Counter/Gate Employee dialog
-(same shared dialog component, confirmed identical behaviour on both tabs): required fields
-(Name/Username/Password — the Name error is the known-wrong DEF-002 text), Mobile/Email format
-validation, and username/full-name/mobile-number uniqueness across the WHOLE employee pool
-(Counter and Gate share it — confirmed via the dup-mobile test), a known-defect lock (DEF-009),
-and one positive creation per tab. This page's `getByLabel` locators also need `exact: true` for
-the same reason as Sub Admins. Unlike Sub Admins, this page has no search box, so
-`deactivateEmployee()` always walks pages (10/page, 250+ seed employees) rather than filtering
-first — confirmed live newly-created employees now land on page 1, but the walk handles either case.
+**Employees module now has 21 tests** covering the full Create Counter/Gate Employee dialog —
+every negative scenario is verified independently on BOTH tabs rather than assumed from one
+(format/uniqueness checks aren't just "the same shared dialog," each was actually run against the
+Gate button too): required fields (Name/Username/Password — the Name error is the known-wrong
+DEF-002 text), Mobile/Email format validation, own-tab username/full-name/mobile-number
+uniqueness for Counter AND for Gate, plus 3 dedicated CROSS-TAB uniqueness tests (a Gate Employee
+reusing a Counter Employee's username/name/mobile is rejected the same way — confirms Counter and
+Gate share ONE pool, not two), a known-defect lock for DEF-009 on both dialogs, and one positive
+creation per tab. This page's `getByLabel` locators also need `exact: true` for the same reason
+as Sub Admins. Unlike Sub Admins, this page has no search box, so `deactivateEmployee()` always
+walks pages (10/page, 280+ seed employees) rather than filtering first — confirmed live
+newly-created employees now land on page 1, but the walk handles either case. Gotcha: cross-tab
+tests must switch back to the Counter tab (`counterEmployeesTab.click()`) before calling
+`deactivateEmployee()` on the Counter employee they created, since the page is left on the Gate
+tab after the Gate dialog's duplicate attempt — `deactivateEmployee()` only searches whichever
+tab's table is currently rendered, it doesn't switch tabs itself.
 
 **3 known, pre-existing failures** caused by an app deployment during/after a backend outage —
 not caused by any test change, not yet fixed in the app: Dashboard's Cash/UPI tile was split into

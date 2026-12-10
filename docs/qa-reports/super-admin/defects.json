@@ -149,7 +149,7 @@
       "Repeat with digits-only text, e.g. \"12345\""
     ],
     "expected": "A person's Name should require at least one letter — special-characters-only or digits-only text is not a meaningful name.",
-    "actual": "The employee is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Same recurring character-class gap as DEF-004/005/006/007 — this is the same underlying issue on a 5th form.",
+    "actual": "The employee is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Confirmed independently on BOTH the Counter and Gate dialogs (not assumed from one). Same recurring character-class gap as DEF-004/005/006/007 — this is the same underlying issue on a 5th form.",
     "impact": "A Counter or Gate Employee account can be created with a meaningless or symbol-only name, complicating identification in the Employees list and in audit trails."
   }
 ]

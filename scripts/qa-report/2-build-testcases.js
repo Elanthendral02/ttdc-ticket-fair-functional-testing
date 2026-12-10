@@ -177,10 +177,57 @@ const META = {
     expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
     priority: 'Medium', severity: 'Minor',
   },
+  'super-admin\\employees.spec.ts::rejects an invalid Mobile Number format (Gate)': {
+    testData: 'Create Gate Employee: Name/Username/Password valid, Mobile: "12345" (5 digits, not 10)',
+    expected: '"Enter a valid 10-digit Indian mobile number" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects an invalid Email format (Gate)': {
+    testData: 'Create Gate Employee: Name/Username/Password valid, Email: "not-an-email"',
+    expected: '"Enter a valid email" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a duplicate username (Gate)': {
+    testData: 'Create 1st Gate Employee with a unique username (succeeds). Attempt a 2nd Gate Employee with the SAME username, different name.',
+    expected: '"Username already exists" shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a duplicate full name (Gate)': {
+    testData: 'Create 1st Gate Employee with a unique Name (succeeds). Attempt a 2nd Gate Employee with the SAME Name, different username.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a duplicate mobile number (Gate)': {
+    testData: 'Create 1st Gate Employee with a unique Mobile Number (succeeds). Attempt a 2nd Gate Employee with the SAME mobile, different name/username.',
+    expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a Gate Employee username already used by a Counter Employee': {
+    testData: 'Create a Counter Employee with a unique username (succeeds). Attempt a Gate Employee with the SAME username.',
+    expected: '"Username already exists" shown — confirms Counter and Gate share ONE uniqueness pool, not two separate ones.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a Gate Employee full name already used by a Counter Employee': {
+    testData: 'Create a Counter Employee with a unique Name (succeeds). Attempt a Gate Employee with the SAME full name.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown — confirms the shared uniqueness pool.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a Gate Employee mobile number already used by a Counter Employee': {
+    testData: 'Create a Counter Employee with a unique Mobile Number (succeeds). Attempt a Gate Employee with the SAME mobile.',
+    expected: '"Mobile number <number> is already used by another user." shown — confirms the shared uniqueness pool.',
+    priority: 'Medium', severity: 'Minor',
+  },
   'super-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text': {
     testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
     expected: 'Should require at least one letter in Name.',
     actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-009',
+  },
+  'super-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text (Gate dialog)': {
+    testData: 'Create Gate Employee: Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name.',
+    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error — confirmed independently on the Gate dialog too, same gap as the Counter dialog.',
     priority: 'Medium', severity: 'Minor',
     defectId: 'DEF-009',
   },
