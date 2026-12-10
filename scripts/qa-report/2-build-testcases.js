@@ -152,6 +152,48 @@ const META = {
     expected: 'Dialog closes; no employee is created.',
     priority: 'Low', severity: 'Minor',
   },
+  'super-admin\\employees.spec.ts::rejects an invalid Mobile Number format': {
+    testData: 'Name/Username/Password valid, Mobile: "12345" (5 digits, not 10)',
+    expected: '"Enter a valid 10-digit Indian mobile number" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects an invalid Email format': {
+    testData: 'Name/Username/Password valid, Email: "not-an-email"',
+    expected: '"Enter a valid email" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a duplicate username': {
+    testData: 'Create 1st Counter Employee with a unique username (succeeds). Attempt a 2nd with the SAME username, different name.',
+    expected: '"Username already exists" shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a duplicate full name': {
+    testData: 'Create 1st Counter Employee with a unique Name (succeeds). Attempt a 2nd with the SAME Name, different username.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::rejects a duplicate mobile number': {
+    testData: 'Create 1st Counter Employee with a unique Mobile Number (succeeds). Attempt a 2nd with the SAME mobile, different name/username.',
+    expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text': {
+    testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name.',
+    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-009',
+  },
+  'super-admin\\employees.spec.ts::creates a Counter Employee end-to-end': {
+    testData: 'Name/Username/Password/Mobile/Email all valid, e.g. "QA-AUTO Counter Positive <timestamp>"',
+    expected: '"Counter employee <name> created." toast shown; employee appears in the Counter Employees list.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\employees.spec.ts::creates a Gate Employee end-to-end': {
+    testData: 'Name/Username/Password/Mobile all valid, e.g. "QA-AUTO Gate Positive <timestamp>"',
+    expected: '"Gate employee <name> created." toast shown; employee appears in the Gate Employees list.',
+    priority: 'High', severity: 'Major',
+  },
 
   'super-admin\\events.spec.ts::loads with status tabs and summary tiles': {
     testData: 'Navigate to /sa/events as Super Admin',

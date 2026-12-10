@@ -133,5 +133,23 @@
     "expected": "A bulk control (e.g. a \"Select All\" checkbox in each column header, or per-row) to quickly grant or revoke every permission at once, especially since the grid already opens with a non-trivial default template pre-checked that a Super Admin may want to clear entirely or extend broadly.",
     "actual": "No such control exists anywhere in the dialog — every one of the up to 19 checkboxes must be clicked individually to build a custom permission set or to clear it to zero access.",
     "impact": "Usability gap, not a functional bug: creating a Sub Admin with either very broad or very narrow access (both realistic scenarios) requires many individual clicks with no shortcut. Reported directly by the user while reviewing the Create Sub Admin dialog."
+  },
+  {
+    "id": "DEF-009",
+    "title": "Employee Name (Counter/Gate) accepts special-characters-only or digits-only text",
+    "module": "Employees",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/employees, click \"Create Counter Employee\" (same shared dialog for \"Create Gate Employee\")",
+      "Fill Name with special characters only, e.g. \"!@#$%^&*()\", fill a valid Username/Password",
+      "Click \"Save\"",
+      "Repeat with digits-only text, e.g. \"12345\""
+    ],
+    "expected": "A person's Name should require at least one letter — special-characters-only or digits-only text is not a meaningful name.",
+    "actual": "The employee is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Same recurring character-class gap as DEF-004/005/006/007 — this is the same underlying issue on a 5th form.",
+    "impact": "A Counter or Gate Employee account can be created with a meaningless or symbol-only name, complicating identification in the Employees list and in audit trails."
   }
 ]

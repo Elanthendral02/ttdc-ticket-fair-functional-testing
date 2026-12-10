@@ -16,8 +16,8 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**66 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked, 70 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+**74 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 78 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
@@ -26,7 +26,7 @@ via `npm run role:super-admin`-style commands (see "Running tests" below). Modul
 | Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                 |
 | Events             | `tests/super-admin/events.spec.ts`       | 23 tests — full Create Event wizard positive/negative coverage (see below)   |
 | Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
-| Employees          | `tests/super-admin/employees.spec.ts`    | List + create-dialog validation only                                         |
+| Employees          | `tests/super-admin/employees.spec.ts`    | 12 tests — full Create Counter/Gate Employee positive/negative (see below)   |
 | Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
 | GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                         |
 | Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
@@ -51,6 +51,16 @@ and a QA-AUTO test name containing a field's own label text (e.g. "...Username..
 strict-mode-collides with that field's locator. Also `getByRole('alert')` after a successful
 create matches 2 stacked toasts (a success one + a separate "Login details were not emailed..."
 info one) — scope with `.filter({ hasText: 'Sub Admin created' })`, don't assert on `alert()` bare.
+
+**Employees module now has 12 tests** covering the full Create Counter/Gate Employee dialog
+(same shared dialog component, confirmed identical behaviour on both tabs): required fields
+(Name/Username/Password — the Name error is the known-wrong DEF-002 text), Mobile/Email format
+validation, and username/full-name/mobile-number uniqueness across the WHOLE employee pool
+(Counter and Gate share it — confirmed via the dup-mobile test), a known-defect lock (DEF-009),
+and one positive creation per tab. This page's `getByLabel` locators also need `exact: true` for
+the same reason as Sub Admins. Unlike Sub Admins, this page has no search box, so
+`deactivateEmployee()` always walks pages (10/page, 250+ seed employees) rather than filtering
+first — confirmed live newly-created employees now land on page 1, but the walk handles either case.
 
 **3 known, pre-existing failures** caused by an app deployment during/after a backend outage —
 not caused by any test change, not yet fixed in the app: Dashboard's Cash/UPI tile was split into
@@ -115,6 +125,8 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
 - **DEF-008** (Minor, usability): Create Sub Admin's Access grid (9 screens × View/Add/Edit/Delete,
   up to 19 checkboxes) has no bulk Select All / Select None control — every permission must be
   toggled individually. Reported directly by the user.
+- **DEF-009** (Minor): Create Counter/Gate Employee's Name accepts the same special-characters-only
+  or digits-only text — same recurring character-class gap, 5th form it's found on.
 
 ## Gotchas already paid for — read before touching related code
 

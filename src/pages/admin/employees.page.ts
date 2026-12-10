@@ -3,6 +3,16 @@ import { expect } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { SidebarComponent } from '../components/sidebar.component';
 
+export interface EmployeeInput {
+  name: string;
+  username: string;
+  password: string;
+  /** 10 digits, optional — validated for format only when provided. */
+  mobile?: string;
+  /** Optional — validated for format only when provided. */
+  email?: string;
+}
+
 /** Employees list (Counter / Gate tabs) + create dialogs at `/sa/employees`. */
 export class EmployeesPage extends BasePage {
   readonly sidebar: SidebarComponent;
@@ -34,11 +44,15 @@ export class EmployeesPage extends BasePage {
     this.createGateEmployeeButton = page.getByRole('button', { name: 'Create Gate Employee' });
     this.table = page.getByRole('table');
 
+    // exact: true everywhere — confirmed on the Sub Admins page that a QA-AUTO test name
+    // containing a field's own label text (e.g. "...Username...") otherwise strict-mode-collides
+    // with a non-exact getByLabel, since the list's row switches expose aria-labels built from
+    // the employee's name.
     this.nameInput = page.getByLabel('Name', { exact: true });
-    this.usernameInput = page.getByLabel('Username');
+    this.usernameInput = page.getByLabel('Username', { exact: true });
     this.passwordInput = page.getByLabel('Password', { exact: true });
-    this.mobileInput = page.getByLabel('Mobile');
-    this.emailInput = page.getByLabel('Email');
+    this.mobileInput = page.getByLabel('Mobile', { exact: true });
+    this.emailInput = page.getByLabel('Email', { exact: true });
     this.saveButton = page.getByRole('button', { name: 'Save' });
     this.cancelButton = page.getByRole('button', { name: 'Cancel' });
   }
@@ -60,6 +74,51 @@ export class EmployeesPage extends BasePage {
   async expectRequiredFieldErrors(): Promise<void> {
     await expect(this.page.getByText("Sub admin's name is required")).toBeVisible();
     await expect(this.page.getByText('Username is required')).toBeVisible();
+    await expect(this.page.getByText(/Password needs at least 8 characters/)).toBeVisible();
+  }
+
+  /** Fills Name/Username/Password and, if provided, Mobile/Email — does not submit. */
+  async fillCreateForm(input: EmployeeInput): Promise<void> {
+    await this.nameInput.fill(input.name);
+    await this.usernameInput.fill(input.username);
+    await this.passwordInput.fill(input.password);
+    if (input.mobile) await this.mobileInput.fill(input.mobile);
+    if (input.email) await this.emailInput.fill(input.email);
+  }
+
+  async submitCreate(): Promise<void> {
+    await this.saveButton.click();
+  }
+
+  async expectInvalidMobileError(): Promise<void> {
+    await expect(this.page.getByText('Enter a valid 10-digit Indian mobile number')).toBeVisible();
+  }
+
+  async expectInvalidEmailError(): Promise<void> {
+    await expect(this.page.getByText('Enter a valid email')).toBeVisible();
+  }
+
+  async expectDuplicateUsernameError(): Promise<void> {
+    await expect(this.page.getByText('Username already exists').first()).toBeVisible();
+  }
+
+  async expectDuplicateNameError(name: string): Promise<void> {
+    await expect(
+      this.page.getByText(`A user named '${name}' already exists. Use a different name.`).first(),
+    ).toBeVisible();
+  }
+
+  async expectDuplicateMobileError(mobile: string): Promise<void> {
+    await expect(
+      this.page.getByText(`Mobile number ${mobile} is already used by another user.`).first(),
+    ).toBeVisible();
+  }
+
+  /** e.g. expectCreatedToast('Counter', 'QA-AUTO Counter Positive 123') */
+  async expectCreatedToast(kind: 'Counter' | 'Gate', name: string): Promise<void> {
+    await expect(
+      this.page.getByRole('alert').filter({ hasText: `${kind} employee ${name} created.` }),
+    ).toBeVisible();
   }
 
   /**
