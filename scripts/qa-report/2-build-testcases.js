@@ -220,6 +220,46 @@ const META = {
     expected: 'Required-field errors shown for Event Name (EN/TA), Venue, City and Start/End Date; wizard does not advance.',
     priority: 'High', severity: 'Major',
   },
+  'super-admin\\events.spec.ts::rejects nameEnglish left empty while every other mandatory field is valid': {
+    testData: 'Event Name (English) left empty; Event Name (Tamil), Venue (EN/TA), City (EN/TA), Start/End Date all valid',
+    expected: 'Only "Event name is required" is shown; no other field\'s error appears; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects nameTamil left empty while every other mandatory field is valid': {
+    testData: 'Event Name (Tamil) left empty; every other mandatory field valid',
+    expected: 'Only "Tamil event name is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects venueEnglish left empty while every other mandatory field is valid': {
+    testData: 'Venue (English) left empty; every other mandatory field valid',
+    expected: 'Only "Venue is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects venueTamil left empty while every other mandatory field is valid': {
+    testData: 'Venue (Tamil) left empty; every other mandatory field valid',
+    expected: 'Only "Venue (Tamil) is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects cityEnglish left empty while every other mandatory field is valid': {
+    testData: 'City (English) left empty; every other mandatory field valid',
+    expected: 'Only "City is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects cityTamil left empty while every other mandatory field is valid': {
+    testData: 'City (Tamil) left empty; every other mandatory field valid',
+    expected: 'Only "City (Tamil) is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects startDate left empty while every other mandatory field is valid': {
+    testData: 'Start Date left empty; End Date valid (20-12-2026); every other mandatory field valid',
+    expected: 'Only "Start date is required" is shown — no false date-range conflict error; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects endDate left empty while every other mandatory field is valid': {
+    testData: 'End Date left empty; Start Date valid (15-12-2026); every other mandatory field valid',
+    expected: 'Only "End date is required" is shown — no false date-range conflict error; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
   'super-admin\\events.spec.ts::rejects an End Date before the Start Date': {
     testData: 'Event: valid Name/Venue/City · Start Date: 20-12-2026 · End Date: 15-12-2026 (before Start Date)',
     expected: '"End date must be on or after the start date" error shown; wizard stays on step 1, nothing is created.',
