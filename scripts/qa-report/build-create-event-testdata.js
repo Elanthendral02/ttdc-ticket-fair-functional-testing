@@ -103,6 +103,20 @@ function addSectionRow(ws, label, colSpan) {
         '1. Submit step 1 empty → required-field errors\n2. Submit step 1 with End Date before Start Date → date-range error\n3. Correct the dates, proceed to step 2, submit an employee with every field empty → required-field + format errors\n4. Proceed to step 3, add a ticket category with no name, try to Publish → blocked',
         'Each step shows the correct inline/banner validation message and the wizard never advances past step 1 (date case) / never reaches the detail page (ticket-category case) — nothing is ever created.',
       ],
+      [
+        'TC-CE-NEG-02',
+        'Negative',
+        'Duplicate mobile number across employees',
+        'On step 2, add one Counter Employee successfully, then attempt to add a second one reusing the same Mobile Number (different name/username)',
+        '"Mobile number <number> is already used by another user." is shown; the second employee is not added. (Verified live — this is a real, system-wide uniqueness constraint, not a guess.)',
+      ],
+      [
+        'TC-CE-NEG-03',
+        'Negative',
+        'Duplicate full name across employees',
+        'On step 2, add one Counter Employee successfully, then attempt to add a second one reusing the same first + last name (different username/mobile)',
+        '"A user named <full name> already exists. Use a different name." is shown; the second employee is not added. (Verified live.)',
+      ],
     ],
     1,
   );
@@ -231,6 +245,32 @@ function addSectionRow(ws, label, colSpan) {
     },
     { step: 'Add Counter Employee', field: 'Mobile Number', data: '(empty)', error: 'Enter a valid 10-digit Indian mobile number' },
   ]);
+
+  addSectionRow(neg, 'STEP 2 — Employees: uniqueness constraints (verified live against the real app)', 4);
+  addDataRows(
+    neg,
+    [
+      {
+        step: 'Add 2nd Counter Employee',
+        field: 'Mobile Number',
+        data: 'Same mobile number as an employee just added in this same wizard session (e.g. 9123456789 reused)',
+        error: 'Mobile number <number> is already used by another user.',
+      },
+      {
+        step: 'Add 2nd Counter Employee',
+        field: 'Employee First Name + Last Name',
+        data: 'Same full name as an employee just added in this same wizard session (e.g. "QA DupName123456" reused), with a different username and mobile number',
+        error: 'A user named <full name> already exists. Use a different name.',
+      },
+    ],
+    1,
+  );
+  const empNote = neg.addRow([
+    'Note: both constraints apply across the WHOLE system, not just this event — a name/mobile already used by any existing employee (not only one added in the same session) triggers the same error. The employee that DID get added successfully before the duplicate attempt is only a draft at that point: canceling the wizard discards it completely (confirmed live — it never appears in the real Employees list), so no cleanup is needed unless the event is actually published.',
+  ]);
+  neg.mergeCells(empNote.number, 1, empNote.number, 4);
+  empNote.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
+  empNote.getCell(1).alignment = { wrapText: true, vertical: 'top' };
 
   addSectionRow(neg, 'STEP 3 — Ticket Pricing: category added with no name', 4);
   addDataRows(

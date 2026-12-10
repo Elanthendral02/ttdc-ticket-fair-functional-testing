@@ -98,6 +98,89 @@ test.describe('Create Event wizard — negative @super-admin @regression', () =>
 });
 
 /**
+ * Employee uniqueness constraints on step 2 — confirmed live, not guessed: mobile number and
+ * full (first + last) name must each be unique across every employee in the system. The first
+ * "Add Counter Employee" in each test succeeds and shows up in the wizard's own "Assigned
+ * Counter Employees" panel, but it's only a draft at that point — confirmed live that clicking
+ * Cancel discards it along with the rest of the wizard (it never appears anywhere in the real
+ * Employees list afterward), so there's nothing left to clean up once Cancel is clicked.
+ */
+test.describe('Create Event wizard — negative: employee uniqueness @super-admin @regression', () => {
+  test.beforeEach(async ({ createEventPage }) => {
+    const suffix = Date.now();
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: `${env.TEST_DATA_PREFIX} Neg Employee Dup ${suffix}`,
+      nameTamil: `${env.TEST_DATA_PREFIX} Neg Employee Dup TA ${suffix}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.goToNextStep();
+  });
+
+  test('rejects a second counter employee with an already-used mobile number', async ({
+    page,
+    createEventPage,
+  }) => {
+    const suffix = Date.now();
+    const sharedMobile = `9${String(suffix).slice(-9)}`;
+
+    await createEventPage.addCounterEmployee({
+      firstName: 'QA',
+      lastName: `DupMobileA${String(suffix).slice(-6)}`,
+      username: `qadupmob1${suffix}`.slice(-20),
+      password: 'QaAuto@12345',
+      mobileNumber: sharedMobile,
+    });
+
+    await createEventPage.submitCounterEmployee({
+      firstName: 'QA',
+      lastName: `DupMobileB${String(suffix).slice(-6)}`,
+      username: `qadupmob2${suffix}`.slice(-20),
+      password: 'QaAuto@12345',
+      mobileNumber: sharedMobile, // same mobile as the employee just added above
+    });
+    await createEventPage.expectDuplicateMobileError(sharedMobile);
+
+    // Cancel discards the whole draft, including the first (draft-only) employee above.
+    await createEventPage.cancelButton.click();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+
+  test('rejects a second counter employee with an already-used full name', async ({
+    page,
+    createEventPage,
+  }) => {
+    const suffix = Date.now();
+    const sharedLastName = `DupName${String(suffix).slice(-6)}`;
+
+    await createEventPage.addCounterEmployee({
+      firstName: 'QA',
+      lastName: sharedLastName,
+      username: `qadupname1${suffix}`.slice(-20),
+      password: 'QaAuto@12345',
+      mobileNumber: `9${String(suffix).slice(-9)}`,
+    });
+
+    await createEventPage.submitCounterEmployee({
+      firstName: 'QA', // same first + last name as the employee just added above
+      lastName: sharedLastName,
+      username: `qadupname2${suffix}`.slice(-20),
+      password: 'QaAuto@12345',
+      mobileNumber: `8${String(suffix).slice(-9)}`, // different mobile — only the name collides
+    });
+    await createEventPage.expectDuplicateEmployeeNameError(`QA ${sharedLastName}`);
+
+    await createEventPage.cancelButton.click();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+});
+
+/**
  * Positive paths: both actually publish a real (QA-AUTO-prefixed) event and both delete it
  * immediately after asserting success, so the QA environment doesn't accumulate test data.
  */
@@ -264,14 +347,21 @@ test.describe('Create Event wizard — complete flow @super-admin @demo @write',
     await eventDetailPage.expectCreatedToast(eventName, { ticketCategories: 3, staff: 2 });
 
     // Clean up: delete the event (its own confirmation dialog says staff accounts are kept),
-    // then deactivate the two employees it created — Employees has no delete action, only Active/Inactive.
+    // then deactivate the two employees it created — Employees has no delete action, only
+    // Active/Inactive. Best-effort: the list can take a moment to index a just-published
+    // employee, and the core assertions above have already passed by this point, so a slow
+    // index shouldn't fail the whole test — just leave a clear note for manual follow-up.
     await eventDetailPage.deleteEvent();
     await expect(page).toHaveURL(/\/sa\/events$/);
 
     await employeesPage.goto();
-    await employeesPage.deactivateEmployee(counterUsername);
+    await employeesPage.deactivateEmployee(counterUsername).catch((err: Error) => {
+      test.info().annotations.push({ type: 'cleanup-warning', description: err.message });
+    });
     await employeesPage.gateEmployeesTab.click();
-    await employeesPage.deactivateEmployee(gateUsername);
+    await employeesPage.deactivateEmployee(gateUsername).catch((err: Error) => {
+      test.info().annotations.push({ type: 'cleanup-warning', description: err.message });
+    });
   });
 
   test('negative: invalid data is rejected at every step', async ({ page, createEventPage }) => {

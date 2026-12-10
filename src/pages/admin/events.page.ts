@@ -196,27 +196,50 @@ export class CreateEventPage extends BasePage {
     return Number(text.match(/\((\d+)\)/)?.[1] ?? 0);
   }
 
-  async addCounterEmployee(employee: EmployeeInput): Promise<void> {
-    const section = this.employeeSection('Counter');
-    const before = await this.assignedEmployeeCount('Counter');
+  private async fillEmployeeForm(kind: 'Counter' | 'Gate', employee: EmployeeInput): Promise<void> {
+    const section = this.employeeSection(kind);
     await section.getByLabel('Employee First Name').fill(employee.firstName);
     await section.getByLabel('Employee Last Name').fill(employee.lastName);
     await section.getByLabel('Username').fill(employee.username);
     await section.getByLabel('Password', { exact: true }).fill(employee.password);
     await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
-    await section.getByRole('button', { name: 'Add Counter Employee' }).click();
+  }
+
+  /**
+   * Fills and submits the Counter Employee form but does NOT wait for the assigned-count to
+   * increment — use this for negative scenarios where the submission is expected to be
+   * rejected (e.g. a duplicate mobile number or name). For the happy path use
+   * `addCounterEmployee()`, which waits for confirmed success.
+   */
+  async submitCounterEmployee(employee: EmployeeInput): Promise<void> {
+    await this.fillEmployeeForm('Counter', employee);
+    await this.employeeSection('Counter')
+      .getByRole('button', { name: 'Add Counter Employee' })
+      .click();
+  }
+
+  async expectDuplicateMobileError(mobileNumber: string): Promise<void> {
+    await expect(
+      this.page.getByText(`Mobile number ${mobileNumber} is already used by another user.`),
+    ).toBeVisible();
+  }
+
+  async expectDuplicateEmployeeNameError(fullName: string): Promise<void> {
+    await expect(
+      this.page.getByText(`A user named ${fullName} already exists. Use a different name.`),
+    ).toBeVisible();
+  }
+
+  async addCounterEmployee(employee: EmployeeInput): Promise<void> {
+    const before = await this.assignedEmployeeCount('Counter');
+    await this.submitCounterEmployee(employee);
     await expect(this.page.getByText(`Assigned Counter Employees (${before + 1})`)).toBeVisible();
   }
 
   async addGateEmployee(employee: EmployeeInput): Promise<void> {
-    const section = this.employeeSection('Gate');
     const before = await this.assignedEmployeeCount('Gate');
-    await section.getByLabel('Employee First Name').fill(employee.firstName);
-    await section.getByLabel('Employee Last Name').fill(employee.lastName);
-    await section.getByLabel('Username').fill(employee.username);
-    await section.getByLabel('Password', { exact: true }).fill(employee.password);
-    await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
-    await section.getByRole('button', { name: 'Add Gate Employee' }).click();
+    await this.fillEmployeeForm('Gate', employee);
+    await this.employeeSection('Gate').getByRole('button', { name: 'Add Gate Employee' }).click();
     await expect(this.page.getByText(`Assigned Gate Employees (${before + 1})`)).toBeVisible();
   }
 

@@ -67,9 +67,29 @@ export class EmployeesPage extends BasePage {
    * off the "Active" switch is the only cleanup available for an employee created by a test
    * (e.g. via the Create Event wizard's Employees step). Call on whichever tab the employee is
    * actually on.
+   *
+   * The list is paginated (10/page) and sorted in a way that does NOT put a just-created
+   * employee reliably on page 1 (confirmed live — a brand-new employee can land several pages
+   * in), so this walks pages forward until the row is found or there's no next page.
    */
   async deactivateEmployee(username: string): Promise<void> {
-    const row = this.page.locator('tr').filter({ hasText: username });
-    await row.getByRole('switch').click();
+    const nextPageButton = this.page.getByRole('button', { name: 'Go to next page' });
+    const firstRow = this.table.locator('tbody tr').first();
+    for (;;) {
+      const row = this.page.locator('tr').filter({ hasText: username });
+      if (await row.count()) {
+        await row.getByRole('switch').click();
+        return;
+      }
+      if (await nextPageButton.isDisabled()) {
+        throw new Error(`deactivateEmployee: "${username}" not found on any page of the list.`);
+      }
+      const previousFirstRowText = await firstRow.innerText();
+      await nextPageButton.click();
+      // Pagination re-fetches client-side with no loading indicator to wait on; waiting for the
+      // first row's own text to change is a concrete signal instead of `networkidle` or a fixed
+      // timeout, both disallowed project-wide.
+      await expect(firstRow).not.toHaveText(previousFirstRowText);
+    }
   }
 }
