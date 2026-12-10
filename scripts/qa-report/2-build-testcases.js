@@ -39,6 +39,7 @@ const MODULES = {
   'super-admin\\reports.spec.ts': { code: 'RPT', name: 'Reports' },
   'super-admin\\sub-admins.spec.ts': { code: 'SUB', name: 'Sub Admins' },
   'super-admin\\tax-settings.spec.ts': { code: 'TAX', name: 'GST / Tax Settings' },
+  'sub-admin\\dashboard.spec.ts': { code: 'SUBDASH', name: 'Dashboard (Sub Admin)' },
 };
 
 // "<file>::<spec title>" -> hand-authored metadata. Never put a real credential in testData —
@@ -588,6 +589,29 @@ const META = {
   'super-admin\\tax-settings.spec.ts::requires a GST rate when the field is cleared @regression': {
     testData: 'GST Rate (%) cleared to empty, click Save Settings',
     expected: '"Must be between 0 and 100" error shown; settings are not saved.',
+    priority: 'High', severity: 'Major',
+  },
+
+  'sub-admin\\dashboard.spec.ts::loads at its own /sub/dashboard route': {
+    testData: 'Log in as Sub Admin (qa_sub_admin), navigate to /sub/dashboard',
+    expected: 'URL is /sub/dashboard and the Total Revenue tile is visible.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\dashboard.spec.ts::DEF-011: dashboard heading wrongly reads "Super Admin Dashboard"': {
+    testData: 'Log in as Sub Admin, view the dashboard heading',
+    expected: 'Heading should identify this as the Sub Admin\'s own dashboard, e.g. "Sub Admin Dashboard".',
+    actualOverride: 'Heading reads "Super Admin Dashboard" — copy-pasted from the Super Admin portal.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-011',
+  },
+  'sub-admin\\dashboard.spec.ts::sidebar hides Super-Admin-only sections': {
+    testData: 'Log in as Sub Admin, inspect the sidebar',
+    expected: 'Sub Admins, Audit Log and General Settings links are not present (Super-Admin-only sections).',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\dashboard.spec.ts::sidebar exposes the modules granted to this account': {
+    testData: 'Log in as Sub Admin (default Access template: Dashboard/Events/Employees/Devices/Reports/Gate/Payment Lookup/Tax Settings/Settlements)',
+    expected: 'Each granted module\'s sidebar link is visible.',
     priority: 'High', severity: 'Major',
   },
 };

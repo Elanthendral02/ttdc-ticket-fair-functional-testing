@@ -16,23 +16,26 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**100 tests passing, 2 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked, 103 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
-via `npm run role:super-admin`-style commands (see "Running tests" below) — this is what the QA
-report (below) tracks. Separately, **`tests/sub-admin/*.spec.ts` now has 4 passing tests** (run via
-`--project=sub-admin`), not yet folded into that report — see "Sub Admin role" below. Modules covered:
+**104 tests passing, 2 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 107 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`
 
-| Module             | Spec file                                | Notes                                                                        |
-| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                   |
-| Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                 |
-| Events             | `tests/super-admin/events.spec.ts`       | 31 tests — full Create Event wizard positive/negative coverage (see below)   |
-| Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
-| Employees          | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)   |
-| Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
-| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | 12 tests — validation + live save/restore + GST Reports math (see below)     |
-| Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
-| Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                              |
+- `tests/sub-admin/dashboard.spec.ts`), run via `npm run role:super-admin`-style commands (see
+  "Running tests" below) — this is what the QA report (below) tracks. **Sub Admin's Dashboard module
+  (4 tests) is now folded into the main report**; remaining Sub Admin modules will be added the same
+  way as they're built — see "Sub Admin role" below. Modules covered:
+
+| Module                | Spec file                                | Notes                                                                        |
+| --------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Login / Auth          | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                   |
+| Dashboard             | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                 |
+| Events                | `tests/super-admin/events.spec.ts`       | 31 tests — full Create Event wizard positive/negative coverage (see below)   |
+| Sub Admins            | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
+| Employees             | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)   |
+| Devices               | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
+| GST / Tax Settings    | `tests/super-admin/tax-settings.spec.ts` | 12 tests — validation + live save/restore + GST Reports math (see below)     |
+| Reports               | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
+| Gate Entries          | `tests/super-admin/gate-entries.spec.ts` |                                                                              |
+| Dashboard (Sub Admin) | `tests/sub-admin/dashboard.spec.ts`      | 4 tests — own route, DEF-011, sidebar scoping (see "Sub Admin role" below)   |
 
 **Events module now has 31 tests** covering the full Create Event wizard: required-field and
 whitespace-only validation, each of step 1's 8 mandatory fields ALSO tested in isolation (every
@@ -131,10 +134,15 @@ module" session needs:
   4 tests: loads at its own route, sidebar hides Super-Admin-only sections, sidebar exposes the
   granted modules, and a known-defect lock for **DEF-011** (dashboard heading wrongly reads "Super
   Admin Dashboard" — a copy-paste mislabel, same category as DEF-002).
-- Not yet folded into the main QA report (`docs/qa-reports/super-admin/`) — that pipeline's MODULES
-  table in `2-build-testcases.js` only maps `super-admin\*.spec.ts` + `auth\login.spec.ts` files,
-  and the report itself is branded/scoped "Super Admin portal." Ask the user whether Sub Admin
-  tests should get their own report or be folded into this one before regenerating it next time.
+- **Folded into the main QA report** (`docs/qa-reports/super-admin/`) — user confirmed to merge
+  rather than track separately. `2-build-testcases.js`'s MODULES table now has a
+  `'sub-admin\\dashboard.spec.ts'` entry with code `SUBDASH` (a new, distinct code — the existing
+  `SUB` code is Super Admin's OWN Sub Admins management module, `super-admin\sub-admins.spec.ts`,
+  a different thing). Test IDs come out as `TC-SA-SUBDASH-00N` — the `SA` prefix is unchanged and
+  now covers both Super Admin and Sub Admin role tests under one umbrella (kept as-is to avoid
+  touching the existing ID/report infrastructure). Add one new MODULES/META entry per new Sub
+  Admin module spec file the same way as this one, then rerun the full regen pipeline with
+  `--project=sub-admin` included alongside `--project=super-admin --project=auth`.
 
 **Not covered yet** (see "What's next" below): Payment Lookup, Settlements, Audit Log, General
 Settings, remaining Sub Admin modules (Events/Employees/Devices/Reports/GST-Tax-Settings/etc. — see
