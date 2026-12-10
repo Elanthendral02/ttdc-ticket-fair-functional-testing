@@ -181,24 +181,43 @@ export class CreateEventPage extends BasePage {
     return this.page.locator(`xpath=//h6[contains(., 'Add ${kind} Employees')]/parent::div`);
   }
 
+  /**
+   * "Assigned Counter/Gate Employees (N)" only increments once the add has actually gone
+   * through — confirmed (the hard way) that clicking the add button and immediately moving on
+   * is a real race: the button click returns before the employee is assigned, so a fast
+   * `goToNextStep()`/`publish()` right after can leave the event with 0 staff even though the
+   * employee record itself got created. Reading the count before and waiting for +1 after is
+   * the actual signal to wait on, not an arbitrary timeout.
+   */
+  private async assignedEmployeeCount(kind: 'Counter' | 'Gate'): Promise<number> {
+    const text = await this.page
+      .getByText(new RegExp(`Assigned ${kind} Employees \\(\\d+\\)`))
+      .innerText();
+    return Number(text.match(/\((\d+)\)/)?.[1] ?? 0);
+  }
+
   async addCounterEmployee(employee: EmployeeInput): Promise<void> {
     const section = this.employeeSection('Counter');
+    const before = await this.assignedEmployeeCount('Counter');
     await section.getByLabel('Employee First Name').fill(employee.firstName);
     await section.getByLabel('Employee Last Name').fill(employee.lastName);
     await section.getByLabel('Username').fill(employee.username);
     await section.getByLabel('Password', { exact: true }).fill(employee.password);
     await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
     await section.getByRole('button', { name: 'Add Counter Employee' }).click();
+    await expect(this.page.getByText(`Assigned Counter Employees (${before + 1})`)).toBeVisible();
   }
 
   async addGateEmployee(employee: EmployeeInput): Promise<void> {
     const section = this.employeeSection('Gate');
+    const before = await this.assignedEmployeeCount('Gate');
     await section.getByLabel('Employee First Name').fill(employee.firstName);
     await section.getByLabel('Employee Last Name').fill(employee.lastName);
     await section.getByLabel('Username').fill(employee.username);
     await section.getByLabel('Password', { exact: true }).fill(employee.password);
     await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
     await section.getByRole('button', { name: 'Add Gate Employee' }).click();
+    await expect(this.page.getByText(`Assigned Gate Employees (${before + 1})`)).toBeVisible();
   }
 
   /** Clicks "Add Counter Employee" with the form left empty, to trigger its validation. */

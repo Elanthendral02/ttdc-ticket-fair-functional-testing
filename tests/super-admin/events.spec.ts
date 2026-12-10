@@ -189,8 +189,22 @@ test.describe('Create Event wizard — complete flow @super-admin @demo @write',
   }) => {
     const suffix = Date.now();
     const eventName = `${env.TEST_DATA_PREFIX} Event Complete ${suffix}`;
-    const counterUsername = `qaautocounter${suffix}`.slice(0, 20);
-    const gateUsername = `qaautogate${suffix}`.slice(0, 20);
+    // Usernames are capped at 20 chars; slice from the end (not the start) so the full
+    // timestamp survives — Date.now()'s leading digits barely change run to run, so trimming
+    // off the tail instead would make usernames collide with earlier runs within the same ~15
+    // minutes (a real bug this test tripped over, not a hypothetical).
+    const counterUsername = `qaautocounter${suffix}`.slice(-20);
+    const gateUsername = `qaautogate${suffix}`.slice(-20);
+    // Mobile numbers must be unique across every employee in the system (confirmed live:
+    // a fixed number here collided with an already-existing employee and silently failed to
+    // add) — derive two distinct 10-digit numbers from the timestamp instead of hardcoding one.
+    const counterMobile = `9${String(suffix).slice(-9)}`;
+    const gateMobile = `8${String(suffix).slice(-9)}`;
+    // The full (first + last) name must ALSO be unique across employees — and since employees
+    // can only be deactivated, never deleted, a fixed "QA Counter"/"QA Gate" collides with the
+    // previous run's (deactivated but still-registered) employee of the same name.
+    const counterLastName = `Counter${String(suffix).slice(-6)}`;
+    const gateLastName = `Gate${String(suffix).slice(-6)}`;
 
     // Step 1 — Event Details
     await createEventPage.goto();
@@ -209,17 +223,17 @@ test.describe('Create Event wizard — complete flow @super-admin @demo @write',
     // Step 2 — Employees
     await createEventPage.addCounterEmployee({
       firstName: 'QA',
-      lastName: 'Counter',
+      lastName: counterLastName,
       username: counterUsername,
       password: 'QaAuto@12345',
-      mobileNumber: '9001234001',
+      mobileNumber: counterMobile,
     });
     await createEventPage.addGateEmployee({
       firstName: 'QA',
-      lastName: 'Gate',
+      lastName: gateLastName,
       username: gateUsername,
       password: 'QaAuto@12345',
-      mobileNumber: '9001234002',
+      mobileNumber: gateMobile,
     });
     await createEventPage.goToNextStep();
 
