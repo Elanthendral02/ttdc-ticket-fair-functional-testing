@@ -18,37 +18,39 @@ before assuming QA is still the active target. Both env files are gitignored, ne
 
 ## Current status
 
-**Sub Admin role now has full module coverage, same as Super Admin.** Running the whole suite
-against the active **dev** environment (`TEST_ENV=dev`, `--project=super-admin --project=auth
---project=sub-admin`): **139 passing, 2 failing (the same pre-existing app differences
-documented below), 1 intentionally blocked, 142 total.** This is what `docs/qa-reports/dev/`
-tracks — see "The dev report" further down. The frozen `docs/qa-reports/super-admin/` (QA
-environment) snapshot still shows its own older counts (104/2/1/107, Super Admin + the first
-Sub Admin module only) — don't confuse the two; QA is no longer regenerated.
+**Sub Admin role now has full module coverage AND full test-count parity with Super Admin** —
+every module Sub Admin has access to mirrors Super Admin's own test depth 1:1 (same scenarios,
+same count), not a trimmed smoke subset. Running the whole suite against the active **dev**
+environment (`TEST_ENV=dev`, `--project=super-admin --project=auth --project=sub-admin`):
+**178 passing, 2 failing (the same pre-existing app differences documented below), 1
+intentionally blocked, 181 total.** This is what `docs/qa-reports/dev/` tracks — see "The dev
+report" further down. The frozen `docs/qa-reports/super-admin/` (QA environment) snapshot still
+shows its own older counts (104/2/1/107, Super Admin + the first Sub Admin module only) — don't
+confuse the two; QA is no longer regenerated.
 
 Modules covered (role column shows which portal; Sub Admin reuses the identical components at
 `/sub/*` instead of `/sa/*` — see "Sub Admin role" below for how):
 
-| Module                      | Spec file                                | Notes                                                                            |
-| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| Login / Auth                | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                       |
-| Dashboard                   | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                     |
-| Events                      | `tests/super-admin/events.spec.ts`       | 31 tests — full Create Event wizard positive/negative coverage (see below)       |
-| Sub Admins                  | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below)     |
-| Employees                   | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)       |
-| Devices                     | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                       |
-| GST / Tax Settings          | `tests/super-admin/tax-settings.spec.ts` | 12 tests — validation + live save/restore + GST Reports math (see below)         |
-| Reports                     | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                      |
-| Gate Entries                | `tests/super-admin/gate-entries.spec.ts` |                                                                                  |
-| Dashboard (Sub Admin)       | `tests/sub-admin/dashboard.spec.ts`      | 4 tests — own route, DEF-011, sidebar scoping (see "Sub Admin role" below)       |
-| Events (Sub Admin)          | `tests/sub-admin/events.spec.ts`         | 5 tests — smoke + DEF-004 lock-in + 1 full positive publish (cross-role cleanup) |
-| Employees (Sub Admin)       | `tests/sub-admin/employees.spec.ts`      | 8 tests — smoke + format/duplicate negative + 1 positive creation per tab        |
-| Devices (Sub Admin)         | `tests/sub-admin/devices.spec.ts`        | 3 tests — read-only, same depth as Super Admin's own                             |
-| Reports (Sub Admin)         | `tests/sub-admin/reports.spec.ts`        | 5 tests — read-only, all 4 tabs                                                  |
-| Gate Entries (Sub Admin)    | `tests/sub-admin/gate-entries.spec.ts`   | 5 tests — read-only, same depth as Super Admin's own                             |
-| Payment Lookup (SubAdmin)   | `tests/sub-admin/payment-lookup.spec.ts` | 3 tests — read-only; no Super Admin page object exists for this module yet       |
-| Settlements (Sub Admin)     | `tests/sub-admin/settlements.spec.ts`    | 2 tests — explicitly read-only per the page's own copy; no Super Admin coverage  |
-| GST/Tax Settings (SubAdmin) | `tests/sub-admin/tax-settings.spec.ts`   | 4 tests — read-only only (see DEF-012 below for why no write tests)              |
+| Module                      | Spec file                                | Notes                                                                                    |
+| --------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Login / Auth                | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                               |
+| Dashboard                   | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                             |
+| Events                      | `tests/super-admin/events.spec.ts`       | 31 tests — full Create Event wizard positive/negative coverage (see below)               |
+| Sub Admins                  | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below)             |
+| Employees                   | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)               |
+| Devices                     | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                               |
+| GST / Tax Settings          | `tests/super-admin/tax-settings.spec.ts` | 12 tests — validation + live save/restore + GST Reports math (see below)                 |
+| Reports                     | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                              |
+| Gate Entries                | `tests/super-admin/gate-entries.spec.ts` |                                                                                          |
+| Dashboard (Sub Admin)       | `tests/sub-admin/dashboard.spec.ts`      | 4 tests — own route, DEF-011, sidebar scoping (see "Sub Admin role" below)               |
+| Events (Sub Admin)          | `tests/sub-admin/events.spec.ts`         | **31 tests — full parity with Super Admin's Events**, same scenarios 1:1                 |
+| Employees (Sub Admin)       | `tests/sub-admin/employees.spec.ts`      | **21 tests — full parity with Super Admin's Employees**, same scenarios 1:1              |
+| Devices (Sub Admin)         | `tests/sub-admin/devices.spec.ts`        | 3 tests — full parity (read-only module, same depth both sides)                          |
+| Reports (Sub Admin)         | `tests/sub-admin/reports.spec.ts`        | 5 tests — full parity (read-only module, same depth both sides)                          |
+| Gate Entries (Sub Admin)    | `tests/sub-admin/gate-entries.spec.ts`   | 5 tests — full parity (read-only module, same depth both sides)                          |
+| Payment Lookup (SubAdmin)   | `tests/sub-admin/payment-lookup.spec.ts` | 3 tests — read-only; no Super Admin page object exists for this module yet               |
+| Settlements (Sub Admin)     | `tests/sub-admin/settlements.spec.ts`    | 2 tests — explicitly read-only per the page's own copy; no Super Admin coverage          |
+| GST/Tax Settings (SubAdmin) | `tests/sub-admin/tax-settings.spec.ts`   | 4 tests — capped below Super Admin's 12 by real app behavior, not a choice (see DEF-012) |
 
 **Events module now has 31 tests** covering the full Create Event wizard: required-field and
 whitespace-only validation, each of step 1's 8 mandatory fields ALSO tested in isolation (every
@@ -167,13 +169,28 @@ gate-entries,reports,tax-settings}.page.ts` for the pattern. `events.page.ts`'s 
   `tests/sub-admin/tax-settings.spec.ts` locks this in and is deliberately READ-ONLY otherwise
   (no live-save tests), both because there's nothing to save and to avoid racing Super Admin's own
   write tests on the same shared global settings record in a full-suite run.
+- **Events and Employees were expanded to FULL test-count parity with Super Admin** (31 and 21
+  tests respectively, up from an initial 5/8-test smoke subset) — the user explicitly asked for
+  every Super Admin test case to have a matching Sub Admin one, not a trimmed version, since this
+  account has the same Add+Edit access on both modules. Built by mirroring each Super Admin test
+  1:1 (same scenarios/order), not by writing fresh ones — this is also how the known-defect
+  lock-ins (DEF-004/005/006 on Events, DEF-009 on Employees) got independently RE-confirmed on
+  Sub Admin rather than assumed from the Super Admin result. Devices/Reports/Gate Entries were
+  already at parity (read-only modules, same 1:1 depth from the start). Tax Settings stays capped
+  at 4 — not a coverage gap, see DEF-012 above: there is no Save button to test against on this
+  role no matter how many scenarios you write.
+- **Watch for stale QA-era defect text when mirroring a Super Admin test**: the Employees
+  "requires name, username..." test's META entry still carried QA's old DEF-002
+  `actualOverride`/`defectId` when first duplicated — caught and fixed before committing, since
+  that entry is confirmed FIXED on dev (see DEF-002 above) and the Sub Admin dialog shows the
+  same fixed text. `META_DEV_OVERRIDES` only patches the `super-admin\\...` key, not a
+  freshly-duplicated `sub-admin\\...` one — check for this whenever copying META entries across
+  files rather than assuming a straight text copy is safe.
 - **Folded into the dev report** (`docs/qa-reports/dev/`) the same way Dashboard was folded into
   the old QA report: one new MODULES code per spec file (`SUBDEV`, `SUBEMP`, `SUBEVT`, `SUBGATE`,
   `SUBPAY`, `SUBRPT`, `SUBSET`, `SUBTAX` — `SUBDASH` already existed), each avoiding collision with
   its Super Admin counterpart code (e.g. Super Admin's Events is `EVT`, Sub Admin's is `SUBEVT`).
-  All MODULES/META entries went in on the first `2-build-testcases.js` run with no missing-key
-  errors (titles were extracted directly from the spec files rather than guessed). Test IDs come
-  out as `TC-SA-SUB<MODULE>-00N`.
+  Test IDs come out as `TC-SA-SUB<MODULE>-00N`.
 
 **Not covered yet** (see "What's next" below): Audit Log, General Settings (Super-Admin-only,
 no Sub Admin equivalent to even test), Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites,
@@ -369,10 +386,11 @@ should always have it back to `'only-on-failure'` at rest.
 
 Same shape as the QA report above (`index.html`, `Dev-Test-Data.xlsx`, `pw-report/`,
 `screenshots/`), built from running the identical suite — now including the `sub-admin` project
-too — against `https://fts-dev.emeetify.com` instead. **142 test cases: 139 passing, 2 failing
+too — against `https://fts-dev.emeetify.com` instead. **181 test cases: 178 passing, 2 failing
 (the same 2 known pre-existing defects as QA), 1 blocked, 12 defects tracked (11 Open, DEF-002
 Closed — see below).** Covers both roles: Super Admin (same modules as the QA report) and Sub
-Admin (all 9 of its modules — see "Sub Admin role" above). Kept as its own directory rather than
+Admin (all 9 of its modules, at FULL test-count parity with Super Admin wherever the account's
+permissions allow it — see "Sub Admin role" above). Kept as its own directory rather than
 overwriting `super-admin/` so the QA report stays a frozen historical snapshot; regenerate this
 one going forward since dev is the active target.
 

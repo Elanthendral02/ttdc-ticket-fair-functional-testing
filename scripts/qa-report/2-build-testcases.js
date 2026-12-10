@@ -644,73 +644,274 @@ const META = {
 
   'sub-admin\\employees.spec.ts::loads on the Counter Employees tab by default': {
     testData: 'Navigate to /sub/employees as Sub Admin',
-    expected: 'Counter Employees tab is selected by default; table is visible.',
+    expected: '"Counter Employees" tab is selected by default and its table is visible.',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\employees.spec.ts::switches to the Gate Employees tab @regression': {
-    testData: 'Click the Gate Employees tab',
-    expected: 'Gate Employees tab becomes selected; "Create Gate Employee" button is visible.',
+    testData: 'Click "Gate Employees" tab',
+    expected: 'Tab becomes selected; "Create Gate Employee" button is visible.',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\employees.spec.ts::requires name, username and a strong password for a new Counter Employee @regression': {
     testData: 'Create Counter Employee dialog submitted with all fields empty',
     expected: 'Inline validation blocks submission: name, username and password strength errors are shown.',
-    priority: 'High', severity: 'Major',
+    priority: 'Low', severity: 'Minor',
   },
   'sub-admin\\employees.spec.ts::cancel closes the Counter Employee dialog without creating @regression': {
     testData: 'Open Create Counter Employee dialog, click Cancel',
     expected: 'Dialog closes; no employee is created.',
     priority: 'Low', severity: 'Minor',
   },
-  'sub-admin\\employees.spec.ts::rejects an invalid Mobile Number format on a new Counter Employee': {
+  'sub-admin\\employees.spec.ts::rejects an invalid Mobile Number format': {
     testData: 'Name/Username/Password valid, Mobile: "12345" (5 digits, not 10)',
     expected: '"Enter a valid 10-digit Indian mobile number" shown; dialog stays open.',
     priority: 'Medium', severity: 'Minor',
   },
-  'sub-admin\\employees.spec.ts::rejects a duplicate username on a new Counter Employee': {
-    testData: 'Create 1st Counter Employee with a unique username (succeeds). Attempt a 2nd with the SAME username.',
-    expected: '"Username already exists" shown; 2nd account is not created.',
+  'sub-admin\\employees.spec.ts::rejects an invalid Email format': {
+    testData: 'Name/Username/Password valid, Email: "not-an-email"',
+    expected: '"Enter a valid email" shown; dialog stays open.',
     priority: 'Medium', severity: 'Minor',
   },
+  'sub-admin\\employees.spec.ts::rejects a duplicate username': {
+    testData: 'Create 1st Counter Employee with a unique username (succeeds). Attempt a 2nd with the SAME username, different name.',
+    expected: '"Username already exists" shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a duplicate full name': {
+    testData: 'Create 1st Counter Employee with a unique Name (succeeds). Attempt a 2nd with the SAME Name, different username.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a duplicate mobile number': {
+    testData: 'Create 1st Counter Employee with a unique Mobile Number (succeeds). Attempt a 2nd with the SAME mobile, different name/username.',
+    expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects an invalid Mobile Number format (Gate)': {
+    testData: 'Create Gate Employee: Name/Username/Password valid, Mobile: "12345" (5 digits, not 10)',
+    expected: '"Enter a valid 10-digit Indian mobile number" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects an invalid Email format (Gate)': {
+    testData: 'Create Gate Employee: Name/Username/Password valid, Email: "not-an-email"',
+    expected: '"Enter a valid email" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a duplicate username (Gate)': {
+    testData: 'Create 1st Gate Employee with a unique username (succeeds). Attempt a 2nd Gate Employee with the SAME username, different name.',
+    expected: '"Username already exists" shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a duplicate full name (Gate)': {
+    testData: 'Create 1st Gate Employee with a unique Name (succeeds). Attempt a 2nd Gate Employee with the SAME Name, different username.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a duplicate mobile number (Gate)': {
+    testData: 'Create 1st Gate Employee with a unique Mobile Number (succeeds). Attempt a 2nd Gate Employee with the SAME mobile, different name/username.',
+    expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a Gate Employee username already used by a Counter Employee': {
+    testData: 'Create a Counter Employee with a unique username (succeeds). Attempt a Gate Employee with the SAME username.',
+    expected: '"Username already exists" shown — confirms Counter and Gate share ONE uniqueness pool, not two separate ones.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a Gate Employee full name already used by a Counter Employee': {
+    testData: 'Create a Counter Employee with a unique Name (succeeds). Attempt a Gate Employee with the SAME full name.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown — confirms the shared uniqueness pool.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a Gate Employee mobile number already used by a Counter Employee': {
+    testData: 'Create a Counter Employee with a unique Mobile Number (succeeds). Attempt a Gate Employee with the SAME mobile.',
+    expected: '"Mobile number <number> is already used by another user." shown — confirms the shared uniqueness pool.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text': {
+    testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name.',
+    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-009',
+  },
+  'sub-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text (Gate dialog)': {
+    testData: 'Create Gate Employee: Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name.',
+    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error — confirmed independently on the Gate dialog too, same gap as the Counter dialog.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-009',
+  },
   'sub-admin\\employees.spec.ts::creates a Counter Employee end-to-end': {
-    testData: 'Name/Username/Password all valid',
-    expected: 'Employee is created; success toast shown; account appears in the Counter Employees list.',
+    testData: 'Name/Username/Password/Mobile/Email all valid, e.g. "QA-AUTO Counter Positive <timestamp>"',
+    expected: '"Counter employee <name> created." toast shown; employee appears in the Counter Employees list.',
     priority: 'High', severity: 'Major',
   },
   'sub-admin\\employees.spec.ts::creates a Gate Employee end-to-end': {
-    testData: 'Name/Username/Password all valid, Gate Employees tab',
-    expected: 'Employee is created; success toast shown; account appears in the Gate Employees list.',
+    testData: 'Name/Username/Password/Mobile all valid, e.g. "QA-AUTO Gate Positive <timestamp>"',
+    expected: '"Gate employee <name> created." toast shown; employee appears in the Gate Employees list.',
     priority: 'High', severity: 'Major',
   },
-
   'sub-admin\\events.spec.ts::loads with status tabs': {
     testData: 'Navigate to /sub/events as Sub Admin',
-    expected: 'All/Ongoing/Upcoming status tabs are visible.',
+    expected: 'All (N) / Ongoing (N) / Upcoming (N) tabs are visible (Over/Completed tab deliberately not checked here — see the Events known-rename difference tracked on the Super Admin side).',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\events.spec.ts::filters the list by search term @regression': {
+    testData: 'Search: "zzz-no-such-event-zzz"',
+    expected: '"No events match your filters." message is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::switches between status tabs @regression': {
+    testData: 'Click the "Upcoming" tab',
+    expected: 'Upcoming tab becomes selected (aria-selected=true).',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\events.spec.ts::opens the Create Event wizard @regression': {
     testData: 'Click "Create Event"',
-    expected: 'Navigates to /sub/events/new; "Create Event" heading is visible.',
-    priority: 'Medium', severity: 'Minor',
-  },
-  'sub-admin\\events.spec.ts::requires the core event-details fields before continuing': {
-    testData: 'Create Event wizard, click Next with every field empty',
-    expected: 'Required-field errors shown for Event Name/Venue/City/Start Date/End Date; wizard stays on step 1.',
+    expected: 'Navigates to /sub/events/new; "Create Event" wizard step 1 is shown.',
     priority: 'High', severity: 'Major',
   },
+  'sub-admin\\events.spec.ts::requires the core event-details fields before continuing': {
+    testData: 'Create Event wizard step 1 submitted with all fields empty',
+    expected: 'Required-field errors shown for Event Name (EN/TA), Venue, City and Start/End Date; wizard does not advance.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\events.spec.ts::rejects nameEnglish left empty while every other mandatory field is valid': {
+    testData: 'Event Name (English) left empty; Event Name (Tamil), Venue (EN/TA), City (EN/TA), Start/End Date all valid',
+    expected: 'Only "Event name is required" is shown; no other field\'s error appears; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects nameTamil left empty while every other mandatory field is valid': {
+    testData: 'Event Name (Tamil) left empty; every other mandatory field valid',
+    expected: 'Only "Tamil event name is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects venueEnglish left empty while every other mandatory field is valid': {
+    testData: 'Venue (English) left empty; every other mandatory field valid',
+    expected: 'Only "Venue is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects venueTamil left empty while every other mandatory field is valid': {
+    testData: 'Venue (Tamil) left empty; every other mandatory field valid',
+    expected: 'Only "Venue (Tamil) is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects cityEnglish left empty while every other mandatory field is valid': {
+    testData: 'City (English) left empty; every other mandatory field valid',
+    expected: 'Only "City is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects cityTamil left empty while every other mandatory field is valid': {
+    testData: 'City (Tamil) left empty; every other mandatory field valid',
+    expected: 'Only "City (Tamil) is required" is shown; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects startDate left empty while every other mandatory field is valid': {
+    testData: 'Start Date left empty; End Date valid (20-12-2026); every other mandatory field valid',
+    expected: 'Only "Start date is required" is shown — no false date-range conflict error; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects endDate left empty while every other mandatory field is valid': {
+    testData: 'End Date left empty; Start Date valid (15-12-2026); every other mandatory field valid',
+    expected: 'Only "End date is required" is shown — no false date-range conflict error; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects an End Date before the Start Date': {
+    testData: 'Event: valid Name/Venue/City · Start Date: 20-12-2026 · End Date: 15-12-2026 (before Start Date)',
+    expected: '"End date must be on or after the start date" error shown; wizard stays on step 1, nothing is created.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\events.spec.ts::requires a ticket category to have an English name before publishing': {
+    testData: 'Step 3: Add Ticket Category, leave Name (English)/(Tamil) and both prices empty, click Publish Event',
+    expected: '"Enter the English name of every ticket category." banner shown; Publish Event is blocked.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\events.spec.ts::cancel returns to the events list without saving': {
+    testData: 'Create Event wizard, click Cancel',
+    expected: 'Returns to /sub/events; no event is created.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::treats whitespace-only text fields as empty': {
+    testData: 'Event Name/Venue/City (EN+TA) = "   " (3 spaces only), valid dates, click Next',
+    expected: 'Same required-field messages as a truly empty submission — confirms the app trims whitespace before validating rather than treating it as a value.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects Timings End before Timings Start and a negative Max tickets per device': {
+    testData: 'Timings Start: 08:00 PM · Timings End: 10:00 AM (before Start) · Max tickets per device: -5',
+    expected: '"End time must be after the start time" and "Enter a whole number of 1 or more" both shown together; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects a second counter employee with an already-used mobile number': {
+    testData: 'Add 1st Counter Employee with a mobile number (succeeds). Add a 2nd with the SAME mobile number, different name/username.',
+    expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects a second counter employee with an already-used full name': {
+    testData: 'Add 1st Counter Employee named "QA <LastName>" (succeeds). Add a 2nd with the SAME First+Last Name, different username/mobile.',
+    expected: '"A user named \'QA <LastName>\' already exists. Use a different name." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects a non-empty but badly-formatted password and mobile number': {
+    testData: 'Counter Employee: valid First/Last Name/Username, Password: "password" (no uppercase/number/special char), Mobile Number: "12345" (5 digits)',
+    expected: 'Same complexity/format messages as leaving those fields empty — confirms real format validation, not just a required check.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects a negative weekday price (zero itself is valid)': {
+    testData: 'Ticket Category "Adult": Base Price Mon–Fri = -50, Base Price Sat–Sun = 0, click Publish Event',
+    expected: '"Enter both prices (0 or more) for Adult." shown; publish blocked. Zero on its own is a valid price — the browser empties the negative value before the app ever sees it.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects a weekday price over the 10000 maximum': {
+    testData: 'Ticket Category "Adult": Base Price Mon–Fri = 99999 (field max is 10000), Base Price Sat–Sun = 100, click Publish Event',
+    expected: '"Must be 10000 or less" shown; publish blocked.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::rejects two ticket categories sharing the same English name': {
+    testData: 'Two Ticket Categories both named "Adult" (English name), different Tamil names/prices, click Publish Event',
+    expected: '"Adult is added twice." shown; publish blocked.',
+    priority: 'Medium', severity: 'Minor',
+  },
   'sub-admin\\events.spec.ts::DEF-004: Event Name/Venue/City accept special-characters-only text': {
-    testData: 'Event Name/Venue/City (English+Tamil): "!@#$%^&*()", valid dates',
-    expected: 'Should require at least one letter in each field.',
-    actualOverride: 'No validation error — the wizard accepts it and advances straight to step 2. Same defect already confirmed on Super Admin\'s own wizard (DEF-004); this confirms the SAME shared component behaves identically for Sub Admin.',
+    testData: 'Event Name/Venue/City (EN+TA) = "!@#$%^&*()", valid dates, click Next',
+    expected: 'Should require at least one letter — special-characters-only text is not a meaningful name/venue/city.',
+    actualOverride: 'No validation error — the wizard accepts it as-is and advances to step 2.',
     priority: 'Medium', severity: 'Minor',
     defectId: 'DEF-004',
   },
-  'sub-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
-    testData: 'Full step 1-3 wizard: valid details, no employees, one ticket category (Adult, ₹100/₹150), Publish',
-    expected: 'Event is published; redirects to its detail page; success toast shown.',
+  'sub-admin\\events.spec.ts::DEF-005: Employee First/Last Name and Username accept special-characters-only text': {
+    testData: 'Counter Employee: First Name "!@#$%", Last Name "&*()_+", Username "user!@#name", valid Password/Mobile',
+    expected: 'Should require at least one letter in First/Last Name; Username should be alphanumeric-only.',
+    actualOverride: 'Employee is added successfully with no validation error on any of the three fields.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-005',
+  },
+  'sub-admin\\events.spec.ts::DEF-006: Ticket Category Name accepts special-characters-only text': {
+    testData: 'Ticket Category Name (English) = "!@#$%", valid prices, click Publish Event',
+    expected: 'Should require at least one letter — special-characters-only text is not a meaningful category name.',
+    actualOverride: 'Event publishes successfully with the symbols-only category name, no validation error.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-006',
+  },
+  'sub-admin\\events.spec.ts::creates an event with only the required fields (no employees, no ticket categories)': {
+    testData: 'Event: "QA-AUTO Event Minimal <timestamp>" · Venue/City: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees and Ticket Pricing steps left empty (both optional)',
+    expected: 'Wizard publishes the event, redirects to its detail page, shows a "created with" success toast; event is deleted immediately afterward via a Super Admin session to clean up (Sub Admin has no Delete button of its own on this page).',
     priority: 'High', severity: 'Major',
   },
-
+  'sub-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
+    testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees step: left empty (optional) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
+    expected: 'Wizard publishes the event, redirects to its detail page (/sub/events/{id}), shows a "created with 1 ticket categories and 0 staff" success toast and the event name as the page heading.',
+    priority: 'High', severity: 'Critical',
+  },
+  'sub-admin\\events.spec.ts::positive: basic info, employees and multiple ticket categories': {
+    testData: 'Event: "QA-AUTO Event Complete <timestamp>" · 1 Counter + 1 Gate Employee added · 3 Ticket Categories (Adult/Child/Student) with distinct Mon–Fri/Sat–Sun prices',
+    expected: 'Event publishes; success toast reads "created with 3 ticket categories and 2 staff."; event is deleted via a Super Admin session (Sub Admin has no Delete button of its own) and both employees deactivated afterward to clean up.',
+    priority: 'High', severity: 'Critical',
+  },
+  'sub-admin\\events.spec.ts::negative: invalid data is rejected at every step': {
+    testData: 'One continuous wizard session: step 1 submitted empty, then with a reversed date range, corrected and advanced; step 2 submitted with an empty employee; step 3 ticket category with no name, attempt Publish',
+    expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point — nothing is ever created.',
+    priority: 'High', severity: 'Major',
+  },
   'sub-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {
     testData: 'Navigate to /sub/reports/gate-entries as Sub Admin',
     expected: 'Today/Yesterday/This Week buttons and From/To date groups are visible.',
