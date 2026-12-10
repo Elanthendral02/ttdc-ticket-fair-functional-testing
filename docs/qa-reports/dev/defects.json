@@ -184,5 +184,21 @@
     "expected": "A heading that identifies this as the Sub Admin's own dashboard, e.g. \"Sub Admin Dashboard\".",
     "actual": "The page heading reads \"Super Admin Dashboard\" — copy-pasted from the Super Admin portal's own dashboard, which shows the identical text at its own /sa/dashboard route. Confirmed live on a real Sub Admin account.",
     "impact": "Cosmetic, but could confuse a Sub Admin user about which role/portal they're actually using — same category of copy-paste mislabeling as DEF-002."
+  },
+  {
+    "id": "DEF-012",
+    "title": "GST/Tax Settings Access grid grants Edit to Sub Admin, but no Save control exists",
+    "module": "GST / Tax Settings (Sub Admin)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "As Super Admin, create or edit a Sub Admin and grant GST / Tax Settings: Edit in the Access grid",
+      "Log in as that Sub Admin and go to /sub/tax-settings"
+    ],
+    "expected": "A Sub Admin granted Edit access for a module should be able to save changes there, consistent with every other module's Edit permission (e.g. Events, Employees).",
+    "actual": "No Save Settings button exists anywhere on the page for Sub Admin, regardless of the Access grid — an alert reads \"Only the Super Admin can change GST / tax settings.\" Every field (GST Rate, GSTIN, HSN/SAC Code, Split Type, toggles) remains interactively editable in the DOM (not disabled), but there is no way to ever submit a change. Confirmed live.",
+    "impact": "The Access grid's Edit checkbox for this specific module is misleading for anyone configuring a Sub Admin's permissions — it implies a capability that doesn't exist. Not a security issue (the restriction itself is arguably correct — GST/tax configuration being Super-Admin-only is reasonable), but the UI should either remove the Edit checkbox for this module or grey it out with an explanation."
   }
 ]

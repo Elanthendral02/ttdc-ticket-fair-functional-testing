@@ -15,6 +15,9 @@ export interface TaxSettingsSnapshot {
 
 /** GST / Tax Settings form at `/sa/tax-settings` — a single global settings record, not a list. */
 export class TaxSettingsPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminTaxSettingsPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly sidebar: SidebarComponent;
   readonly heading: Locator;
   readonly gstEnabledSwitch: Locator;
@@ -39,12 +42,12 @@ export class TaxSettingsPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/tax-settings');
+    await super.goto(`${this.basePath}/tax-settings`);
   }
 
   async expectLoaded(): Promise<void> {
     await expect(this.heading).toBeVisible();
-    await expect(this.page).toHaveURL(/\/sa\/tax-settings$/);
+    await expect(this.page).toHaveURL(new RegExp(`${this.basePath}/tax-settings$`));
   }
 
   async expectRateOutOfRangeError(): Promise<void> {

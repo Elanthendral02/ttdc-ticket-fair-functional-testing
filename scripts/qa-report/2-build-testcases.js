@@ -43,6 +43,14 @@ const MODULES = {
   'super-admin\\sub-admins.spec.ts': { code: 'SUB', name: 'Sub Admins' },
   'super-admin\\tax-settings.spec.ts': { code: 'TAX', name: 'GST / Tax Settings' },
   'sub-admin\\dashboard.spec.ts': { code: 'SUBDASH', name: 'Dashboard (Sub Admin)' },
+  'sub-admin\\devices.spec.ts': { code: 'SUBDEV', name: 'Devices (Sub Admin)' },
+  'sub-admin\\employees.spec.ts': { code: 'SUBEMP', name: 'Employees (Sub Admin)' },
+  'sub-admin\\events.spec.ts': { code: 'SUBEVT', name: 'Events (Sub Admin)' },
+  'sub-admin\\gate-entries.spec.ts': { code: 'SUBGATE', name: 'Gate Entries (Sub Admin)' },
+  'sub-admin\\payment-lookup.spec.ts': { code: 'SUBPAY', name: 'Payment Lookup (Sub Admin)' },
+  'sub-admin\\reports.spec.ts': { code: 'SUBRPT', name: 'Reports (Sub Admin)' },
+  'sub-admin\\settlements.spec.ts': { code: 'SUBSET', name: 'Settlements (Sub Admin)' },
+  'sub-admin\\tax-settings.spec.ts': { code: 'SUBTAX', name: 'GST / Tax Settings (Sub Admin)' },
 };
 
 // "<file>::<spec title>" -> hand-authored metadata. Never put a real credential in testData —
@@ -616,6 +624,193 @@ const META = {
     testData: 'Log in as Sub Admin (default Access template: Dashboard/Events/Employees/Devices/Reports/Gate/Payment Lookup/Tax Settings/Settlements)',
     expected: 'Each granted module\'s sidebar link is visible.',
     priority: 'High', severity: 'Major',
+  },
+
+  'sub-admin\\devices.spec.ts::loads the registered device list': {
+    testData: 'Navigate to /sub/devices as Sub Admin',
+    expected: 'Devices heading and table are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\devices.spec.ts::filters the list by name or hardware ID @regression': {
+    testData: 'Search: "zzz-no-such-device-zzz"',
+    expected: 'Table shows a "no devices" style empty state.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\devices.spec.ts::exposes type and status filters @regression': {
+    testData: 'Navigate to /sub/devices as Sub Admin',
+    expected: 'Type and Status filter dropdowns are visible.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'sub-admin\\employees.spec.ts::loads on the Counter Employees tab by default': {
+    testData: 'Navigate to /sub/employees as Sub Admin',
+    expected: 'Counter Employees tab is selected by default; table is visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::switches to the Gate Employees tab @regression': {
+    testData: 'Click the Gate Employees tab',
+    expected: 'Gate Employees tab becomes selected; "Create Gate Employee" button is visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::requires name, username and a strong password for a new Counter Employee @regression': {
+    testData: 'Create Counter Employee dialog submitted with all fields empty',
+    expected: 'Inline validation blocks submission: name, username and password strength errors are shown.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\employees.spec.ts::cancel closes the Counter Employee dialog without creating @regression': {
+    testData: 'Open Create Counter Employee dialog, click Cancel',
+    expected: 'Dialog closes; no employee is created.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects an invalid Mobile Number format on a new Counter Employee': {
+    testData: 'Name/Username/Password valid, Mobile: "12345" (5 digits, not 10)',
+    expected: '"Enter a valid 10-digit Indian mobile number" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::rejects a duplicate username on a new Counter Employee': {
+    testData: 'Create 1st Counter Employee with a unique username (succeeds). Attempt a 2nd with the SAME username.',
+    expected: '"Username already exists" shown; 2nd account is not created.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\employees.spec.ts::creates a Counter Employee end-to-end': {
+    testData: 'Name/Username/Password all valid',
+    expected: 'Employee is created; success toast shown; account appears in the Counter Employees list.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\employees.spec.ts::creates a Gate Employee end-to-end': {
+    testData: 'Name/Username/Password all valid, Gate Employees tab',
+    expected: 'Employee is created; success toast shown; account appears in the Gate Employees list.',
+    priority: 'High', severity: 'Major',
+  },
+
+  'sub-admin\\events.spec.ts::loads with status tabs': {
+    testData: 'Navigate to /sub/events as Sub Admin',
+    expected: 'All/Ongoing/Upcoming status tabs are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::opens the Create Event wizard @regression': {
+    testData: 'Click "Create Event"',
+    expected: 'Navigates to /sub/events/new; "Create Event" heading is visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\events.spec.ts::requires the core event-details fields before continuing': {
+    testData: 'Create Event wizard, click Next with every field empty',
+    expected: 'Required-field errors shown for Event Name/Venue/City/Start Date/End Date; wizard stays on step 1.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\events.spec.ts::DEF-004: Event Name/Venue/City accept special-characters-only text': {
+    testData: 'Event Name/Venue/City (English+Tamil): "!@#$%^&*()", valid dates',
+    expected: 'Should require at least one letter in each field.',
+    actualOverride: 'No validation error — the wizard accepts it and advances straight to step 2. Same defect already confirmed on Super Admin\'s own wizard (DEF-004); this confirms the SAME shared component behaves identically for Sub Admin.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-004',
+  },
+  'sub-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
+    testData: 'Full step 1-3 wizard: valid details, no employees, one ticket category (Adult, ₹100/₹150), Publish',
+    expected: 'Event is published; redirects to its detail page; success toast shown.',
+    priority: 'High', severity: 'Major',
+  },
+
+  'sub-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {
+    testData: 'Navigate to /sub/reports/gate-entries as Sub Admin',
+    expected: 'Today/Yesterday/This Week buttons and From/To date groups are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\gate-entries.spec.ts::exposes the By day, By gate employee and Scans sections @regression': {
+    testData: 'Navigate to /sub/reports/gate-entries as Sub Admin',
+    expected: 'By day, By gate employee and Scans (latest 500) section headings are visible.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'sub-admin\\gate-entries.spec.ts::switches to the Yesterday quick range @regression': {
+    testData: 'Click "Yesterday"',
+    expected: 'From date updates away from today\'s date.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\gate-entries.spec.ts::switches to the This Week quick range @regression': {
+    testData: 'Click "This Week"',
+    expected: 'From date updates away from today\'s date.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\gate-entries.spec.ts::exposes the event filter @regression': {
+    testData: 'Navigate to /sub/reports/gate-entries as Sub Admin',
+    expected: 'Event filter combobox is visible.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'sub-admin\\payment-lookup.spec.ts::loads with search, filters and quick status shortcuts': {
+    testData: 'Navigate to /sub/payment-lookup as Sub Admin',
+    expected: 'Search box and All/Needs attention/Paid/Pending/Refund due quick-status buttons are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\payment-lookup.spec.ts::exposes channel, status and event filters @regression': {
+    testData: 'Navigate to /sub/payment-lookup as Sub Admin',
+    expected: 'Channel, Status, Event and Sort by filter dropdowns are visible.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'sub-admin\\payment-lookup.spec.ts::searching for a non-existent reference shows no results @regression': {
+    testData: 'Search: "zzz-no-such-payment-zzz"',
+    expected: '"No payments" style empty state shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+
+  'sub-admin\\reports.spec.ts::loads on the Transactions tab by default': {
+    testData: 'Navigate to /sub/reports as Sub Admin',
+    expected: 'Transactions tab is selected by default; search box is visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\reports.spec.ts::switches to Counter Reports @regression': {
+    testData: 'Click the Counter Reports tab',
+    expected: 'Counter Reports tab becomes selected and its heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\reports.spec.ts::switches to GST Reports @regression': {
+    testData: 'Click the GST Reports tab',
+    expected: 'GST Reports tab becomes selected and its heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\reports.spec.ts::switches to Shift Reports @regression': {
+    testData: 'Click the Shift Reports tab',
+    expected: 'Shift Reports tab becomes selected and its heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\reports.spec.ts::exposes the shared date range and event filters on every tab @regression': {
+    testData: 'Click through Counter/GST/Shift Reports tabs',
+    expected: 'Date range, Event filter, Reset and Apply Filters controls are visible on every tab.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'sub-admin\\settlements.spec.ts::loads read-only on the Settlement files tab': {
+    testData: 'Navigate to /sub/settlements as Sub Admin',
+    expected: 'Settlement files tab selected by default; "View only" notice is visible (Sub Admin cannot upload bank files).',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\settlements.spec.ts::switches to the Unsettled payments tab @regression': {
+    testData: 'Click the Unsettled payments tab',
+    expected: 'Unsettled payments tab becomes selected.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'sub-admin\\tax-settings.spec.ts::loads the current settings': {
+    testData: 'Navigate to /sub/tax-settings as Sub Admin',
+    expected: 'GST Rate, GSTIN and HSN/SAC Code fields are populated with the stored values.',
+    priority: 'High', severity: 'Major',
+  },
+  'sub-admin\\tax-settings.spec.ts::exposes the split type selector @regression': {
+    testData: 'Navigate to /sub/tax-settings as Sub Admin',
+    expected: 'Split Type selector is visible; GST Enabled switch is checked.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\tax-settings.spec.ts::GST Enabled off disables GST Rate and Split Type': {
+    testData: 'Click the GST Enabled switch off (client-side only, nothing saved)',
+    expected: 'GST Rate and Split Type fields become disabled.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'sub-admin\\tax-settings.spec.ts::DEF-012: Access grid grants Edit but no Save control exists': {
+    testData: 'Navigate to /sub/tax-settings as Sub Admin (Access grid shows GST/Tax Settings: Edit granted)',
+    expected: 'A Sub Admin granted Edit access should be able to save changes to tax settings.',
+    actualOverride: 'No Save Settings button exists anywhere on the page for Sub Admin — an alert reads "Only the Super Admin can change GST / tax settings." Fields remain interactively editable in the DOM (not disabled), but there is no way to ever submit a change — the Access grid\'s Edit checkbox for this module has no actual effect.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-012',
   },
 };
 

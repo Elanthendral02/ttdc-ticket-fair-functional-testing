@@ -16,6 +16,9 @@ export interface EmployeeInput {
 
 /** Employees list (Counter / Gate tabs) + create dialogs at `/sa/employees`. */
 export class EmployeesPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminEmployeesPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly sidebar: SidebarComponent;
   readonly heading: Locator;
   readonly counterEmployeesTab: Locator;
@@ -69,12 +72,12 @@ export class EmployeesPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/employees');
+    await super.goto(`${this.basePath}/employees`);
   }
 
   async expectLoaded(): Promise<void> {
     await expect(this.heading).toBeVisible();
-    await expect(this.page).toHaveURL(/\/sa\/employees$/);
+    await expect(this.page).toHaveURL(new RegExp(`${this.basePath}/employees$`));
   }
 
   /**

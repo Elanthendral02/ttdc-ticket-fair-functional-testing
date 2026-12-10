@@ -31,13 +31,12 @@ forward now that testing has moved to dev (see below), kept for reference/compar
 
 ## dev/ — dev environment (`fts-dev.emeetify.com`)
 
-The same Super Admin suite (minus the Sub Admin module, not yet covered on this environment),
-run against the new dev environment, which the team has since adopted as the active test
-target. 103 test cases: 100 passed, 2 failed (the same pre-existing app differences as QA —
-Dashboard's Cash/UPI tile split, Events' "Over" tab renamed "Completed"), 1 blocked. 11 defects
-tracked, 10 Open / 1 Closed (DEF-002's wrong validation message, confirmed fixed on dev but
-still open on QA — kept for cross-reference). Same file layout as `super-admin/`, just named
-`Dev-Test-Data.xlsx` instead.
+The full Super Admin AND Sub Admin suite, run against the new dev environment, which the team
+has since adopted as the active test target. 142 test cases: 139 passed, 2 failed (the same
+pre-existing app differences as QA — Dashboard's Cash/UPI tile split, Events' "Over" tab renamed
+"Completed"), 1 blocked. 12 defects tracked, 11 Open / 1 Closed (DEF-002's wrong validation
+message, confirmed fixed on dev but still open on QA — kept for cross-reference). Same file
+layout as `super-admin/`, just named `Dev-Test-Data.xlsx` instead.
 
 **This is the report to keep regenerating** as new tests/modules are added — see
 `HANDOFF.md`'s "The dev report" section for the exact commands.

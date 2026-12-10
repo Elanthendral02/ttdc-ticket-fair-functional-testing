@@ -5,6 +5,9 @@ import { SidebarComponent } from '../components/sidebar.component';
 
 /** Reports at `/sa/reports` — four tabs (Transactions, Counter, GST, Shift), each with its own filters/tables. */
 export class ReportsPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminReportsPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly sidebar: SidebarComponent;
   readonly pageHeading: Locator;
   readonly transactionsTab: Locator;
@@ -35,12 +38,12 @@ export class ReportsPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/reports');
+    await super.goto(`${this.basePath}/reports`);
   }
 
   async expectLoaded(): Promise<void> {
     await expect(this.pageHeading).toBeVisible();
-    await expect(this.page).toHaveURL(/\/sa\/reports(\/transactions)?$/);
+    await expect(this.page).toHaveURL(new RegExp(`${this.basePath}/reports(/transactions)?$`));
   }
 
   async expectTabHeading(name: string): Promise<void> {

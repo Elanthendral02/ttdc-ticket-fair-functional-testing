@@ -9,6 +9,14 @@ import { TaxSettingsPage } from '../pages/admin/tax-settings.page';
 import { ReportsPage } from '../pages/admin/reports.page';
 import { GateEntriesPage } from '../pages/admin/gate-entries.page';
 import { SubAdminDashboardPage } from '../pages/sub-admin/dashboard.page';
+import { SubAdminEventsPage, SubAdminCreateEventPage } from '../pages/sub-admin/events.page';
+import { SubAdminEmployeesPage } from '../pages/sub-admin/employees.page';
+import { SubAdminDevicesPage } from '../pages/sub-admin/devices.page';
+import { SubAdminTaxSettingsPage } from '../pages/sub-admin/tax-settings.page';
+import { SubAdminReportsPage } from '../pages/sub-admin/reports.page';
+import { SubAdminGateEntriesPage } from '../pages/sub-admin/gate-entries.page';
+import { PaymentLookupPage } from '../pages/sub-admin/payment-lookup.page';
+import { SettlementsPage } from '../pages/sub-admin/settlements.page';
 
 interface PageObjectFixtures {
   loginPage: LoginPage;
@@ -23,6 +31,15 @@ interface PageObjectFixtures {
   taxSettingsPage: TaxSettingsPage;
   reportsPage: ReportsPage;
   gateEntriesPage: GateEntriesPage;
+  subAdminEventsPage: SubAdminEventsPage;
+  subAdminCreateEventPage: SubAdminCreateEventPage;
+  subAdminEmployeesPage: SubAdminEmployeesPage;
+  subAdminDevicesPage: SubAdminDevicesPage;
+  subAdminTaxSettingsPage: SubAdminTaxSettingsPage;
+  subAdminReportsPage: SubAdminReportsPage;
+  subAdminGateEntriesPage: SubAdminGateEntriesPage;
+  paymentLookupPage: PaymentLookupPage;
+  settlementsPage: SettlementsPage;
 }
 
 export const test = base.extend<PageObjectFixtures>({
@@ -61,6 +78,33 @@ export const test = base.extend<PageObjectFixtures>({
   },
   gateEntriesPage: async ({ page }, use) => {
     await use(new GateEntriesPage(page));
+  },
+  subAdminEventsPage: async ({ page }, use) => {
+    await use(new SubAdminEventsPage(page));
+  },
+  subAdminCreateEventPage: async ({ page }, use) => {
+    await use(new SubAdminCreateEventPage(page));
+  },
+  subAdminEmployeesPage: async ({ page }, use) => {
+    await use(new SubAdminEmployeesPage(page));
+  },
+  subAdminDevicesPage: async ({ page }, use) => {
+    await use(new SubAdminDevicesPage(page));
+  },
+  subAdminTaxSettingsPage: async ({ page }, use) => {
+    await use(new SubAdminTaxSettingsPage(page));
+  },
+  subAdminReportsPage: async ({ page }, use) => {
+    await use(new SubAdminReportsPage(page));
+  },
+  subAdminGateEntriesPage: async ({ page }, use) => {
+    await use(new SubAdminGateEntriesPage(page));
+  },
+  paymentLookupPage: async ({ page }, use) => {
+    await use(new PaymentLookupPage(page));
+  },
+  settlementsPage: async ({ page }, use) => {
+    await use(new SettlementsPage(page));
   },
 });
 

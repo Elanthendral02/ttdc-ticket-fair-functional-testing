@@ -5,6 +5,9 @@ import { SidebarComponent } from '../components/sidebar.component';
 
 /** Gate Entries report at `/sa/reports/gate-entries`. */
 export class GateEntriesPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminGateEntriesPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly sidebar: SidebarComponent;
   readonly heading: Locator;
   readonly todayButton: Locator;
@@ -39,11 +42,11 @@ export class GateEntriesPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/reports/gate-entries');
+    await super.goto(`${this.basePath}/reports/gate-entries`);
   }
 
   async expectLoaded(): Promise<void> {
     await expect(this.heading).toBeVisible();
-    await expect(this.page).toHaveURL(/\/sa\/reports\/gate-entries$/);
+    await expect(this.page).toHaveURL(new RegExp(`${this.basePath}/reports/gate-entries$`));
   }
 }

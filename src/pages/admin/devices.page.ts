@@ -8,6 +8,9 @@ import { SidebarComponent } from '../components/sidebar.component';
  * themselves from their own login page ("Register device"), so there's no create dialog here.
  */
 export class DevicesPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminDevicesPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly sidebar: SidebarComponent;
   readonly heading: Locator;
   readonly searchInput: Locator;
@@ -26,12 +29,12 @@ export class DevicesPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/devices');
+    await super.goto(`${this.basePath}/devices`);
   }
 
   async expectLoaded(): Promise<void> {
     await expect(this.heading).toBeVisible();
-    await expect(this.page).toHaveURL(/\/sa\/devices$/);
+    await expect(this.page).toHaveURL(new RegExp(`${this.basePath}/devices$`));
   }
 
   async searchFor(query: string): Promise<void> {

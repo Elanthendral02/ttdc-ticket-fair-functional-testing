@@ -19,6 +19,9 @@ const DEFAULT_BANNER_IMAGE_PATH = path.resolve(
 
 /** Events list at `/sa/events`. */
 export class EventsPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminEventsPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly sidebar: SidebarComponent;
   readonly heading: Locator;
   readonly createEventButton: Locator;
@@ -47,12 +50,12 @@ export class EventsPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/events');
+    await super.goto(`${this.basePath}/events`);
   }
 
   async expectLoaded(): Promise<void> {
     await expect(this.heading).toBeVisible();
-    await expect(this.page).toHaveURL(/\/sa\/events$/);
+    await expect(this.page).toHaveURL(new RegExp(`${this.basePath}/events$`));
   }
 
   async searchFor(query: string): Promise<void> {
@@ -117,6 +120,9 @@ export interface EmployeeInput {
  * from step 1 alone — but a ticket category is included here since a real event needs pricing.
  */
 export class CreateEventPage extends BasePage {
+  /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminCreateEventPage. */
+  protected readonly basePath: string = '/sa';
+
   readonly heading: Locator;
   readonly cancelButton: Locator;
   readonly backButton: Locator;
@@ -154,7 +160,7 @@ export class CreateEventPage extends BasePage {
   }
 
   override async goto(): Promise<void> {
-    await super.goto('/sa/events/new');
+    await super.goto(`${this.basePath}/events/new`);
   }
 
   async expectRequiredFieldErrors(): Promise<void> {
