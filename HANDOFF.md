@@ -1,0 +1,173 @@
+# Handoff — TTDC Fair UI Automation
+
+**Read this first if you're picking this project up in a new Claude session.** Paste this whole
+file to Claude at the start of the conversation (or just say "read HANDOFF.md") and it has
+everything it needs to continue without re-discovering what's below.
+
+## What this is
+
+Playwright + TypeScript UI test automation for the TTDC Fair Ticketing System's **Super Admin
+portal**, against a live QA environment at `https://demo.skeintech.com:5019` (login:
+`admin` / see `env/.env.qa` — already filled in locally, gitignored, never commit it).
+
+- **Repo**: https://github.com/Elanthendral02/ttdc-ticket-fair-functional-testing
+- **Branch**: `feature/super-admin-automation` (pushed, clean working tree as of this handoff)
+- **No PR yet** — repo has no `main` branch yet to open one against.
+
+## Current status
+
+**46 tests passing, 1 intentionally blocked** (`tests/auth/login.spec.ts` + all of
+`tests/super-admin/*.spec.ts`), run via `npm run role:super-admin`-style commands (see
+"Running tests" below). Modules covered:
+
+| Module             | Spec file                                | Notes                                                                                    |
+| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                               |
+| Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                             |
+| Events             | `tests/super-admin/events.spec.ts`       | Includes a **full Create Event wizard end-to-end** test (creates + deletes a real event) |
+| Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | List + create-dialog validation only, no full creation yet                               |
+| Employees          | `tests/super-admin/employees.spec.ts`    | List + create-dialog validation only                                                     |
+| Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                               |
+| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                                     |
+| Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                              |
+| Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                                          |
+
+**Not covered yet** (see "What's next" below): Payment Lookup, Settlements, Audit Log, General
+Settings, Sub Admin role, Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites, Customer/public
+site.
+
+## Architecture
+
+```
+src/
+  config/       env.ts (zod-validated env loader), roles.ts (role -> baseURL/storageState map)
+  pages/        Page Object Model
+    base.page.ts              shared goto()/alert()/waitForUrl() helpers
+    auth/login.page.ts
+    admin/                    one file per Super Admin module (dashboard, events, sub-admins,
+                               employees, devices, tax-settings, reports, gate-entries)
+    components/sidebar.component.ts   shared left-nav, used by every admin page object
+  fixtures/index.ts            wires every page object into Playwright's `test` via test.extend
+tests/
+  global.setup.ts / global.teardown.ts   logs in each role once, persists storageState to .auth/
+  auth/login.spec.ts
+  super-admin/*.spec.ts
+docs/qa-reports/super-admin/   shareable HTML+Excel test report (see its own section below)
+scripts/qa-report/             the scripts that build that report (see scripts/qa-report/README.md)
+```
+
+**Conventions:**
+
+- Tags: `@smoke` (fast sanity subset), `@regression` (everything else), `@write` (mutates real
+  data — excluded from prod runs automatically via `grepInvert: /@write/` in
+  `playwright.config.ts` when `TEST_ENV=prod`)
+- Every admin page object extends `BasePage` and exposes a `sidebar: SidebarComponent`
+- Playwright projects: `setup`, `teardown`, `auth` (unauthenticated), `super-admin` (uses
+  `setup`'s storageState), plus `sub-admin`/`counter`/`gate`/`public` scaffolded but not yet
+  wired up to real page objects
+- `env/.env.qa` has real Super Admin credentials filled in; Sub Admin/Counter/Gate still have
+  `REPLACE_ME` placeholders — `global.setup.ts` auto-skips those roles until real creds exist
+
+## Known app defects — don't rediscover these
+
+Logged in `docs/qa-reports/super-admin/defects.json` and the HTML report's Defect Log sheet:
+
+- **DEF-001** (Major): "Forgot password?" link on `/login` doesn't navigate — stays on `/login`
+  and triggers empty-field validation instead. Covered by `test.fixme()` in `login.spec.ts`.
+- **DEF-002** (Minor): Create Counter/Gate Employee dialog shows `"Sub admin's name is
+required"` (copy-pasted from the Sub Admin form) instead of an employee-specific message.
+- **DEF-003** (Minor, accessibility): Gate Entries' Today/Yesterday/This Week buttons visibly
+  select and correctly filter data, but never update `aria-pressed` — stays `"false"`.
+
+## Gotchas already paid for — read before touching related code
+
+1. **Logging out revokes the whole JWT token family server-side**, not just that one session.
+   Any test that calls `sidebar.logout()` MUST authenticate its own disposable session
+   (`test.use({ storageState: undefined })` + a fresh `loginPage.login(...)` call) instead of
+   reusing the shared `setup`-captured storageState — otherwise it silently logs out every
+   other test sharing that session mid-run, producing a cascade of confusing "redirected to
+   /login" failures in unrelated spec files. Confirmed via a Playwright trace
+   (`/api/v1/auth/me` → `401 {"message":"Session ended..."}`). See the `Super Admin dashboard
+logout` describe block in `dashboard.spec.ts` for the pattern to copy.
+2. **MUI date pickers have no accessible label** (Create Event's Start/End Date are a `<p>`
+   above a `role="group"` div, not a real `<label>`) — `getByLabel` times out silently. Locate
+   by XPath via the preceding `<p>` text, click, then `keyboard.type('DDMMYYYY')` (MUI
+   auto-advances day→month→year). See `CreateEventPage.dateFieldGroup()` in
+   `src/pages/admin/events.page.ts`.
+3. **MUI select/combobox accessible-name patterns are inconsistent across pages** — some expose
+   the current value directly via `aria-label` (Sub Admins' status filter:
+   `aria-label="All status"`), others expose only the _field label_ with the value as plain
+   text content (Devices' type filter: `aria-label="Type"`, visible text "All types"). Always
+   check the live DOM (`page.content()` or a quick Playwright script) before assuming either.
+4. **`SidebarComponent.expectActiveSection()` must disambiguate from breadcrumb links** — pages
+   like Reports and GST/Tax Settings render their breadcrumb's last segment as a clickable link
+   with the _same accessible name_ as the active sidebar item. Plain name matching is ambiguous;
+   it uses `.and()` combined with an `[aria-current="page"]` filter. Don't simplify this back to
+   a plain `getByRole('link', {name})`.
+5. **Never hardcode the real QA password** anywhere that gets committed (test files, report
+   data). One test used to have it hardcoded for no reason (password-toggle test doesn't need a
+   real credential) — fixed. Always scan `git diff --cached` for the literal password string
+   before committing if you touch auth-related tests or the QA report data.
+6. **Zombie Chrome/headless-shell processes accumulate** across repeated Playwright runs in this
+   environment and can make an otherwise-correct run look flaky/slow. If a run behaves oddly
+   (very slow, odd failures), check `tasklist | grep chrome` and kill stragglers
+   (`taskkill /F /IM chrome.exe`) before re-diagnosing anything as a real bug.
+7. **This QA environment has heavy pre-existing seed data** (hundreds of `QA-AUTO`-prefixed
+   events/employees/devices from a sibling API-automation project). Any UI test that creates
+   data MUST clean up after itself (see the Create Event test's `deleteEvent()` call at the
+   end) — don't add to the pile.
+
+## The QA report (`docs/qa-reports/super-admin/`)
+
+A shareable, self-contained report for the dev team: open `index.html` directly in a browser
+(no server needed). Four tabs at the bottom like spreadsheet sheets: **Summary** (stats,
+module/severity breakdown), **Test Cases** (every test — Test ID, module, test data, expected
+vs. actual, status, priority, severity, linked defect, screenshot — searchable/filterable),
+**Screenshots** (one evidence capture per test, click for full-size), **Defect Log** (the 3
+defects above, with steps to reproduce, cross-linked back to the test cases that found them).
+Also included: `Super-Admin-Test-Data.xlsx` (same data as an Excel workbook) and `pw-report/`
+(Playwright's own built-in HTML trace report from the same run).
+
+**To regenerate after adding/changing tests**: see `scripts/qa-report/README.md` — it's a
+7-step pipeline (run suite with screenshots → flatten results → rebuild testcases.json (you'll
+need to add metadata for any new test — the script tells you exactly what key is missing) →
+splice into index.html → rebuild the xlsx → clean up). The scripts are committed and reusable;
+don't rewrite them from scratch.
+
+One thing to know: regenerating will touch `playwright.config.ts`'s `screenshot` setting
+(temporarily `'on'` instead of `'only-on-failure'`) — make sure it gets reverted after, the repo
+should always have it back to `'only-on-failure'` at rest.
+
+## What's next (in roughly the order the user has been asking for things)
+
+1. More Super Admin modules: Payment Lookup, Settlements, Audit Log, General Settings
+2. Full creation flows for Sub Admins and Employees (currently validation-only, same pattern as
+   the Events full-creation test — fill form, submit, assert, then clean up)
+3. Sub Admin role (permission-limited portal) — credentials still placeholder in `env/.env.qa`
+4. Counter app and Gate app — **no URLs yet**, user explicitly deferred these; ask before
+   guessing at URLs
+5. Cross-cutting suites: `rbac`, `e2e`, `a11y` (folders scaffolded, empty)
+6. Customer/public booking site
+
+## Running tests
+
+```bash
+npm run role:super-admin          # just the super-admin project
+npx playwright test --project=super-admin --project=auth --reporter=list   # both together
+npm run typecheck && npm run lint # before committing, always
+```
+
+`TEST_ENV` defaults to `qa` (see `src/config/env.ts`); real URLs/creds live in `env/.env.qa`
+(gitignored). If tests fail with weird auth/session errors, check for zombie Chrome processes
+first (gotcha #6 above) before assuming it's a real regression.
+
+## Git state at handoff time
+
+Working tree is clean, both commits pushed:
+
+```
+b6f61ce Refresh QA report with Create Event test; add regeneration scripts
+2f0243d Add full Create Event wizard end-to-end test
+b2e3b17 Phase 2-4: Super Admin core, page objects, specs, and QA report
+f940338 Phase 1: scaffold TTDC UI automation project
+```
