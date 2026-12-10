@@ -257,19 +257,21 @@ function addSectionRow(ws, label, colSpan) {
   // ============================================================
   // SHEET 3 — Negative test cases
   // ============================================================
-  // Layout: one row = one complete test case (same shape as the main Super-Admin-Test-Data.xlsx
-  // "Test Cases" sheet) — Scenario | Step(s) | Test Data | Expected Result. Every field/value this
-  // scenario touches is listed together in the one Test Data cell, read top to bottom; no columns
-  // to cross-reference. Matches 1:1 with the automated tests in tests/super-admin/events.spec.ts's
-  // "Create Event wizard — negative..." describe blocks, in the same order.
+  // Layout: one row = one test case = ONE expected result (strict 1:1, no row bundles several
+  // messages together). Where a single real-world action (e.g. submitting step 1 fully empty)
+  // produces several independent validation messages at once, that's still split into one row
+  // per message, with a shared scenario prefix (NEG-1.1, NEG-1.2, ...) and the Test Data column
+  // noting it was one combined submission — Step(s) | Test Data | Expected Result, no columns to
+  // cross-reference. Matches the automated tests in tests/super-admin/events.spec.ts's
+  // "Create Event wizard — negative..." describe blocks.
   const neg = wb.addWorksheet('Negative - Test Cases', {
     views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
   });
   neg.columns = [
-    { header: 'Scenario', key: 'scenario', width: 34 },
+    { header: 'Test Case', key: 'scenario', width: 34 },
     { header: 'Step(s)', key: 'step', width: 16 },
     { header: 'Test Data', key: 'data', width: 50 },
-    { header: 'Expected Result', key: 'expected', width: 50 },
+    { header: 'Expected Result', key: 'expected', width: 44 },
   ];
   styleHeaderRow(neg.getRow(1));
   const NEG_COLS = 4;
@@ -284,11 +286,40 @@ function addSectionRow(ws, label, colSpan) {
   addSectionRow(neg, 'STEP 1 — EVENT DETAILS', NEG_COLS);
   addDataRows(neg, [
     {
-      scenario: 'NEG-1 — Required fields left empty',
+      scenario: 'NEG-1.1 — Event Name (English) required',
       step: 'Step 1',
-      data: 'Event Name (EN/TA), Venue (EN/TA), City (EN/TA), Start Date, End Date — all left empty. Click Next.',
-      expected:
-        '• Event name is required\n• Tamil event name is required\n• Venue is required\n• City is required\n• Start date is required\n• End date is required',
+      data: 'Event Name (English) left empty (every other required field was also left empty in this one submission — see NEG-1.2 to NEG-1.6). Click Next.',
+      expected: 'Event name is required',
+    },
+    {
+      scenario: 'NEG-1.2 — Event Name (Tamil) required',
+      step: 'Step 1',
+      data: 'Event Name (Tamil) left empty (same submission as NEG-1.1). Click Next.',
+      expected: 'Tamil event name is required',
+    },
+    {
+      scenario: 'NEG-1.3 — Venue (English) required',
+      step: 'Step 1',
+      data: 'Venue (English) left empty (same submission as NEG-1.1). Click Next.',
+      expected: 'Venue is required',
+    },
+    {
+      scenario: 'NEG-1.4 — City (English) required',
+      step: 'Step 1',
+      data: 'City (English) left empty (same submission as NEG-1.1). Click Next.',
+      expected: 'City is required',
+    },
+    {
+      scenario: 'NEG-1.5 — Start Date required',
+      step: 'Step 1',
+      data: 'Start Date left empty (same submission as NEG-1.1). Click Next.',
+      expected: 'Start date is required',
+    },
+    {
+      scenario: 'NEG-1.6 — End Date required',
+      step: 'Step 1',
+      data: 'End Date left empty (same submission as NEG-1.1). Click Next.',
+      expected: 'End date is required',
     },
     {
       scenario: 'NEG-2 — End Date before Start Date',
@@ -297,18 +328,52 @@ function addSectionRow(ws, label, colSpan) {
       expected: 'End date must be on or after the start date — stays on step 1.',
     },
     {
-      scenario: 'NEG-5 — Whitespace-only text treated as empty',
+      scenario: 'NEG-5.1 — Whitespace-only Event Name (English) treated as empty',
       step: 'Step 1',
-      data: 'Event Name/Venue/City (EN+TA) = "   " (3 spaces only). Start/End Date valid (15-12-2026 / 20-12-2026). Click Next.',
-      expected:
-        'Identical messages to NEG-1 (Event name/Tamil event name/Venue/City is required) — the app trims whitespace before validating, it does not treat "blank-looking" text as a value.',
+      data: 'Event Name (English) = "   " (3 spaces). Every other name/venue/city field also whitespace-only in this one submission (see NEG-5.2 to NEG-5.6); Start/End Date valid. Click Next.',
+      expected: 'Event name is required (same message as a truly empty field — confirmed the app trims whitespace before validating)',
     },
     {
-      scenario: 'NEG-6 — Reversed Timings + negative Max tickets per device',
+      scenario: 'NEG-5.2 — Whitespace-only Event Name (Tamil) treated as empty',
       step: 'Step 1',
-      data: 'Name/Venue/City/Dates valid. Timings Start = 08:00 PM, Timings End = 10:00 AM (before Start). Max tickets per device = -5. Click Next.',
-      expected:
-        '• End time must be after the start time\n• Enter a whole number of 1 or more\n(both shown together, from the one Next click)',
+      data: 'Event Name (Tamil) = "   " (same submission as NEG-5.1). Click Next.',
+      expected: 'Tamil event name is required',
+    },
+    {
+      scenario: 'NEG-5.3 — Whitespace-only Venue (English) treated as empty',
+      step: 'Step 1',
+      data: 'Venue (English) = "   " (same submission as NEG-5.1). Click Next.',
+      expected: 'Venue is required',
+    },
+    {
+      scenario: 'NEG-5.4 — Whitespace-only Venue (Tamil) treated as empty',
+      step: 'Step 1',
+      data: 'Venue (Tamil) = "   " (same submission as NEG-5.1). Click Next.',
+      expected: 'Venue (Tamil) is required',
+    },
+    {
+      scenario: 'NEG-5.5 — Whitespace-only City (English) treated as empty',
+      step: 'Step 1',
+      data: 'City (English) = "   " (same submission as NEG-5.1). Click Next.',
+      expected: 'City is required',
+    },
+    {
+      scenario: 'NEG-5.6 — Whitespace-only City (Tamil) treated as empty',
+      step: 'Step 1',
+      data: 'City (Tamil) = "   " (same submission as NEG-5.1). Click Next.',
+      expected: 'City (Tamil) is required',
+    },
+    {
+      scenario: 'NEG-6.1 — Timings End before Timings Start',
+      step: 'Step 1',
+      data: 'Name/Venue/City/Dates valid. Timings Start = 08:00 PM, Timings End = 10:00 AM (before Start). Click Next.',
+      expected: 'End time must be after the start time',
+    },
+    {
+      scenario: 'NEG-6.2 — Negative Max tickets per device',
+      step: 'Step 1',
+      data: 'Max tickets per device = -5 (same submission as NEG-6.1). Click Next.',
+      expected: 'Enter a whole number of 1 or more',
     },
   ]);
 
@@ -329,11 +394,18 @@ function addSectionRow(ws, label, colSpan) {
         expected: 'A user named "QA DupName123456" already exists. Use a different name. — 2nd employee is not added.',
       },
       {
-        scenario: 'NEG-9 — Non-empty but badly-formatted Password/Mobile',
+        scenario: 'NEG-9.1 — Non-empty but badly-formatted Password',
         step: 'Step 2',
-        data: 'Add Counter Employee: First/Last Name and Username all valid, Password = "password" (no uppercase/number/special char), Mobile Number = "12345" (5 digits, not 10).',
+        data: 'Add Counter Employee: First/Last Name and Username all valid, Password = "password" (no uppercase/number/special char). Mobile Number is also badly formatted in this same submission (see NEG-9.2).',
         expected:
-          '• Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.\n• Enter a valid 10-digit Indian mobile number\n(identical to the messages shown for an empty field — confirms real format validation, not just a required check)',
+          'Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character. (identical to the message shown for an empty Password — confirms real format validation, not just a required check)',
+      },
+      {
+        scenario: 'NEG-9.2 — Non-empty but badly-formatted Mobile Number',
+        step: 'Step 2',
+        data: 'Mobile Number = "12345" (5 digits, not 10) — same submission as NEG-9.1.',
+        expected:
+          'Enter a valid 10-digit Indian mobile number (identical to the message shown for an empty Mobile Number — confirms real format validation)',
       },
     ],
     1,
@@ -353,11 +425,11 @@ function addSectionRow(ws, label, colSpan) {
         expected: 'Enter the English name of every ticket category. — Publish Event is blocked.',
       },
       {
-        scenario: 'NEG-10 — Negative price (zero itself is valid)',
+        scenario: 'NEG-10 — Negative price is rejected (zero itself is valid)',
         step: 'Step 3',
-        data: 'Ticket Category "Adult": Base Price Mon–Fri = -50, Base Price Sat–Sun = 0. Click Publish Event.',
+        data: 'Ticket Category "Adult": Base Price Mon–Fri = -50, Base Price Sat–Sun = 0 (zero on its own is a valid price). Click Publish Event.',
         expected:
-          'Enter both prices (0 or more) for Adult. — the browser\'s own number input empties a negative value before the app ever sees it, so it reads as missing; zero on its own is genuinely valid.',
+          "Enter both prices (0 or more) for Adult. — the browser's own number input empties a negative value before the app ever sees it, so it reads as missing.",
       },
       {
         scenario: 'NEG-11 — Price over the 10000 maximum',
@@ -389,8 +461,8 @@ function addSectionRow(ws, label, colSpan) {
       {
         scenario: 'NEG-13 — Composite: invalid data at every step (tag @demo)',
         step: 'Steps 1-3',
-        data: 'One continuous wizard session: submit step 1 empty (NEG-1) → fix name/venue/city but use a reversed date range (NEG-2) → correct the dates and advance → submit an empty employee on step 2 → advance → add a ticket category with no name and try to Publish (NEG-3).',
-        expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point — nothing is ever created. Run on its own: npx playwright test --project=super-admin --grep @demo',
+        data: 'One continuous wizard session: submit step 1 empty (NEG-1.x) → fix name/venue/city but use a reversed date range (NEG-2) → correct the dates and advance → submit an empty employee on step 2 → advance → add a ticket category with no name and try to Publish (NEG-3).',
+        expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point. Run on its own: npx playwright test --project=super-admin --grep @demo',
       },
     ],
     1,
