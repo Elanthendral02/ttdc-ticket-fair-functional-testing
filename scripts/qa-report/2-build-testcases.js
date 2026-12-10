@@ -178,15 +178,101 @@ const META = {
     expected: 'Required-field errors shown for Event Name (EN/TA), Venue, City and Start/End Date; wizard does not advance.',
     priority: 'High', severity: 'Major',
   },
+  'super-admin\\events.spec.ts::rejects an End Date before the Start Date': {
+    testData: 'Event: valid Name/Venue/City · Start Date: 20-12-2026 · End Date: 15-12-2026 (before Start Date)',
+    expected: '"End date must be on or after the start date" error shown; wizard stays on step 1, nothing is created.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\events.spec.ts::requires a ticket category to have an English name before publishing': {
+    testData: 'Step 3: Add Ticket Category, leave Name (English)/(Tamil) and both prices empty, click Publish Event',
+    expected: '"Enter the English name of every ticket category." banner shown; Publish Event is blocked.',
+    priority: 'High', severity: 'Major',
+  },
   'super-admin\\events.spec.ts::cancel returns to the events list without saving': {
     testData: 'Create Event wizard, click Cancel',
     expected: 'Returns to /sa/events; no event is created.',
     priority: 'Medium', severity: 'Minor',
   },
+  'super-admin\\events.spec.ts::treats whitespace-only text fields as empty': {
+    testData: 'Event Name/Venue/City (EN+TA) = "   " (3 spaces only), valid dates, click Next',
+    expected: 'Same required-field messages as a truly empty submission — confirms the app trims whitespace before validating rather than treating it as a value.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects Timings End before Timings Start and a negative Max tickets per device': {
+    testData: 'Timings Start: 08:00 PM · Timings End: 10:00 AM (before Start) · Max tickets per device: -5',
+    expected: '"End time must be after the start time" and "Enter a whole number of 1 or more" both shown together; wizard stays on step 1.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects a second counter employee with an already-used mobile number': {
+    testData: 'Add 1st Counter Employee with a mobile number (succeeds). Add a 2nd with the SAME mobile number, different name/username.',
+    expected: '"Mobile number <number> is already used by another user." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects a second counter employee with an already-used full name': {
+    testData: 'Add 1st Counter Employee named "QA <LastName>" (succeeds). Add a 2nd with the SAME First+Last Name, different username/mobile.',
+    expected: '"A user named \'QA <LastName>\' already exists. Use a different name." shown; 2nd employee is not added.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects a non-empty but badly-formatted password and mobile number': {
+    testData: 'Counter Employee: valid First/Last Name/Username, Password: "password" (no uppercase/number/special char), Mobile Number: "12345" (5 digits)',
+    expected: 'Same complexity/format messages as leaving those fields empty — confirms real format validation, not just a required check.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects a negative weekday price (zero itself is valid)': {
+    testData: 'Ticket Category "Adult": Base Price Mon–Fri = -50, Base Price Sat–Sun = 0, click Publish Event',
+    expected: '"Enter both prices (0 or more) for Adult." shown; publish blocked. Zero on its own is a valid price — the browser empties the negative value before the app ever sees it.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects a weekday price over the 10000 maximum': {
+    testData: 'Ticket Category "Adult": Base Price Mon–Fri = 99999 (field max is 10000), Base Price Sat–Sun = 100, click Publish Event',
+    expected: '"Must be 10000 or less" shown; publish blocked.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::rejects two ticket categories sharing the same English name': {
+    testData: 'Two Ticket Categories both named "Adult" (English name), different Tamil names/prices, click Publish Event',
+    expected: '"Adult is added twice." shown; publish blocked.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::DEF-004: Event Name/Venue/City accept special-characters-only text': {
+    testData: 'Event Name/Venue/City (EN+TA) = "!@#$%^&*()", valid dates, click Next',
+    expected: 'Should require at least one letter — special-characters-only text is not a meaningful name/venue/city.',
+    actualOverride: 'No validation error — the wizard accepts it as-is and advances to step 2.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-004',
+  },
+  'super-admin\\events.spec.ts::DEF-005: Employee First/Last Name and Username accept special-characters-only text': {
+    testData: 'Counter Employee: First Name "!@#$%", Last Name "&*()_+", Username "user!@#name", valid Password/Mobile',
+    expected: 'Should require at least one letter in First/Last Name; Username should be alphanumeric-only.',
+    actualOverride: 'Employee is added successfully with no validation error on any of the three fields.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-005',
+  },
+  'super-admin\\events.spec.ts::DEF-006: Ticket Category Name accepts special-characters-only text': {
+    testData: 'Ticket Category Name (English) = "!@#$%", valid prices, click Publish Event',
+    expected: 'Should require at least one letter — special-characters-only text is not a meaningful category name.',
+    actualOverride: 'Event publishes successfully with the symbols-only category name, no validation error.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-006',
+  },
+  'super-admin\\events.spec.ts::creates an event with only the required fields (no employees, no ticket categories)': {
+    testData: 'Event: "QA-AUTO Event Minimal <timestamp>" · Venue/City: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees and Ticket Pricing steps left empty (both optional)',
+    expected: 'Wizard publishes the event, redirects to its detail page, shows a "created with" success toast; event is deleted immediately afterward to clean up.',
+    priority: 'High', severity: 'Major',
+  },
   'super-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
     testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees step: left empty (optional) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
     expected: 'Wizard publishes the event, redirects to its detail page (/sa/events/{id}), shows a "created with 1 ticket categories and 0 staff" success toast and the event name as the page heading.',
     priority: 'High', severity: 'Critical',
+  },
+  'super-admin\\events.spec.ts::positive: basic info, employees and multiple ticket categories': {
+    testData: 'Event: "QA-AUTO Event Complete <timestamp>" · 1 Counter + 1 Gate Employee added · 3 Ticket Categories (Adult/Child/Student) with distinct Mon–Fri/Sat–Sun prices',
+    expected: 'Event publishes; success toast reads "created with 3 ticket categories and 2 staff."; event is deleted and both employees deactivated afterward to clean up.',
+    priority: 'High', severity: 'Critical',
+  },
+  'super-admin\\events.spec.ts::negative: invalid data is rejected at every step': {
+    testData: 'One continuous wizard session: step 1 submitted empty, then with a reversed date range, corrected and advanced; step 2 submitted with an empty employee; step 3 ticket category with no name, attempt Publish',
+    expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point — nothing is ever created.',
+    priority: 'High', severity: 'Major',
   },
 
   'super-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {

@@ -16,21 +16,33 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**46 tests passing, 1 intentionally blocked** (`tests/auth/login.spec.ts` + all of
-`tests/super-admin/*.spec.ts`), run via `npm run role:super-admin`-style commands (see
-"Running tests" below). Modules covered:
+**57 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
-| Module             | Spec file                                | Notes                                                                                    |
-| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                               |
-| Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                             |
-| Events             | `tests/super-admin/events.spec.ts`       | Includes a **full Create Event wizard end-to-end** test (creates + deletes a real event) |
-| Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | List + create-dialog validation only, no full creation yet                               |
-| Employees          | `tests/super-admin/employees.spec.ts`    | List + create-dialog validation only                                                     |
-| Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                               |
-| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                                     |
-| Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                              |
-| Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                                          |
+| Module             | Spec file                                | Notes                                                                      |
+| ------------------ | ---------------------------------------- | -------------------------------------------------------------------------- |
+| Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                 |
+| Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below               |
+| Events             | `tests/super-admin/events.spec.ts`       | 23 tests — full Create Event wizard positive/negative coverage (see below) |
+| Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | List + create-dialog validation only, no full creation yet                 |
+| Employees          | `tests/super-admin/employees.spec.ts`    | List + create-dialog validation only                                       |
+| Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                 |
+| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                       |
+| Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                |
+| Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                            |
+
+**Events module now has 23 tests** covering the full Create Event wizard: required-field and
+whitespace-only validation, invalid date ranges, reversed Timings + negative Max tickets per
+device, employee mobile/name uniqueness, non-empty-but-badly-formatted password/mobile, ticket
+category price boundaries (negative/zero/over-max) and duplicate category names, 2 end-to-end
+positive creations, and one full `@demo`-tagged positive + negative walkthrough. See
+`docs/qa-reports/super-admin/Create-Event-Test-Data.xlsx` for the full test-data reference sheet.
+
+**3 known, pre-existing failures** caused by an app deployment during/after a backend outage —
+not caused by any test change, not yet fixed in the app: Dashboard's Cash/UPI tile was split into
+separate Cash and Online tiles; Events' "Over" status tab was renamed "Completed"; Tax Settings'
+"Pricing Mode" selector was removed. Flagged, not actioned — ask the user before touching these.
 
 **Not covered yet** (see "What's next" below): Payment Lookup, Settlements, Audit Log, General
 Settings, Sub Admin role, Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites, Customer/public
@@ -78,6 +90,13 @@ Logged in `docs/qa-reports/super-admin/defects.json` and the HTML report's Defec
 required"` (copy-pasted from the Sub Admin form) instead of an employee-specific message.
 - **DEF-003** (Minor, accessibility): Gate Entries' Today/Yesterday/This Week buttons visibly
   select and correctly filter data, but never update `aria-pressed` — stays `"false"`.
+- **DEF-004** (Minor): Create Event's Event Name/Venue/City accept special-characters-only or
+  digits-only text (e.g. `"!@#$%"`, `"123456"`) — no character-class validation, only a
+  non-empty/non-whitespace check.
+- **DEF-005** (Minor): Create Event's Employee First/Last Name and Username (step 2) accept the
+  same special-characters-only or digits-only text with no validation.
+- **DEF-006** (Minor): Create Event's Ticket Category Name (step 3) accepts the same
+  special-characters-only or digits-only text — the event publishes successfully either way.
 
 ## Gotchas already paid for — read before touching related code
 
