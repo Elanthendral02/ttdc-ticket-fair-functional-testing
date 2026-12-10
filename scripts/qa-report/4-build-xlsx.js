@@ -11,7 +11,9 @@ const ExcelJS = require('exceljs');
 const fs = require('fs');
 const path = require('path');
 
-const REPORT_DIR = path.resolve(__dirname, '..', '..', 'docs', 'qa-reports', 'super-admin');
+const REPORT_ENV = process.env.QA_REPORT_ENV || 'super-admin';
+const REPORT_DIR = path.resolve(__dirname, '..', '..', 'docs', 'qa-reports', REPORT_ENV);
+const XLSX_NAME = REPORT_ENV === 'dev' ? 'Dev-Test-Data.xlsx' : 'Super-Admin-Test-Data.xlsx';
 const testcases = JSON.parse(fs.readFileSync(path.join(REPORT_DIR, 'testcases.json'), 'utf8'));
 const defects = JSON.parse(fs.readFileSync(path.join(REPORT_DIR, 'defects.json'), 'utf8'));
 
@@ -62,7 +64,9 @@ function styleHeaderRow(row) {
 
   sum.mergeCells('A2:C2');
   sum.getCell('A2').value =
-    'Environment: QA (demo.skeintech.com:5019)  ·  Role: Super Admin  ·  Framework: Playwright + TypeScript';
+    REPORT_ENV === 'dev'
+      ? 'Environment: Dev (fts-dev.emeetify.com)  ·  Role: Super Admin  ·  Framework: Playwright + TypeScript'
+      : 'Environment: QA (demo.skeintech.com:5019)  ·  Role: Super Admin  ·  Framework: Playwright + TypeScript';
   sum.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF52605C' } };
 
   const total = testcases.length;
@@ -278,7 +282,7 @@ function styleHeaderRow(row) {
     statusCell.alignment = { vertical: 'top', horizontal: 'center' };
   });
 
-  const outPath = path.join(REPORT_DIR, 'Super-Admin-Test-Data.xlsx');
+  const outPath = path.join(REPORT_DIR, XLSX_NAME);
   await wb.xlsx.writeFile(outPath);
   console.log('Wrote', outPath);
 })();

@@ -9,7 +9,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const REPORT_DIR = path.resolve(__dirname, '..', '..', 'docs', 'qa-reports', 'super-admin');
+const REPORT_ENV = process.env.QA_REPORT_ENV || 'super-admin';
+const REPORT_DIR = path.resolve(__dirname, '..', '..', 'docs', 'qa-reports', REPORT_ENV);
 const htmlPath = path.join(REPORT_DIR, 'index.html');
 
 let html = fs.readFileSync(htmlPath, 'utf8');

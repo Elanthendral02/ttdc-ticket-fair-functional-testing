@@ -3,6 +3,12 @@
 `docs/qa-reports/super-admin/` (the shareable HTML report, Excel workbook, and Playwright's own
 HTML report) is a point-in-time snapshot. Regenerate it after adding or changing tests:
 
+**Two environments, one pipeline**: the exact same 4 scripts also build
+`docs/qa-reports/dev/` (the dev environment's report) — set `QA_REPORT_ENV=dev` before running
+steps 2-4 below, and `TEST_ENV=dev` + `PLAYWRIGHT_HTML_REPORT="docs/qa-reports/dev/pw-report"`
+for step 1. Everything else is identical. `dev/` is the one to keep regenerating going forward
+(see `HANDOFF.md`); `super-admin/` (QA) is a frozen historical snapshot.
+
 ```bash
 # 1. Run the suite with full screenshots + the HTML reporter pointed at pw-report/.
 #    (PowerShell: use $env:PLAYWRIGHT_HTML_REPORT = "..." instead of the inline form)

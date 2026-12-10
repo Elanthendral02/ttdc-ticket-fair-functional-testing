@@ -16,7 +16,10 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const CACHE = path.join(__dirname, '.cache', 'results-flat.json');
-const REPORT_DIR = path.join(ROOT, 'docs', 'qa-reports', 'super-admin');
+// QA_REPORT_ENV selects which report directory to (re)build — 'super-admin' (QA env, default) or
+// 'dev' (the dev env report). Pass QA_REPORT_ENV=dev when regenerating the dev report.
+const REPORT_ENV = process.env.QA_REPORT_ENV || 'super-admin';
+const REPORT_DIR = path.join(ROOT, 'docs', 'qa-reports', REPORT_ENV);
 const SCREENSHOTS_DIR = path.join(REPORT_DIR, 'screenshots');
 
 if (!fs.existsSync(CACHE)) {
@@ -616,6 +619,20 @@ const META = {
   },
 };
 
+// Dev-only META overrides — behavior confirmed to differ between QA and dev for these specific
+// tests. Applied on top of META above when REPORT_ENV === 'dev', leaving the QA-env META table
+// (and the super-admin report built from it) untouched.
+const META_DEV_OVERRIDES = {
+  'super-admin\\employees.spec.ts::requires name, username and a strong password for a new Counter Employee @regression': {
+    testData: 'Create Counter Employee dialog submitted with all fields empty',
+    expected: 'Inline validation blocks submission: name, username and password strength errors are shown.',
+    priority: 'Low', severity: 'Minor',
+    // No actualOverride/defectId here — DEF-002 (the wrong "Sub admin's name is required" message)
+    // is confirmed FIXED on dev: this dialog correctly shows "Name is required" instead.
+  },
+};
+if (REPORT_ENV === 'dev') Object.assign(META, META_DEV_OVERRIDES);
+
 const idCounters = {};
 const out = [];
 
@@ -672,6 +689,7 @@ fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
 console.log('Wrote', out.length, 'test cases to', outPath);
 console.log('By module:', idCounters);
 console.log(
-  '\nNEXT: edit docs/qa-reports/super-admin/defects.json by hand if any defect changed, then run',
+  `\nNEXT: edit ${path.join(REPORT_DIR, 'defects.json')} by hand if any defect changed, then run`,
   'node scripts/qa-report/3-update-html.js and node scripts/qa-report/4-build-xlsx.js',
+  '(both honor the same QA_REPORT_ENV env var)',
 );

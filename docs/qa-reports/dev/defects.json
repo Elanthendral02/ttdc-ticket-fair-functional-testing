@@ -1,0 +1,188 @@
+[
+  {
+    "id": "DEF-001",
+    "title": "\"Forgot password?\" link does not navigate",
+    "module": "Login / Authentication",
+    "linkedTests": ["TC-SA-AUTH-007"],
+    "severity": "Major",
+    "priority": "High",
+    "status": "Open",
+    "steps": ["Go to /login", "Click the \"Forgot password?\" link (href=/forgot-password)"],
+    "expected": "Browser navigates to the /forgot-password screen so the user can request a password reset.",
+    "actual": "Nothing navigates. The page stays on /login and instead shows the empty-field validation messages (\"Username is required\" / \"Password is required\"), as though the login form itself had been submitted.",
+    "impact": "Users who forget their password have no self-service way to reset it through the UI. They must contact an administrator."
+  },
+  {
+    "id": "DEF-002",
+    "title": "Employee creation dialog shows the wrong validation message",
+    "module": "Employees",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Closed",
+    "steps": [
+      "Go to /sa/employees",
+      "Click \"Create Counter Employee\" (same dialog component is used for \"Create Gate Employee\")",
+      "Leave the Name field empty and click Save"
+    ],
+    "expected": "An employee-specific message, e.g. \"Employee's name is required\" or simply \"Name is required\".",
+    "actual": "FIXED on this dev environment — confirmed live the dialog now correctly shows \"Name is required\". (Originally found on QA at demo.skeintech.com:5019, where it showed \"Sub admin's name is required\" — still open there.)",
+    "impact": "None on dev — this entry is kept for history/cross-reference with the QA report, not because it currently reproduces here."
+  },
+  {
+    "id": "DEF-003",
+    "title": "Gate Entries quick-range buttons don't expose their selected state",
+    "module": "Gate Entries",
+    "linkedTests": ["TC-SA-GATE-003", "TC-SA-GATE-004"],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/reports/gate-entries",
+      "Click \"Yesterday\" or \"This Week\"",
+      "Inspect the clicked button's aria-pressed attribute"
+    ],
+    "expected": "The selected button has aria-pressed=\"true\" so assistive technology can announce which date range is active, matching its visual selected styling.",
+    "actual": "The From/To dates and underlying data correctly update, and the button is visually highlighted, but aria-pressed stays \"false\" on every button regardless of which is selected.",
+    "impact": "Accessibility gap: screen-reader users have no way to tell which quick-range filter is currently applied."
+  },
+  {
+    "id": "DEF-004",
+    "title": "Event Name / Venue / City accept special-characters-only or digits-only text",
+    "module": "Events",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/events/new",
+      "Fill Event Name (English/Tamil), Venue (English/Tamil) and City (English/Tamil) with special characters only, e.g. \"!@#$%^&*()\"",
+      "Fill a valid Start/End Date and click Next",
+      "Repeat with digits-only text, e.g. \"123456\""
+    ],
+    "expected": "A customer-facing Event Name/Venue/City should require at least one letter — special-characters-only or digits-only text is not a meaningful name/venue/city and shouldn't be accepted as one.",
+    "actual": "The wizard only checks that the field is non-empty after trimming whitespace. Any text — including pure symbols or pure digits — is accepted and advances past step 1 with no validation error.",
+    "impact": "An event could be published with a nonsensical Event Name, Venue or City (e.g. \"!@#$%\" or \"123456\"), which is customer-visible on the public booking site."
+  },
+  {
+    "id": "DEF-005",
+    "title": "Employee First/Last Name and Username accept special-characters-only or digits-only text",
+    "module": "Events (Create Event wizard — Employees step)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/events/new, fill step 1 validly and advance to step 2 (Employees)",
+      "Fill Employee First Name / Last Name / Username with special characters only, e.g. First Name \"!@#$%\", Last Name \"&*()_+\", Username \"user!@#name\"",
+      "Fill a valid Password and Mobile Number, click \"Add Counter Employee\"",
+      "Repeat with digits-only text, e.g. First Name \"12345\", Last Name \"67890\", Username \"user12345\""
+    ],
+    "expected": "A person's First/Last Name should require at least one letter; Username should likely be restricted to alphanumeric (+ maybe underscore/dot), not accept arbitrary symbols.",
+    "actual": "The employee is added successfully with no validation error — confirmed live via the \"Assigned Counter Employees\" card showing e.g. \"User Name - user!@#name\" and \"User Name - user12345\".",
+    "impact": "Staff accounts can be created with meaningless or symbol-only names/usernames, which could confuse admins managing the Employees list later and complicates searching/identifying staff."
+  },
+  {
+    "id": "DEF-006",
+    "title": "Ticket Category Name accepts special-characters-only or digits-only text",
+    "module": "Events (Create Event wizard — Ticket Pricing step)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/events/new, fill steps 1-2 validly and advance to step 3 (Ticket Pricing)",
+      "Click \"Add Ticket Category\", fill Name (English/Tamil) with special characters only, e.g. \"!@#$%\", fill valid prices",
+      "Click Publish Event",
+      "Repeat with digits-only text, e.g. \"12345\""
+    ],
+    "expected": "A ticket category name should require at least one letter (\"Adult\", \"Child\", etc.) — special-characters-only or digits-only text is not a meaningful category name.",
+    "actual": "The event publishes successfully with the ticket category named exactly as typed (e.g. \"!@#$%\" or \"12345\") — no validation error at any point.",
+    "impact": "A ticket category with a nonsensical name could be published and shown to customers on the public booking/checkout flow."
+  },
+  {
+    "id": "DEF-007",
+    "title": "Sub Admin Name accepts special-characters-only or digits-only text",
+    "module": "Sub Admins",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/sub-admins, click \"Add Sub Admin\"",
+      "Fill Name with special characters only, e.g. \"!@#$%^&*()\", fill a valid Username/Password",
+      "Click \"Create Sub Admin\"",
+      "Repeat with digits-only text, e.g. \"12345\""
+    ],
+    "expected": "A person's Name should require at least one letter — special-characters-only or digits-only text is not a meaningful name.",
+    "actual": "The account is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Same character-class gap already confirmed on Create Event's Event Name/Venue/City (DEF-004), Employee names (DEF-005) and Ticket Category Name (DEF-006) — this is the same underlying issue on a 4th form.",
+    "impact": "A Sub Admin account can be created with a meaningless or symbol-only name, complicating identification in the Sub Admins list and in audit trails."
+  },
+  {
+    "id": "DEF-008",
+    "title": "Create Sub Admin's Access grid has no bulk Select All / Select None control",
+    "module": "Sub Admins",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/sub-admins, click \"Add Sub Admin\"",
+      "Look at the Access section's grid (9 screens × View/Add/Edit/Delete, up to 19 individual checkboxes)"
+    ],
+    "expected": "A bulk control (e.g. a \"Select All\" checkbox in each column header, or per-row) to quickly grant or revoke every permission at once, especially since the grid already opens with a non-trivial default template pre-checked that a Super Admin may want to clear entirely or extend broadly.",
+    "actual": "No such control exists anywhere in the dialog — every one of the up to 19 checkboxes must be clicked individually to build a custom permission set or to clear it to zero access.",
+    "impact": "Usability gap, not a functional bug: creating a Sub Admin with either very broad or very narrow access (both realistic scenarios) requires many individual clicks with no shortcut. Reported directly by the user while reviewing the Create Sub Admin dialog."
+  },
+  {
+    "id": "DEF-009",
+    "title": "Employee Name (Counter/Gate) accepts special-characters-only or digits-only text",
+    "module": "Employees",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/employees, click \"Create Counter Employee\" (same shared dialog for \"Create Gate Employee\")",
+      "Fill Name with special characters only, e.g. \"!@#$%^&*()\", fill a valid Username/Password",
+      "Click \"Save\"",
+      "Repeat with digits-only text, e.g. \"12345\""
+    ],
+    "expected": "A person's Name should require at least one letter — special-characters-only or digits-only text is not a meaningful name.",
+    "actual": "The employee is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Confirmed independently on BOTH the Counter and Gate dialogs (not assumed from one). Same recurring character-class gap as DEF-004/005/006/007 — this is the same underlying issue on a 5th form.",
+    "impact": "A Counter or Gate Employee account can be created with a meaningless or symbol-only name, complicating identification in the Employees list and in audit trails."
+  },
+  {
+    "id": "DEF-010",
+    "title": "HSN/SAC Code has no format validation at all (GSTIN does, HSN/SAC doesn't)",
+    "module": "GST / Tax Settings",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/tax-settings",
+      "Fill HSN / SAC Code with special characters only, e.g. \"!!!\"",
+      "Click \"Save Settings\""
+    ],
+    "expected": "An HSN/SAC code should be validated for a plausible numeric format, consistent with how the adjacent GSTIN field is validated (\"Enter a valid 15-character GSTIN, e.g. 33AAAAA0000A1Z5\" is shown for a bad GSTIN).",
+    "actual": "No validation error of any kind — the symbols-only value is accepted and genuinely SAVED to the live settings record (\"Tax settings saved\" toast shown, value persists after reload). Discovered live while testing: an exploratory check expecting this to be blocked like GSTIN instead silently saved, requiring an immediate manual restore of the original value (999692).",
+    "impact": "A meaningless HSN/SAC Code could end up on real GST filings/reports — this value feeds the GST-ready summary report used for tax filing (Reports > GST Reports), so an invalid code here has downstream compliance impact, not just cosmetic."
+  },
+  {
+    "id": "DEF-011",
+    "title": "Sub Admin Dashboard heading wrongly reads \"Super Admin Dashboard\"",
+    "module": "Dashboard (Sub Admin)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Log in as a Sub Admin account (not Super Admin)",
+      "Land on the Sub Admin's own dashboard at /sub/dashboard"
+    ],
+    "expected": "A heading that identifies this as the Sub Admin's own dashboard, e.g. \"Sub Admin Dashboard\".",
+    "actual": "The page heading reads \"Super Admin Dashboard\" — copy-pasted from the Super Admin portal's own dashboard, which shows the identical text at its own /sa/dashboard route. Confirmed live on a real Sub Admin account.",
+    "impact": "Cosmetic, but could confuse a Sub Admin user about which role/portal they're actually using — same category of copy-paste mislabeling as DEF-002."
+  }
+]

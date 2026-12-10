@@ -2,13 +2,16 @@
 
 Shareable, self-contained test execution reports for the TTDC Fair UI automation suite.
 Each report lives in its own folder and can be opened directly in a browser — no build step,
-no server required (open `index.html`).
+no server required (open `index.html`). There are two reports, one per environment — they
+share the same test suite and build pipeline but are independent, separately-regenerated
+snapshots (see "Regenerating" below).
 
-## super-admin/
+## super-admin/ — QA environment (`demo.skeintech.com:5019`)
 
 Super Admin portal regression pass — Login/Auth, Dashboard, Events, Sub Admins, Employees,
-Devices, GST/Tax Settings, Reports and Gate Entries (including a full Create Event wizard
-end-to-end flow). 45 test cases, 44 passed / 1 blocked.
+Devices, GST/Tax Settings, Reports, Gate Entries (including a full Create Event wizard
+end-to-end flow) and the first Sub Admin role module (Dashboard). 107 test cases: 104 passed,
+2 failed (pre-existing app changes, not test bugs), 1 blocked. 11 defects tracked.
 
 - **[`index.html`](super-admin/index.html)** — the report: Summary, Test Cases, Screenshots
   and Defect Log sheets, cross-linked (click a Test ID's evidence button to jump to its
@@ -23,18 +26,34 @@ end-to-end flow). 45 test cases, 44 passed / 1 blocked.
 - **`testcases.json` / `defects.json`** — the same data behind the report, as plain JSON, in
   case anyone wants to script against it (e.g. import defects into a tracker).
 
+This report is a **frozen historical snapshot** of the QA environment — not regenerated going
+forward now that testing has moved to dev (see below), kept for reference/comparison.
+
+## dev/ — dev environment (`fts-dev.emeetify.com`)
+
+The same Super Admin suite (minus the Sub Admin module, not yet covered on this environment),
+run against the new dev environment, which the team has since adopted as the active test
+target. 103 test cases: 100 passed, 2 failed (the same pre-existing app differences as QA —
+Dashboard's Cash/UPI tile split, Events' "Over" tab renamed "Completed"), 1 blocked. 11 defects
+tracked, 10 Open / 1 Closed (DEF-002's wrong validation message, confirmed fixed on dev but
+still open on QA — kept for cross-reference). Same file layout as `super-admin/`, just named
+`Dev-Test-Data.xlsx` instead.
+
+**This is the report to keep regenerating** as new tests/modules are added — see
+`HANDOFF.md`'s "The dev report" section for the exact commands.
+
 ### Viewing
 
-Clone or download the repo and open `docs/qa-reports/super-admin/index.html` in a browser.
-If this repo has GitHub Pages enabled for the `docs/` folder, it's also reachable at:
+Clone or download the repo and open `docs/qa-reports/<super-admin|dev>/index.html` in a
+browser. If this repo has GitHub Pages enabled for the `docs/` folder, they're also reachable at:
 
 ```
 https://<org>.github.io/<repo>/qa-reports/super-admin/
+https://<org>.github.io/<repo>/qa-reports/dev/
 ```
 
 ### Regenerating
 
-These are a point-in-time snapshot (executed 2026-12-09 against the QA environment). To
-regenerate after further test runs, re-run the Super Admin + auth suite with screenshots
-enabled and the HTML reporter pointed at `pw-report/`, then rebuild `index.html` from the
-fresh results. Ask Claude Code to do this — it has the build script.
+Both reports share the same 4-step pipeline in `scripts/qa-report/` (see its own README for the
+full steps); set `QA_REPORT_ENV=dev` before steps 2-4 to target `dev/` instead of the default
+`super-admin/`. Ask Claude Code to do this — it has the build scripts.

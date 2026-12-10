@@ -329,6 +329,43 @@ One thing to know: regenerating will touch `playwright.config.ts`'s `screenshot`
 (temporarily `'on'` instead of `'only-on-failure'`) — make sure it gets reverted after, the repo
 should always have it back to `'only-on-failure'` at rest.
 
+## The dev report (`docs/qa-reports/dev/`) — a separate report, not a replacement
+
+Same shape as the QA report above (`index.html`, `Dev-Test-Data.xlsx`, `pw-report/`,
+`screenshots/`), built from running the identical suite against
+`https://fts-dev.emeetify.com` instead. **103 test cases: 100 passing, 2 failing (the same 2
+known pre-existing defects as QA), 1 blocked, 11 defects tracked (10 Open, DEF-002 Closed — see
+below).** Kept as its own directory rather than overwriting `super-admin/` so the QA report stays
+a frozen historical snapshot; regenerate this one going forward since dev is the active target.
+
+**Regenerate with the same 4 pipeline scripts** (`scripts/qa-report/{1..4}-*.js`), just set
+`QA_REPORT_ENV=dev` before running steps 2-4 (step 1 is env-agnostic) and point step 1's suite
+run at `TEST_ENV=dev` with `PLAYWRIGHT_HTML_REPORT="docs/qa-reports/dev/pw-report"`:
+
+```bash
+PLAYWRIGHT_HTML_REPORT="docs/qa-reports/dev/pw-report" TEST_ENV=dev npx playwright test \
+  --project=super-admin --project=auth --reporter=html,json --output=reports/test-results > results.json
+node scripts/qa-report/1-parse-results.js results.json
+QA_REPORT_ENV=dev node scripts/qa-report/2-build-testcases.js
+QA_REPORT_ENV=dev node scripts/qa-report/3-update-html.js
+QA_REPORT_ENV=dev node scripts/qa-report/4-build-xlsx.js
+```
+
+MODULES/META in `2-build-testcases.js` are shared across both reports (same spec files, same
+test titles) — no duplication needed there. The one exception is `META_DEV_OVERRIDES` in that
+same file: a small table of dev-only overrides for tests whose confirmed behavior differs
+between environments (currently just the Employees required-fields test, since DEF-002 is fixed
+on dev but not QA) — applied automatically when `QA_REPORT_ENV=dev`. Add to that table, not the
+main META table, if another test's dev behavior is confirmed to diverge from QA's.
+
+**Known limitation**: dev showed real network flakiness once while building this report (a
+`net::ERR_NAME_NOT_RESOLVED` DNS blip failed the entire `auth` project mid-run) — confirmed
+transient by curling the login page immediately after and getting a clean 200, then rerunning the
+whole suite cleanly. If a future regeneration shows a sudden wall of unrelated failures, suspect
+connectivity before assuming a real regression. Also see "Dev environment" above for the
+already-known occasional flakiness under heavy parallel load (2 different tests, both passed
+individually on retry).
+
 ## What's next (in roughly the order the user has been asking for things)
 
 1. **Sub Admin role, module by module** — account + login + first module (Dashboard) done, see
