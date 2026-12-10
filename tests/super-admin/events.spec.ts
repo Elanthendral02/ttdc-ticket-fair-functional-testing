@@ -84,7 +84,7 @@ test.describe('Create Event wizard — negative @super-admin @regression', () =>
     await createEventPage.goToNextStep(); // Employees -> Ticket Pricing
 
     // Add a ticket category row but leave every field empty, then try to publish.
-    await createEventPage.addTicketCategoryButton.click();
+    await createEventPage.addEmptyTicketCategory();
     await createEventPage.publish();
 
     await createEventPage.expectTicketCategoryNameRequiredError();
@@ -172,5 +172,141 @@ test.describe('Create Event wizard — positive @super-admin @regression @write'
     // Clean up: this is QA-AUTO test data, safe to delete immediately after asserting creation.
     await eventDetailPage.deleteEvent();
     await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+});
+
+/**
+ * One complete positive run and one complete negative run through every step of the wizard
+ * (Event Details -> Employees -> Ticket Pricing), each tagged @demo for a quick, isolated run:
+ *   npx playwright test --project=super-admin --grep @demo
+ */
+test.describe('Create Event wizard — complete flow @super-admin @demo @write', () => {
+  test('positive: basic info, employees and multiple ticket categories', async ({
+    page,
+    createEventPage,
+    eventDetailPage,
+    employeesPage,
+  }) => {
+    const suffix = Date.now();
+    const eventName = `${env.TEST_DATA_PREFIX} Event Complete ${suffix}`;
+    const counterUsername = `qaautocounter${suffix}`.slice(0, 20);
+    const gateUsername = `qaautogate${suffix}`.slice(0, 20);
+
+    // Step 1 — Event Details
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: eventName,
+      nameTamil: `${env.TEST_DATA_PREFIX} Nigalvu Complete ${suffix}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.goToNextStep();
+
+    // Step 2 — Employees
+    await createEventPage.addCounterEmployee({
+      firstName: 'QA',
+      lastName: 'Counter',
+      username: counterUsername,
+      password: 'QaAuto@12345',
+      mobileNumber: '9001234001',
+    });
+    await createEventPage.addGateEmployee({
+      firstName: 'QA',
+      lastName: 'Gate',
+      username: gateUsername,
+      password: 'QaAuto@12345',
+      mobileNumber: '9001234002',
+    });
+    await createEventPage.goToNextStep();
+
+    // Step 3 — Ticket Pricing (three categories, same shape as the manual walkthrough)
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Adult',
+      nameTamil: 'Periyavar',
+      weekdayPrice: '100',
+      weekendPrice: '120',
+    });
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Child',
+      nameTamil: 'Kulandhai',
+      weekdayPrice: '40',
+      weekendPrice: '50',
+    });
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Student',
+      nameTamil: 'Maanavar',
+      weekdayPrice: '35',
+      weekendPrice: '45',
+    });
+
+    await createEventPage.publish();
+
+    await expect(page).toHaveURL(/\/sa\/events\/[0-9a-f-]+$/);
+    await expect(eventDetailPage.headingFor(eventName)).toBeVisible();
+    await eventDetailPage.expectCreatedToast(eventName, { ticketCategories: 3, staff: 2 });
+
+    // Clean up: delete the event (its own confirmation dialog says staff accounts are kept),
+    // then deactivate the two employees it created — Employees has no delete action, only Active/Inactive.
+    await eventDetailPage.deleteEvent();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+
+    await employeesPage.goto();
+    await employeesPage.deactivateEmployee(counterUsername);
+    await employeesPage.gateEmployeesTab.click();
+    await employeesPage.deactivateEmployee(gateUsername);
+  });
+
+  test('negative: invalid data is rejected at every step', async ({ page, createEventPage }) => {
+    const suffix = Date.now();
+
+    // Step 1 — empty required fields
+    await createEventPage.goto();
+    await createEventPage.nextButton.click();
+    await createEventPage.expectRequiredFieldErrors();
+
+    // Step 1 — fixed name/venue/city, but an invalid date range (End before Start)
+    await createEventPage.fillEventDetails({
+      nameEnglish: `${env.TEST_DATA_PREFIX} Event Complete Negative ${suffix}`,
+      nameTamil: `${env.TEST_DATA_PREFIX} Nigalvu Complete Negative TA ${suffix}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '20122026',
+      endDate: '15122026',
+    });
+    await createEventPage.nextButton.click();
+    await createEventPage.expectInvalidDateRangeError();
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
+
+    // Correct the date range so step 1 is valid and step 2's validation can be reached.
+    await createEventPage.fillEventDetails({
+      nameEnglish: `${env.TEST_DATA_PREFIX} Event Complete Negative ${suffix}`,
+      nameTamil: `${env.TEST_DATA_PREFIX} Nigalvu Complete Negative TA ${suffix}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.goToNextStep();
+
+    // Step 2 — empty employee fields
+    await createEventPage.submitEmptyCounterEmployee();
+    await createEventPage.expectCounterEmployeeRequiredErrors();
+    await createEventPage.goToNextStep(); // Employees stays optional even with a rejected attempt sitting there
+
+    // Step 3 — ticket category with no English name blocks publish
+    await createEventPage.addEmptyTicketCategory();
+    await createEventPage.publish();
+    await createEventPage.expectTicketCategoryNameRequiredError();
+
+    // Never left the wizard — nothing was created at any step, so there's nothing to clean up.
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
   });
 });

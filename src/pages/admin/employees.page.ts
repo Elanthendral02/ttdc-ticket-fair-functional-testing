@@ -61,4 +61,15 @@ export class EmployeesPage extends BasePage {
     await expect(this.page.getByText("Sub admin's name is required")).toBeVisible();
     await expect(this.page.getByText('Username is required')).toBeVisible();
   }
+
+  /**
+   * Employees have no delete action (Actions column only has Edit / Reset Password) — turning
+   * off the "Active" switch is the only cleanup available for an employee created by a test
+   * (e.g. via the Create Event wizard's Employees step). Call on whichever tab the employee is
+   * actually on.
+   */
+  async deactivateEmployee(username: string): Promise<void> {
+    const row = this.page.locator('tr').filter({ hasText: username });
+    await row.getByRole('switch').click();
+  }
 }

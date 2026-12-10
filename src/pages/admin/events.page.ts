@@ -74,6 +74,15 @@ export interface TicketCategoryInput {
   weekendPrice: string;
 }
 
+export interface EmployeeInput {
+  firstName: string;
+  lastName: string;
+  username: string;
+  password: string;
+  /** 10 digits, no +91 prefix — the UI already shows that as fixed text. */
+  mobileNumber: string;
+}
+
 /**
  * The 3-step Create Event wizard at `/sa/events/new` (Event Details -> Employees -> Ticket
  * Pricing). Employees and ticket categories are both optional — the wizard can be published
@@ -92,10 +101,6 @@ export class CreateEventPage extends BasePage {
   readonly cityEnglishInput: Locator;
   readonly cityTamilInput: Locator;
   readonly addTicketCategoryButton: Locator;
-  readonly ticketCategoryNameEnglishInput: Locator;
-  readonly ticketCategoryNameTamilInput: Locator;
-  readonly ticketCategoryWeekdayPriceInput: Locator;
-  readonly ticketCategoryWeekendPriceInput: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -111,10 +116,6 @@ export class CreateEventPage extends BasePage {
     this.cityEnglishInput = page.getByLabel('City (English)');
     this.cityTamilInput = page.getByLabel('City (Tamil)');
     this.addTicketCategoryButton = page.getByRole('button', { name: 'Add Ticket Category' });
-    this.ticketCategoryNameEnglishInput = page.getByLabel('Name (English)');
-    this.ticketCategoryNameTamilInput = page.getByLabel('Name (Tamil)');
-    this.ticketCategoryWeekdayPriceInput = page.getByLabel(/Base Price \(Mon.Fri/);
-    this.ticketCategoryWeekendPriceInput = page.getByLabel(/Base Price \(Sat.Sun/);
   }
 
   override async goto(): Promise<void> {
@@ -170,13 +171,78 @@ export class CreateEventPage extends BasePage {
     await this.nextButton.click();
   }
 
-  /** Step 3 (Ticket Pricing): adds one ticket category with the given name/prices. */
+  /**
+   * Step 2 (Employees): the "Add Counter Employees" / "Add Gate Employees" cards share
+   * identical field labels (Employee First Name, Username, Password, ...), so every field
+   * and the section's own "Add ... Employee" button must be scoped to one card or the other —
+   * a plain `getByLabel`/`getByRole` at the page level hits a strict-mode violation (2 matches).
+   */
+  private employeeSection(kind: 'Counter' | 'Gate'): Locator {
+    return this.page.locator(`xpath=//h6[contains(., 'Add ${kind} Employees')]/parent::div`);
+  }
+
+  async addCounterEmployee(employee: EmployeeInput): Promise<void> {
+    const section = this.employeeSection('Counter');
+    await section.getByLabel('Employee First Name').fill(employee.firstName);
+    await section.getByLabel('Employee Last Name').fill(employee.lastName);
+    await section.getByLabel('Username').fill(employee.username);
+    await section.getByLabel('Password', { exact: true }).fill(employee.password);
+    await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
+    await section.getByRole('button', { name: 'Add Counter Employee' }).click();
+  }
+
+  async addGateEmployee(employee: EmployeeInput): Promise<void> {
+    const section = this.employeeSection('Gate');
+    await section.getByLabel('Employee First Name').fill(employee.firstName);
+    await section.getByLabel('Employee Last Name').fill(employee.lastName);
+    await section.getByLabel('Username').fill(employee.username);
+    await section.getByLabel('Password', { exact: true }).fill(employee.password);
+    await section.getByLabel('Mobile Number').fill(employee.mobileNumber);
+    await section.getByRole('button', { name: 'Add Gate Employee' }).click();
+  }
+
+  /** Clicks "Add Counter Employee" with the form left empty, to trigger its validation. */
+  async submitEmptyCounterEmployee(): Promise<void> {
+    await this.employeeSection('Counter')
+      .getByRole('button', { name: 'Add Counter Employee' })
+      .click();
+  }
+
+  async expectCounterEmployeeRequiredErrors(): Promise<void> {
+    const section = this.employeeSection('Counter');
+    await expect(section.getByText('First name is required')).toBeVisible();
+    await expect(section.getByText('Last name is required')).toBeVisible();
+    await expect(section.getByText('Username is required')).toBeVisible();
+    await expect(section.getByText(/Password needs at least 8 characters/)).toBeVisible();
+    await expect(section.getByText('Enter a valid 10-digit Indian mobile number')).toBeVisible();
+  }
+
+  /**
+   * Step 3 (Ticket Pricing): each click of "Add Ticket Category" appends a new "Ticket
+   * Category N" card with its own identically-labeled fields, so adding a second or third
+   * category needs the same per-card scoping as the Employees section above. Counting the
+   * cards already on the page before clicking tells us which index the new one got.
+   */
+  private ticketCategoryCard(index: number): Locator {
+    return this.page.locator(
+      `xpath=//p[normalize-space(text())='Ticket Category ${index}']/ancestor::div[contains(@class,'MuiPaper-root')][1]`,
+    );
+  }
+
+  /** Adds one ticket category with the given name/prices (safe to call more than once). */
   async addTicketCategory(category: TicketCategoryInput): Promise<void> {
+    const existing = await this.page.locator("xpath=//p[contains(., 'Ticket Category')]").count();
     await this.addTicketCategoryButton.click();
-    await this.ticketCategoryNameEnglishInput.fill(category.nameEnglish);
-    await this.ticketCategoryNameTamilInput.fill(category.nameTamil);
-    await this.ticketCategoryWeekdayPriceInput.fill(category.weekdayPrice);
-    await this.ticketCategoryWeekendPriceInput.fill(category.weekendPrice);
+    const card = this.ticketCategoryCard(existing + 1);
+    await card.getByLabel('Name (English)').fill(category.nameEnglish);
+    await card.getByLabel('Name (Tamil)').fill(category.nameTamil);
+    await card.getByLabel(/Base Price \(Mon.Fri/).fill(category.weekdayPrice);
+    await card.getByLabel(/Base Price \(Sat.Sun/).fill(category.weekendPrice);
+  }
+
+  /** Adds a ticket category row but leaves every field empty, to trigger its validation. */
+  async addEmptyTicketCategory(): Promise<void> {
+    await this.addTicketCategoryButton.click();
   }
 
   async publish(): Promise<void> {
@@ -202,10 +268,18 @@ export class EventDetailPage extends BasePage {
     return this.page.getByRole('heading', { name: eventName, exact: true }).last();
   }
 
-  async expectCreatedToast(eventName: string): Promise<void> {
-    await expect(this.page.getByRole('alert').filter({ hasText: eventName })).toContainText(
-      'created with',
-    );
+  async expectCreatedToast(
+    eventName: string,
+    counts?: { ticketCategories: number; staff: number },
+  ): Promise<void> {
+    const toast = this.page.getByRole('alert').filter({ hasText: eventName });
+    if (counts) {
+      await expect(toast).toContainText(
+        `created with ${counts.ticketCategories} ticket categories and ${counts.staff} staff.`,
+      );
+    } else {
+      await expect(toast).toContainText('created with');
+    }
   }
 
   /** Deletes the event and confirms — this cannot be undone, so only call it on QA-AUTO test data. */
