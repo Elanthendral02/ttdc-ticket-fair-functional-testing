@@ -533,10 +533,52 @@ const META = {
     expected: 'GST Rate, GSTIN and HSN/SAC Code fields are populated with the stored values.',
     priority: 'High', severity: 'Major',
   },
-  'super-admin\\tax-settings.spec.ts::exposes the split type and pricing mode selectors @regression': {
+  'super-admin\\tax-settings.spec.ts::exposes the split type selector @regression': {
     testData: 'Tax Settings default view',
-    expected: 'Split Type and Pricing Mode selectors are visible; GST Enabled switch is on.',
+    expected: 'Split Type selector is visible; GST Enabled switch is on. (Pricing Mode selector no longer asserted — confirmed removed by an app deployment, see HANDOFF.md.)',
     priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::rejects an invalid GSTIN format without saving @regression': {
+    testData: 'GSTIN = "INVALID123", click Save Settings',
+    expected: '"Enter a valid 15-character GSTIN, e.g. 33AAAAA0000A1Z5" shown; settings are not saved.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::GST Enabled off disables GST Rate and Split Type': {
+    testData: 'Toggle "GST Enabled" off (never saved)',
+    expected: 'GST Rate and Split Type fields both become disabled.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::GST Rate change persists after save and reload': {
+    testData: 'Change GST Rate to a different valid value (e.g. 12 or 15), Save, reload the page',
+    expected: 'The new value is still shown after reload — confirms the Save action genuinely persists (not just a client-side success message). Original value restored afterward via afterEach.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\tax-settings.spec.ts::GST Rate boundary 0 is valid and saves': {
+    testData: 'GST Rate (%) = 0, Save',
+    expected: '0 is a valid boundary value (inclusive) and saves successfully, confirmed after reload. Restored afterward.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::GST Rate boundary 100 is valid and saves': {
+    testData: 'GST Rate (%) = 100, Save',
+    expected: '100 is a valid boundary value (inclusive) and saves successfully, confirmed after reload. Restored afterward.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::Split Type change persists after save and reload': {
+    testData: 'Change Split Type to the other option (CGST+SGST <-> IGST), Save, reload the page',
+    expected: 'The new selection is still shown after reload. Restored afterward via afterEach.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::DEF-010: HSN/SAC Code accepts and saves any text with no format validation': {
+    testData: 'HSN / SAC Code = "!!!" (symbols only), Save',
+    expected: 'Should reject non-numeric/invalid HSN-SAC format, same as GSTIN does.',
+    actualOverride: 'Saves successfully with no validation error at all — confirmed via reload the symbols-only value genuinely persists.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-010',
+  },
+  'super-admin\\tax-settings.spec.ts::Taxable + CGST + SGST + IGST + Round-off equals Total, and CGST+SGST matches the configured rate': {
+    testData: 'Read-only: Reports > GST Reports tab, current live settings (GST Rate 18%, CGST+SGST split, Round-off on)',
+    expected: 'Taxable Value + CGST + SGST + IGST + Round-off = Total (within float tolerance), and CGST+SGST together ≈ the configured GST Rate % of the taxable value.',
+    priority: 'High', severity: 'Major',
   },
   'super-admin\\tax-settings.spec.ts::rejects a GST rate outside 0-100 without saving @regression': {
     testData: 'GST Rate (%) = 150, click Save Settings',

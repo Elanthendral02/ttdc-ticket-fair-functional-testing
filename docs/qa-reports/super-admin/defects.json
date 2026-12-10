@@ -151,5 +151,22 @@
     "expected": "A person's Name should require at least one letter — special-characters-only or digits-only text is not a meaningful name.",
     "actual": "The employee is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Confirmed independently on BOTH the Counter and Gate dialogs (not assumed from one). Same recurring character-class gap as DEF-004/005/006/007 — this is the same underlying issue on a 5th form.",
     "impact": "A Counter or Gate Employee account can be created with a meaningless or symbol-only name, complicating identification in the Employees list and in audit trails."
+  },
+  {
+    "id": "DEF-010",
+    "title": "HSN/SAC Code has no format validation at all (GSTIN does, HSN/SAC doesn't)",
+    "module": "GST / Tax Settings",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/tax-settings",
+      "Fill HSN / SAC Code with special characters only, e.g. \"!!!\"",
+      "Click \"Save Settings\""
+    ],
+    "expected": "An HSN/SAC code should be validated for a plausible numeric format, consistent with how the adjacent GSTIN field is validated (\"Enter a valid 15-character GSTIN, e.g. 33AAAAA0000A1Z5\" is shown for a bad GSTIN).",
+    "actual": "No validation error of any kind — the symbols-only value is accepted and genuinely SAVED to the live settings record (\"Tax settings saved\" toast shown, value persists after reload). Discovered live while testing: an exploratory check expecting this to be blocked like GSTIN instead silently saved, requiring an immediate manual restore of the original value (999692).",
+    "impact": "A meaningless HSN/SAC Code could end up on real GST filings/reports — this value feeds the GST-ready summary report used for tax filing (Reports > GST Reports), so an invalid code here has downstream compliance impact, not just cosmetic."
   }
 ]

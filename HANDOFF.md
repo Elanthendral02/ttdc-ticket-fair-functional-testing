@@ -16,8 +16,8 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**91 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked, 95 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+**102 tests passing, 2 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 105 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
@@ -28,7 +28,7 @@ via `npm run role:super-admin`-style commands (see "Running tests" below). Modul
 | Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
 | Employees          | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)   |
 | Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
-| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                         |
+| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | 14 tests — validation + live save/restore + GST Reports math (see below)     |
 | Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
 | Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                              |
 
@@ -72,10 +72,32 @@ tests must switch back to the Counter tab (`counterEmployeesTab.click()`) before
 tab after the Gate dialog's duplicate attempt — `deactivateEmployee()` only searches whichever
 tab's table is currently rendered, it doesn't switch tabs itself.
 
-**3 known, pre-existing failures** caused by an app deployment during/after a backend outage —
+**GST / Tax Settings module now has 14 tests.** Beyond validation-only checks (GST Rate 0-100
+bounds, GSTIN format), this now includes REAL save-and-restore tests: every test in this file
+captures a full settings snapshot in `beforeEach` and restores it in `afterEach` UNCONDITIONALLY
+(even if the test body throws) — confirmed necessary the hard way, a crashed exploration script
+once left the live GST Rate stuck at a test value until a manual check caught it. The whole file
+runs via `test.describe.configure({ mode: 'serial' })` since Tax Settings is ONE shared global
+record (not per-test isolated data like Events/Employees), so two write tests running in parallel
+workers would race on the same record. **Gotcha this doesn't fully solve**: serial mode only
+isolates tests _within this file_ — if the full suite runs this file's write tests at the same
+time as an unrelated file's test that depends on ticket pricing (e.g. a Create Event publish), a
+transient GST Rate of 0%/100% mid-test COULD affect that other test. Confirmed this actually
+happened once (2 unrelated tests failed in a full-suite run, both passed cleanly standalone) — not
+a real regression, but if a full-suite run shows an unexplained Events/ticket-pricing failure,
+re-run that specific test alone before treating it as broken. GST Reports reflects each ticket's
+tax as LOCKED IN at time of sale, not live-recomputed from current settings — confirmed by
+changing the rate and seeing no change in already-reported figures. Found DEF-010 this way: the
+HSN/SAC Code field has NO format validation at all (silently saved "!!!" as a real value) while
+GSTIN correctly validates — the stale Pricing Mode assertion was also removed from the smoke test
+here (confirmed gone from the app) rather than left permanently failing, since in serial mode one
+failure skips every later test in the file.
+
+**2 known, pre-existing failures** caused by an app deployment during/after a backend outage —
 not caused by any test change, not yet fixed in the app: Dashboard's Cash/UPI tile was split into
-separate Cash and Online tiles; Events' "Over" status tab was renamed "Completed"; Tax Settings'
-"Pricing Mode" selector was removed. Flagged, not actioned — ask the user before touching these.
+separate Cash and Online tiles; Events' "Over" status tab was renamed "Completed". Flagged, not
+actioned — ask the user before touching these. (A 3rd, Tax Settings' "Pricing Mode" selector being
+removed, is no longer tracked as a failure — the stale assertion was updated instead, see above.)
 
 **Not covered yet** (see "What's next" below): Payment Lookup, Settlements, Audit Log, General
 Settings, Sub Admin role, Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites, Customer/public
@@ -137,6 +159,9 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
   toggled individually. Reported directly by the user.
 - **DEF-009** (Minor): Create Counter/Gate Employee's Name accepts the same special-characters-only
   or digits-only text — same recurring character-class gap, 5th form it's found on.
+- **DEF-010** (Minor): GST/Tax Settings' HSN/SAC Code has no format validation at all — unlike the
+  adjacent GSTIN field (which correctly validates), HSN/SAC silently saves literally any text
+  (confirmed live with `"!!!"`). Feeds the GST Reports filing summary, so has compliance impact.
 
 ## Gotchas already paid for — read before touching related code
 

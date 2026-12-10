@@ -46,4 +46,35 @@ export class ReportsPage extends BasePage {
   async expectTabHeading(name: string): Promise<void> {
     await expect(this.page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
+
+  /**
+   * Reads the GST Reports table's bold "Total" row (Date | Tickets | Taxable Value ₹ | CGST ₹ |
+   * SGST ₹ | IGST ₹ | Round-off ₹ | Total ₹) and parses it to numbers. This reflects each
+   * ticket's tax as it was LOCKED IN at the time it was sold — changing the live GST Rate/Split
+   * Type afterward does not retroactively recompute historical rows here (confirmed live), so
+   * this is only meaningful as a snapshot of the CURRENT configuration's effect on past sales,
+   * not a live preview of a hypothetical new rate.
+   */
+  async readGstTotalsRow(): Promise<{
+    tickets: number;
+    taxable: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+    roundOff: number;
+    total: number;
+  }> {
+    const parseMoney = (text = '') => Number(text.replace(/[₹,]/g, '').trim());
+    const row = this.table.locator('tr', { hasText: 'Total' }).last();
+    const cells = await row.locator('td').allInnerTexts();
+    return {
+      tickets: Number(cells[1] ?? ''),
+      taxable: parseMoney(cells[2]),
+      cgst: parseMoney(cells[3]),
+      sgst: parseMoney(cells[4]),
+      igst: parseMoney(cells[5]),
+      roundOff: parseMoney(cells[6]),
+      total: parseMoney(cells[7]),
+    };
+  }
 }
