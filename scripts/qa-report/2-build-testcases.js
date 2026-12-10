@@ -341,15 +341,62 @@ const META = {
     expected: 'Table shows a "no sub admins match" style empty state.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\sub-admins.spec.ts::requires name and username before creating @regression': {
+  'super-admin\\sub-admins.spec.ts::requires name, username and password before creating @regression': {
     testData: 'Create Sub Admin dialog submitted with all fields empty',
-    expected: '"Name is required" and "Username is required" inline errors are shown.',
+    expected: '"Name is required", "Username is required" and the password complexity message are all shown.',
     priority: 'High', severity: 'Major',
   },
   'super-admin\\sub-admins.spec.ts::cancel closes the dialog without creating @regression': {
     testData: 'Open Create Sub Admin dialog, click Cancel',
     expected: 'Dialog closes; no sub admin is created.',
     priority: 'Low', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::rejects an invalid Mobile Number format': {
+    testData: 'Name/Username/Password valid, Mobile: "12345" (5 digits, not 10)',
+    expected: '"Enter a valid 10-digit Indian mobile number" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::rejects an invalid Email format': {
+    testData: 'Name/Username/Password valid, Email: "not-an-email"',
+    expected: '"Enter a valid email" shown; dialog stays open.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::rejects a duplicate username': {
+    testData: 'Create 1st sub admin with a unique username (succeeds). Attempt a 2nd with the SAME username, different name.',
+    expected: '"Username already exists" shown (both inline and as a toast); 2nd account is not created.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::rejects a duplicate full name': {
+    testData: 'Create 1st sub admin with a unique Name (succeeds). Attempt a 2nd with the SAME Name, different username.',
+    expected: '"A user named \'<name>\' already exists. Use a different name." shown; 2nd account is not created.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::DEF-007: Name accepts special-characters-only text': {
+    testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name.',
+    actualOverride: 'Account is created successfully with the symbols-only Name, no validation error.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-007',
+  },
+  'super-admin\\sub-admins.spec.ts::unchecking View also clears Add and Edit on that screen': {
+    testData: 'Access grid, Events row (default: View+Add+Edit all checked) — uncheck View',
+    expected: 'Add and Edit also become unchecked on that row — View is a prerequisite for Add/Edit.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::checking Add while View is off turns View back on': {
+    testData: 'Access grid, Events row with View/Add/Edit all off — check Add',
+    expected: 'View also becomes checked — the dependency is enforced in both directions.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::creates a sub admin with custom access and zero access alike': {
+    testData: 'Name/Username/Password/Mobile/Email all valid; Ticket Categories View unchecked; Gate staff Add/Edit unchecked (View kept)',
+    expected: 'Account is created; success toast shown; account appears in the list with the customized Access selections saved.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\sub-admins.spec.ts::allows creating a sub admin with every Access permission cleared': {
+    testData: 'Name/Username/Password valid; every Access checkbox cleared before submitting',
+    expected: 'Account is created successfully — a zero-permission account is a valid starting point (the dialog\'s own subtitle says access can be changed later), not an error state.',
+    priority: 'Medium', severity: 'Minor',
   },
 
   'super-admin\\tax-settings.spec.ts::loads the current settings': {

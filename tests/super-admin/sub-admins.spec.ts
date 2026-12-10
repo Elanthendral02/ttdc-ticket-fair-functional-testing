@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures';
+import { env } from '../../src/config/env';
 
 test.describe('Sub Admins @super-admin @smoke', () => {
   test.beforeEach(async ({ subAdminsPage }) => {
@@ -16,9 +17,11 @@ test.describe('Sub Admins @super-admin @smoke', () => {
     await expect(subAdminsPage.table).toContainText(/no sub admins/i);
   });
 
-  test('requires name and username before creating @regression', async ({ subAdminsPage }) => {
+  test('requires name, username and password before creating @regression', async ({
+    subAdminsPage,
+  }) => {
     await subAdminsPage.openCreateDialog();
-    await subAdminsPage.createSubmitButton.click();
+    await subAdminsPage.submitCreate();
     await subAdminsPage.expectRequiredFieldErrors();
   });
 
@@ -26,5 +29,228 @@ test.describe('Sub Admins @super-admin @smoke', () => {
     await subAdminsPage.openCreateDialog();
     await subAdminsPage.cancelButton.click();
     await expect(subAdminsPage.dialogHeading).toBeHidden();
+  });
+});
+
+/**
+ * Format/uniqueness validation on the Create Sub Admin dialog — confirmed live, not guessed.
+ * Mobile and Email are optional (no error when left empty, matching the smoke test above), but
+ * ARE format-checked when a value is provided. Username and full Name must each be unique across
+ * every sub admin in the system. None of these reach the list, so there's nothing to clean up.
+ */
+test.describe('Sub Admins — negative: format and uniqueness @super-admin @regression', () => {
+  test.beforeEach(async ({ subAdminsPage }) => {
+    await subAdminsPage.goto();
+    await subAdminsPage.openCreateDialog();
+  });
+
+  test('rejects an invalid Mobile Number format', async ({ subAdminsPage }) => {
+    await subAdminsPage.fillAccountDetails({
+      name: `${env.TEST_DATA_PREFIX} Neg Mobile ${Date.now()}`,
+      username: `qanegmobile${Date.now()}`,
+      password: 'QaAuto@12345',
+      mobile: '12345', // 5 digits, not 10
+    });
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectInvalidMobileError();
+    await expect(subAdminsPage.dialogHeading).toBeVisible();
+  });
+
+  test('rejects an invalid Email format', async ({ subAdminsPage }) => {
+    await subAdminsPage.fillAccountDetails({
+      name: `${env.TEST_DATA_PREFIX} Neg Email ${Date.now()}`,
+      username: `qanegemail${Date.now()}`,
+      password: 'QaAuto@12345',
+      email: 'not-an-email',
+    });
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectInvalidEmailError();
+    await expect(subAdminsPage.dialogHeading).toBeVisible();
+  });
+
+  test('rejects a duplicate username', async ({ subAdminsPage, page }) => {
+    const suffix = Date.now();
+    const username = `qadupusername${suffix}`;
+
+    // Create the first one for real so the 2nd attempt has a genuine duplicate to collide with.
+    await subAdminsPage.fillAccountDetails({
+      name: `${env.TEST_DATA_PREFIX} Dup Username A ${suffix}`,
+      username,
+      password: 'QaAuto@12345',
+    });
+    await subAdminsPage.clearAllAccess(); // keep this throwaway account at zero access
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectCreatedToast();
+
+    await subAdminsPage.openCreateDialog();
+    await subAdminsPage.fillAccountDetails({
+      name: `${env.TEST_DATA_PREFIX} Dup Username B ${suffix}`,
+      username, // same username as the one just created above
+      password: 'QaAuto@12345',
+    });
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectDuplicateUsernameError();
+    await subAdminsPage.cancelButton.click();
+
+    // Clean up the one that DID get created.
+    await subAdminsPage.deactivateSubAdmin(`${env.TEST_DATA_PREFIX} Dup Username A ${suffix}`);
+    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
+  });
+
+  test('rejects a duplicate full name', async ({ subAdminsPage, page }) => {
+    const suffix = Date.now();
+    const name = `${env.TEST_DATA_PREFIX} Dup Name ${suffix}`;
+
+    await subAdminsPage.fillAccountDetails({
+      name,
+      username: `qadupname1${suffix}`,
+      password: 'QaAuto@12345',
+    });
+    await subAdminsPage.clearAllAccess();
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectCreatedToast();
+
+    await subAdminsPage.openCreateDialog();
+    await subAdminsPage.fillAccountDetails({
+      name, // same full name as the one just created above
+      username: `qadupname2${suffix}`,
+      password: 'QaAuto@12345',
+    });
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectDuplicateNameError(name);
+    await subAdminsPage.cancelButton.click();
+
+    await subAdminsPage.deactivateSubAdmin(name);
+    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
+  });
+});
+
+/**
+ * Known defect (DEF-007, see docs/qa-reports/super-admin/defects.json): Name accepts
+ * special-characters-only text with no validation — same character-class gap already confirmed
+ * on Create Event's Event Name/Venue/City (DEF-004), Employee names (DEF-005) and Ticket
+ * Category Name (DEF-006). This test locks in the CURRENT (buggy) behaviour on purpose: if the
+ * app ever adds the missing validation, it will start failing — that's the signal to update/close
+ * DEF-007, not a regression to "fix" by changing the assertion.
+ */
+test.describe('Sub Admins — known defects @super-admin @regression', () => {
+  test('DEF-007: Name accepts special-characters-only text', async ({ subAdminsPage, page }) => {
+    // Full-name uniqueness is enforced (see the uniqueness describe block above), so a fixed
+    // string here would permanently collide with itself across runs — mix in digits (zero
+    // letters still, so the defect is proven the same way) to keep it unique per run.
+    const name = `!@#$%^&*()_${Date.now()}`;
+    await subAdminsPage.goto();
+    await subAdminsPage.openCreateDialog();
+    await subAdminsPage.fillAccountDetails({
+      name,
+      username: `qacharclass${Date.now()}`,
+      password: 'QaAuto@12345',
+    });
+    await subAdminsPage.clearAllAccess();
+    await subAdminsPage.submitCreate();
+
+    // No validation error — the dialog accepts it and the account is created as-is.
+    await subAdminsPage.expectCreatedToast();
+
+    await subAdminsPage.deactivateSubAdmin(name);
+    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
+  });
+});
+
+/**
+ * The Access grid's View/Add/Edit checkboxes enforce a dependency in both directions — confirmed
+ * live: unchecking View also clears Add/Edit on that row, and checking Add or Edit while View is
+ * off turns View back on. This is correct, sensible behaviour (you can't Add/Edit a screen you
+ * can't View) — these tests lock it in as a regression guard, not a defect.
+ */
+test.describe('Sub Admins — Access grid dependency @super-admin @regression', () => {
+  test.beforeEach(async ({ subAdminsPage }) => {
+    await subAdminsPage.goto();
+    await subAdminsPage.openCreateDialog();
+  });
+
+  test('unchecking View also clears Add and Edit on that screen', async ({ subAdminsPage }) => {
+    // The dialog's default template has Events pre-checked for View+Add+Edit.
+    expect(await subAdminsPage.isAccessChecked('Events', 'View')).toBe(true);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Add')).toBe(true);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Edit')).toBe(true);
+
+    await subAdminsPage.setAccess('Events', 'View', false);
+
+    expect(await subAdminsPage.isAccessChecked('Events', 'View')).toBe(false);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Add')).toBe(false);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Edit')).toBe(false);
+  });
+
+  test('checking Add while View is off turns View back on', async ({ subAdminsPage }) => {
+    await subAdminsPage.setAccess('Events', 'View', false); // also clears Add/Edit (see test above)
+    await subAdminsPage.setAccess('Events', 'Add', true);
+
+    expect(await subAdminsPage.isAccessChecked('Events', 'View')).toBe(true);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Add')).toBe(true);
+  });
+});
+
+/**
+ * Positive paths: both actually create a real (QA-AUTO-prefixed) sub admin and deactivate it
+ * immediately after asserting success, so the QA environment doesn't accumulate test data —
+ * Sub Admins have no delete action, only Active/Inactive (same as Employees).
+ */
+test.describe('Sub Admins — positive @super-admin @regression @write', () => {
+  test('creates a sub admin with custom access and zero access alike', async ({
+    subAdminsPage,
+    page,
+  }) => {
+    const suffix = Date.now();
+    const name = `${env.TEST_DATA_PREFIX} Sub Admin Complete ${suffix}`;
+
+    await subAdminsPage.goto();
+    await subAdminsPage.openCreateDialog();
+    await subAdminsPage.fillAccountDetails({
+      name,
+      username: `qaautosubadmin${suffix}`.slice(-80),
+      password: 'QaAuto@12345',
+      mobile: `9${String(suffix).slice(-9)}`,
+      email: `qa-auto-${suffix}@example.com`,
+    });
+
+    // Customize the default template: drop Ticket Categories entirely, add GST Report Edit is
+    // not available (View-only row), so instead turn off Gate staff's Add/Edit, keeping View.
+    await subAdminsPage.setAccess('Ticket Categories', 'View', false);
+    await subAdminsPage.setAccess('Gate staff', 'Add', false);
+    await subAdminsPage.setAccess('Gate staff', 'Edit', false);
+
+    await subAdminsPage.submitCreate();
+    await subAdminsPage.expectCreatedToast();
+
+    await expect(subAdminsPage.table).toContainText(name);
+
+    await subAdminsPage.deactivateSubAdmin(name);
+    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
+  });
+
+  test('allows creating a sub admin with every Access permission cleared', async ({
+    subAdminsPage,
+    page,
+  }) => {
+    const name = `${env.TEST_DATA_PREFIX} Sub Admin Zero Access ${Date.now()}`;
+
+    await subAdminsPage.goto();
+    await subAdminsPage.openCreateDialog();
+    await subAdminsPage.fillAccountDetails({
+      name,
+      username: `qaautozeroaccess${Date.now()}`,
+      password: 'QaAuto@12345',
+    });
+    await subAdminsPage.clearAllAccess();
+    await subAdminsPage.submitCreate();
+
+    // Confirmed live: this is allowed, not blocked — the dialog's own subtitle says access can
+    // be changed later via the "Access" button, so a zero-permission account is a valid starting
+    // point, not an error state.
+    await subAdminsPage.expectCreatedToast();
+
+    await subAdminsPage.deactivateSubAdmin(name);
+    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
   });
 });

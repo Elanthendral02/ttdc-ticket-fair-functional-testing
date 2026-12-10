@@ -16,21 +16,21 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**57 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
+**70 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
 intentionally blocked** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
-| Module             | Spec file                                | Notes                                                                      |
-| ------------------ | ---------------------------------------- | -------------------------------------------------------------------------- |
-| Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                 |
-| Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below               |
-| Events             | `tests/super-admin/events.spec.ts`       | 23 tests — full Create Event wizard positive/negative coverage (see below) |
-| Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | List + create-dialog validation only, no full creation yet                 |
-| Employees          | `tests/super-admin/employees.spec.ts`    | List + create-dialog validation only                                       |
-| Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                 |
-| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                       |
-| Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                |
-| Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                            |
+| Module             | Spec file                                | Notes                                                                        |
+| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                   |
+| Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                 |
+| Events             | `tests/super-admin/events.spec.ts`       | 23 tests — full Create Event wizard positive/negative coverage (see below)   |
+| Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
+| Employees          | `tests/super-admin/employees.spec.ts`    | List + create-dialog validation only                                         |
+| Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
+| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | Validation only — never saves over the real settings                         |
+| Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
+| Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                              |
 
 **Events module now has 23 tests** covering the full Create Event wizard: required-field and
 whitespace-only validation, invalid date ranges, reversed Timings + negative Max tickets per
@@ -38,6 +38,19 @@ device, employee mobile/name uniqueness, non-empty-but-badly-formatted password/
 category price boundaries (negative/zero/over-max) and duplicate category names, 2 end-to-end
 positive creations, and one full `@demo`-tagged positive + negative walkthrough. See
 `docs/qa-reports/super-admin/Create-Event-Test-Data.xlsx` for the full test-data reference sheet.
+
+**Sub Admins module now has 13 tests** covering the full Create Sub Admin dialog: required
+fields (Name/Username/Password — password shows its complexity message even when empty), Mobile/
+Email format validation (both optional, but checked if filled), username and full-name uniqueness,
+the Access grid's View→Add/Edit dependency (checking Add/Edit auto-enables View; unchecking View
+auto-clears Add/Edit), 2 positive creations (one with a customized Access selection, one with
+every permission cleared — confirmed live that's allowed, not an error), and a known-defect lock
+(DEF-007). Gotchas specific to this page object: `getByLabel('Username'|'Mobile'|'Email')` MUST
+use `exact: true` — the list's row switches have aria-labels like "<sub admin name> Login OTP",
+and a QA-AUTO test name containing a field's own label text (e.g. "...Username...") otherwise
+strict-mode-collides with that field's locator. Also `getByRole('alert')` after a successful
+create matches 2 stacked toasts (a success one + a separate "Login details were not emailed..."
+info one) — scope with `.filter({ hasText: 'Sub Admin created' })`, don't assert on `alert()` bare.
 
 **3 known, pre-existing failures** caused by an app deployment during/after a backend outage —
 not caused by any test change, not yet fixed in the app: Dashboard's Cash/UPI tile was split into
@@ -97,6 +110,11 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
   same special-characters-only or digits-only text with no validation.
 - **DEF-006** (Minor): Create Event's Ticket Category Name (step 3) accepts the same
   special-characters-only or digits-only text — the event publishes successfully either way.
+- **DEF-007** (Minor): Create Sub Admin's Name accepts the same special-characters-only or
+  digits-only text — same recurring character-class gap as DEF-004/005/006, 4th form it's found on.
+- **DEF-008** (Minor, usability): Create Sub Admin's Access grid (9 screens × View/Add/Edit/Delete,
+  up to 19 checkboxes) has no bulk Select All / Select None control — every permission must be
+  toggled individually. Reported directly by the user.
 
 ## Gotchas already paid for — read before touching related code
 

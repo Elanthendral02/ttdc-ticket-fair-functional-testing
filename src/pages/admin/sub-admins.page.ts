@@ -3,6 +3,33 @@ import { expect } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { SidebarComponent } from '../components/sidebar.component';
 
+export interface SubAdminInput {
+  name: string;
+  username: string;
+  password: string;
+  /** 10 digits, optional — validated for format only when provided. */
+  mobile?: string;
+  /** Optional — validated for format only when provided. */
+  email?: string;
+}
+
+/** One row of the Access grid, e.g. "Events", "GST / Tax Settings". */
+export type AccessScreen =
+  | 'Dashboard'
+  | 'Events'
+  | 'Counter Employees'
+  | 'Gate staff'
+  | 'Ticket Categories'
+  | 'Transactions Report'
+  | 'Counter / Employee Report'
+  | 'GST Report'
+  | 'Shift Reports'
+  | 'GST / Tax Settings';
+
+/** The Access grid only ever exposes a real checkbox for these 3 columns — Delete is always a
+ * disabled "–" placeholder for every screen, confirmed live, not a configurable permission. */
+export type AccessPermission = 'View' | 'Add' | 'Edit';
+
 /** Sub Admins list + Create Sub Admin dialog at `/sa/sub-admins`. */
 export class SubAdminsPage extends BasePage {
   readonly sidebar: SidebarComponent;
@@ -33,11 +60,15 @@ export class SubAdminsPage extends BasePage {
     this.table = page.getByRole('table');
 
     this.dialogHeading = page.getByRole('heading', { name: 'Create Sub Admin' });
+    // exact: true everywhere — the underlying list's row switches have aria-labels like
+    // "<sub admin name> Login OTP" / "<sub admin name> Active/Inactive", and a QA-AUTO test name
+    // that happens to contain a field's own label text (e.g. "...Username..." or "...Email...")
+    // would otherwise strict-mode-collide with a non-exact getByLabel for that field.
     this.nameInput = page.getByLabel('Name', { exact: true });
-    this.usernameInput = page.getByLabel('Username');
+    this.usernameInput = page.getByLabel('Username', { exact: true });
     this.passwordInput = page.getByLabel('Password', { exact: true });
-    this.mobileInput = page.getByLabel('Mobile');
-    this.emailInput = page.getByLabel('Email');
+    this.mobileInput = page.getByLabel('Mobile', { exact: true });
+    this.emailInput = page.getByLabel('Email', { exact: true });
     this.createSubmitButton = page.getByRole('button', { name: 'Create Sub Admin' });
     this.cancelButton = page.getByRole('button', { name: 'Cancel' });
     this.closeButton = page.getByRole('button', { name: 'Close' });
@@ -64,5 +95,111 @@ export class SubAdminsPage extends BasePage {
   async expectRequiredFieldErrors(): Promise<void> {
     await expect(this.page.getByText('Name is required', { exact: true })).toBeVisible();
     await expect(this.page.getByText('Username is required')).toBeVisible();
+    await expect(this.page.getByText(/Password needs at least 8 characters/)).toBeVisible();
+  }
+
+  /** Fills Name/Username/Password and, if provided, Mobile/Email — does not submit. */
+  async fillAccountDetails(input: SubAdminInput): Promise<void> {
+    await this.nameInput.fill(input.name);
+    await this.usernameInput.fill(input.username);
+    await this.passwordInput.fill(input.password);
+    if (input.mobile) await this.mobileInput.fill(input.mobile);
+    if (input.email) await this.emailInput.fill(input.email);
+  }
+
+  async submitCreate(): Promise<void> {
+    await this.createSubmitButton.click();
+  }
+
+  async expectInvalidMobileError(): Promise<void> {
+    await expect(this.page.getByText('Enter a valid 10-digit Indian mobile number')).toBeVisible();
+  }
+
+  async expectInvalidEmailError(): Promise<void> {
+    await expect(this.page.getByText('Enter a valid email')).toBeVisible();
+  }
+
+  async expectDuplicateUsernameError(): Promise<void> {
+    await expect(this.page.getByText('Username already exists').first()).toBeVisible();
+  }
+
+  async expectDuplicateNameError(name: string): Promise<void> {
+    await expect(
+      this.page.getByText(`A user named '${name}' already exists. Use a different name.`).first(),
+    ).toBeVisible();
+  }
+
+  /**
+   * Creating a sub admin shows 2 stacked toasts at once — a success one naming the account and a
+   * separate info one about credentials not being emailed — so this scopes to the specific one
+   * containing "Sub Admin created" rather than asserting on `alert()` as a whole (2 matches).
+   */
+  async expectCreatedToast(): Promise<void> {
+    await expect(
+      this.page.getByRole('alert').filter({ hasText: 'Sub Admin created' }),
+    ).toBeVisible();
+  }
+
+  /**
+   * The Access grid (Screen x View/Add/Edit/Delete) has no accessible column header linking it
+   * to each checkbox, but MUI renders real `<table>` markup, so each `<tr>` exposes an ARIA
+   * `row` with the screen name as its accessible name — scoping by row + checkbox index (0 =
+   * View, 1 = Add, 2 = Edit) is reliable. Delete has no checkbox on any row (always a disabled
+   * "–" placeholder), so it's deliberately not supported here.
+   */
+  private accessRow(screen: AccessScreen): Locator {
+    return this.page.getByRole('dialog').getByRole('row', { name: new RegExp(`^${screen}`) });
+  }
+
+  private accessCheckbox(screen: AccessScreen, permission: AccessPermission): Locator {
+    const index = { View: 0, Add: 1, Edit: 2 }[permission];
+    return this.accessRow(screen).getByRole('checkbox').nth(index);
+  }
+
+  async isAccessChecked(screen: AccessScreen, permission: AccessPermission): Promise<boolean> {
+    return this.accessCheckbox(screen, permission).isChecked();
+  }
+
+  /** Clicks the checkbox only if it isn't already in the requested state. */
+  async setAccess(
+    screen: AccessScreen,
+    permission: AccessPermission,
+    checked: boolean,
+  ): Promise<void> {
+    const checkbox = this.accessCheckbox(screen, permission);
+    if ((await checkbox.isChecked()) !== checked) {
+      await checkbox.click();
+    }
+  }
+
+  /**
+   * Unchecks every permission across every screen in the Access grid — confirmed live that the
+   * dialog opens with a broad default template already ticked (not a blank slate), so a genuine
+   * "zero access" test has to explicitly clear it first. There is no bulk "clear all" control in
+   * the UI itself (see DEF-008) — this walks every individual checkbox, same as a real user would
+   * have to.
+   */
+  async clearAllAccess(): Promise<void> {
+    const checkboxes = this.page.getByRole('dialog').getByRole('checkbox');
+    const count = await checkboxes.count();
+    for (let i = 0; i < count; i++) {
+      if (await checkboxes.nth(i).isChecked()) {
+        await checkboxes.nth(i).click();
+      }
+    }
+  }
+
+  /**
+   * Sub Admins have no delete action (Actions menu is View details / Edit / Access / Reset
+   * Password only) — toggling the "Active/Inactive" switch is the only cleanup available.
+   * The row has 2 switches (Login OTP, then Active/Inactive); `.last()` is always the active one.
+   * Filtering via the search box first avoids needing to walk a paginated list (the seed data
+   * has 50+ pre-existing sub admins).
+   */
+  async deactivateSubAdmin(name: string): Promise<void> {
+    await this.searchFor(name);
+    const row = this.table.locator('tbody tr').filter({ hasText: name });
+    await expect(row).toHaveCount(1);
+    await row.getByRole('switch').last().click();
   }
 }

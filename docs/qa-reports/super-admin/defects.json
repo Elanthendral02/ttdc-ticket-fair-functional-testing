@@ -99,5 +99,39 @@
     "expected": "A ticket category name should require at least one letter (\"Adult\", \"Child\", etc.) — special-characters-only or digits-only text is not a meaningful category name.",
     "actual": "The event publishes successfully with the ticket category named exactly as typed (e.g. \"!@#$%\" or \"12345\") — no validation error at any point.",
     "impact": "A ticket category with a nonsensical name could be published and shown to customers on the public booking/checkout flow."
+  },
+  {
+    "id": "DEF-007",
+    "title": "Sub Admin Name accepts special-characters-only or digits-only text",
+    "module": "Sub Admins",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/sub-admins, click \"Add Sub Admin\"",
+      "Fill Name with special characters only, e.g. \"!@#$%^&*()\", fill a valid Username/Password",
+      "Click \"Create Sub Admin\"",
+      "Repeat with digits-only text, e.g. \"12345\""
+    ],
+    "expected": "A person's Name should require at least one letter — special-characters-only or digits-only text is not a meaningful name.",
+    "actual": "The account is created with the Name exactly as typed (e.g. \"!@#$%^&*()\" or \"12345\") — no validation error. Same character-class gap already confirmed on Create Event's Event Name/Venue/City (DEF-004), Employee names (DEF-005) and Ticket Category Name (DEF-006) — this is the same underlying issue on a 4th form.",
+    "impact": "A Sub Admin account can be created with a meaningless or symbol-only name, complicating identification in the Sub Admins list and in audit trails."
+  },
+  {
+    "id": "DEF-008",
+    "title": "Create Sub Admin's Access grid has no bulk Select All / Select None control",
+    "module": "Sub Admins",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/sub-admins, click \"Add Sub Admin\"",
+      "Look at the Access section's grid (9 screens × View/Add/Edit/Delete, up to 19 individual checkboxes)"
+    ],
+    "expected": "A bulk control (e.g. a \"Select All\" checkbox in each column header, or per-row) to quickly grant or revoke every permission at once, especially since the grid already opens with a non-trivial default template pre-checked that a Super Admin may want to clear entirely or extend broadly.",
+    "actual": "No such control exists anywhere in the dialog — every one of the up to 19 checkboxes must be clicked individually to build a custom permission set or to clear it to zero access.",
+    "impact": "Usability gap, not a functional bug: creating a Sub Admin with either very broad or very narrow access (both realistic scenarios) requires many individual clicks with no shortcut. Reported directly by the user while reviewing the Create Sub Admin dialog."
   }
 ]
