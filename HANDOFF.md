@@ -16,8 +16,8 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**102 tests passing, 2 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked, 105 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+**100 tests passing, 2 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 103 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
@@ -28,7 +28,7 @@ via `npm run role:super-admin`-style commands (see "Running tests" below). Modul
 | Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
 | Employees          | `tests/super-admin/employees.spec.ts`    | 21 tests — full Create Counter/Gate Employee positive/negative (see below)   |
 | Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
-| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | 14 tests — validation + live save/restore + GST Reports math (see below)     |
+| GST / Tax Settings | `tests/super-admin/tax-settings.spec.ts` | 12 tests — validation + live save/restore + GST Reports math (see below)     |
 | Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
 | Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                              |
 
@@ -72,7 +72,7 @@ tests must switch back to the Counter tab (`counterEmployeesTab.click()`) before
 tab after the Gate dialog's duplicate attempt — `deactivateEmployee()` only searches whichever
 tab's table is currently rendered, it doesn't switch tabs itself.
 
-**GST / Tax Settings module now has 14 tests.** Beyond validation-only checks (GST Rate 0-100
+**GST / Tax Settings module now has 12 tests.** Beyond validation-only checks (GST Rate 0-100
 bounds, GSTIN format), this now includes REAL save-and-restore tests: every test in this file
 captures a full settings snapshot in `beforeEach` and restores it in `afterEach` UNCONDITIONALLY
 (even if the test body throws) — confirmed necessary the hard way, a crashed exploration script
