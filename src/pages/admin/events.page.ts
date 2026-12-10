@@ -65,6 +65,10 @@ export interface EventDetailsInput {
   startDate: string;
   /** DDMMYYYY, e.g. "20122026" for 20 Dec 2026. */
   endDate: string;
+  /** HHMMAM/PM, e.g. "0800PM". Optional — the form defaults to 10:00 AM if left unfilled. */
+  timingsStart?: string;
+  /** HHMMAM/PM, e.g. "1000AM". Optional — the form defaults to 08:00 PM if left unfilled. */
+  timingsEnd?: string;
 }
 
 export interface TicketCategoryInput {
@@ -101,6 +105,7 @@ export class CreateEventPage extends BasePage {
   readonly cityEnglishInput: Locator;
   readonly cityTamilInput: Locator;
   readonly addTicketCategoryButton: Locator;
+  readonly maxTicketsPerDeviceInput: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -116,6 +121,7 @@ export class CreateEventPage extends BasePage {
     this.cityEnglishInput = page.getByLabel('City (English)');
     this.cityTamilInput = page.getByLabel('City (Tamil)');
     this.addTicketCategoryButton = page.getByRole('button', { name: 'Add Ticket Category' });
+    this.maxTicketsPerDeviceInput = page.getByLabel('Max tickets per device');
   }
 
   override async goto(): Promise<void> {
@@ -131,8 +137,32 @@ export class CreateEventPage extends BasePage {
     await expect(this.page.getByText('End date is required')).toBeVisible();
   }
 
+  /**
+   * Whitespace-only text (e.g. "   ") in Event Name/Venue/City is trimmed and treated as empty —
+   * confirmed live, same messages as leaving the fields blank. Doesn't check Start/End Date since
+   * this is meant for a submission where dates are filled validly.
+   */
+  async expectTextFieldRequiredErrors(): Promise<void> {
+    await expect(this.page.getByText('Event name is required', { exact: true })).toBeVisible();
+    await expect(this.page.getByText('Tamil event name is required')).toBeVisible();
+    await expect(this.page.getByText('Venue is required', { exact: true })).toBeVisible();
+    await expect(this.page.getByText('Venue (Tamil) is required')).toBeVisible();
+    await expect(this.page.getByText('City is required', { exact: true })).toBeVisible();
+    await expect(this.page.getByText('City (Tamil) is required')).toBeVisible();
+  }
+
   async expectInvalidDateRangeError(): Promise<void> {
     await expect(this.page.getByText('End date must be on or after the start date')).toBeVisible();
+  }
+
+  /** Step 1: Timings End set earlier than Timings Start. */
+  async expectInvalidTimingsRangeError(): Promise<void> {
+    await expect(this.page.getByText('End time must be after the start time')).toBeVisible();
+  }
+
+  /** Step 1: Max tickets per device filled with a negative number. */
+  async expectMaxTicketsPerDeviceError(): Promise<void> {
+    await expect(this.page.getByText('Enter a whole number of 1 or more')).toBeVisible();
   }
 
   /** Shown as a banner on step 3 when a ticket category was added but left with no English name. */
@@ -143,11 +173,12 @@ export class CreateEventPage extends BasePage {
   }
 
   /**
-   * The Start/End Date pickers are MUI segmented date fields with no accessible label (a plain
-   * `<p>` above them, not a `<label>`) — `getByLabel` can't find them. Locate each one by its
-   * preceding label text instead, then type the digits; MUI auto-advances day -> month -> year.
+   * The Start/End Date and Timings Start/End pickers are all MUI segmented fields with no
+   * accessible label (a plain `<p>` above them, not a `<label>`) — `getByLabel` can't find them.
+   * Locate each one by its preceding label text instead, then type the digits; MUI auto-advances
+   * day -> month -> year (dates) or hour -> minute -> AM/PM (times).
    */
-  private dateFieldGroup(labelText: string): Locator {
+  private pickerFieldGroup(labelText: string): Locator {
     return this.page.locator(
       `xpath=//p[contains(., '${labelText}')]/following-sibling::div//*[@role='group']`,
     );
@@ -160,10 +191,22 @@ export class CreateEventPage extends BasePage {
     await this.venueTamilInput.fill(details.venueTamil);
     await this.cityEnglishInput.fill(details.cityEnglish);
     await this.cityTamilInput.fill(details.cityTamil);
-    await this.dateFieldGroup('Start Date').click();
+    await this.pickerFieldGroup('Start Date').click();
     await this.page.keyboard.type(details.startDate);
-    await this.dateFieldGroup('End Date').click();
+    await this.pickerFieldGroup('End Date').click();
     await this.page.keyboard.type(details.endDate);
+    if (details.timingsStart) {
+      await this.pickerFieldGroup('Timings Start').click();
+      await this.page.keyboard.type(details.timingsStart);
+    }
+    if (details.timingsEnd) {
+      await this.pickerFieldGroup('Timings End').click();
+      await this.page.keyboard.type(details.timingsEnd);
+    }
+  }
+
+  async fillMaxTicketsPerDevice(value: string): Promise<void> {
+    await this.maxTicketsPerDeviceInput.fill(value);
   }
 
   /** Advances from step 1 (Event Details) or step 2 (Employees) to the next step. */
@@ -260,6 +303,17 @@ export class CreateEventPage extends BasePage {
   }
 
   /**
+   * A non-empty but badly-formatted password/mobile number (e.g. "password", "12345") is
+   * rejected with the exact same messages as leaving those fields empty — confirmed live, this
+   * is real format validation, not just a required check.
+   */
+  async expectCounterEmployeeFormatErrors(): Promise<void> {
+    const section = this.employeeSection('Counter');
+    await expect(section.getByText(/Password needs at least 8 characters/)).toBeVisible();
+    await expect(section.getByText('Enter a valid 10-digit Indian mobile number')).toBeVisible();
+  }
+
+  /**
    * Step 3 (Ticket Pricing): each click of "Add Ticket Category" appends a new "Ticket
    * Category N" card with its own identically-labeled fields, so adding a second or third
    * category needs the same per-card scoping as the Employees section above. Counting the
@@ -285,6 +339,28 @@ export class CreateEventPage extends BasePage {
   /** Adds a ticket category row but leaves every field empty, to trigger its validation. */
   async addEmptyTicketCategory(): Promise<void> {
     await this.addTicketCategoryButton.click();
+  }
+
+  /**
+   * Shown on Publish when a category's price is negative — the browser itself rejects a
+   * negative value typed into the `type="number" min="0"` field (it ends up empty), and the app
+   * then reports it as missing rather than as "negative". Zero is a valid price (the message's
+   * own "(0 or more)" wording), so this only fires when at least one price field is truly empty.
+   */
+  async expectCategoryPriceRequiredError(categoryName: string): Promise<void> {
+    await expect(
+      this.page.getByText(`Enter both prices (0 or more) for ${categoryName}.`),
+    ).toBeVisible();
+  }
+
+  /** Shown on Publish when a category's price exceeds the field's max (10000). */
+  async expectCategoryPriceMaxExceededError(): Promise<void> {
+    await expect(this.page.getByText('Must be 10000 or less')).toBeVisible();
+  }
+
+  /** Shown on Publish when two ticket categories share the same English name. */
+  async expectDuplicateTicketCategoryNameError(categoryName: string): Promise<void> {
+    await expect(this.page.getByText(`${categoryName} is added twice.`)).toBeVisible();
   }
 
   async publish(): Promise<void> {

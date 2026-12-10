@@ -95,6 +95,46 @@ test.describe('Create Event wizard — negative @super-admin @regression', () =>
     await createEventPage.cancelButton.click();
     await expect(page).toHaveURL(/\/sa\/events$/);
   });
+
+  test('treats whitespace-only text fields as empty', async ({ page, createEventPage }) => {
+    await createEventPage.fillEventDetails({
+      nameEnglish: '   ',
+      nameTamil: '   ',
+      venueEnglish: '   ',
+      venueTamil: '   ',
+      cityEnglish: '   ',
+      cityTamil: '   ',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.nextButton.click();
+    await createEventPage.expectTextFieldRequiredErrors();
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
+  });
+
+  test('rejects Timings End before Timings Start and a negative Max tickets per device', async ({
+    page,
+    createEventPage,
+  }) => {
+    await createEventPage.fillEventDetails({
+      nameEnglish: `${env.TEST_DATA_PREFIX} Neg Timings ${Date.now()}`,
+      nameTamil: `${env.TEST_DATA_PREFIX} Neg Timings TA ${Date.now()}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+      timingsStart: '0800PM', // 8:00 PM
+      timingsEnd: '1000AM', // 10:00 AM — before the start time
+    });
+    await createEventPage.fillMaxTicketsPerDevice('-5');
+
+    await createEventPage.nextButton.click();
+    await createEventPage.expectInvalidTimingsRangeError();
+    await createEventPage.expectMaxTicketsPerDeviceError();
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
+  });
 });
 
 /**
@@ -177,6 +217,97 @@ test.describe('Create Event wizard — negative: employee uniqueness @super-admi
 
     await createEventPage.cancelButton.click();
     await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+
+  test('rejects a non-empty but badly-formatted password and mobile number', async ({
+    page,
+    createEventPage,
+  }) => {
+    await createEventPage.submitCounterEmployee({
+      firstName: 'QA',
+      lastName: 'BadFormat',
+      username: `qabadformat${Date.now()}`.slice(-20),
+      password: 'password', // non-empty, but fails the complexity rule
+      mobileNumber: '12345', // non-empty, but not 10 digits
+    });
+    await createEventPage.expectCounterEmployeeFormatErrors();
+
+    await createEventPage.cancelButton.click();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+});
+
+/**
+ * Ticket category validation on step 3 — confirmed live: a negative price is rejected by the
+ * browser itself (the `type="number" min="0"` field ends up empty) and reported as a missing
+ * price, zero is a valid price, a price over the field's own max (10000) is reported separately,
+ * and two categories sharing the same English name are rejected on Publish. None of these ever
+ * reach the detail page, so there's nothing to clean up afterward.
+ */
+test.describe('Create Event wizard — negative: ticket category validation @super-admin @regression', () => {
+  test.beforeEach(async ({ createEventPage }) => {
+    const suffix = Date.now();
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: `${env.TEST_DATA_PREFIX} Neg Category ${suffix}`,
+      nameTamil: `${env.TEST_DATA_PREFIX} Neg Category TA ${suffix}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.goToNextStep(); // Event Details -> Employees
+    await createEventPage.goToNextStep(); // Employees -> Ticket Pricing
+  });
+
+  test('rejects a negative weekday price (zero itself is valid)', async ({
+    page,
+    createEventPage,
+  }) => {
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Adult',
+      nameTamil: 'Periyavar',
+      weekdayPrice: '-50',
+      weekendPrice: '0',
+    });
+    await createEventPage.publish();
+    await createEventPage.expectCategoryPriceRequiredError('Adult');
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
+  });
+
+  test('rejects a weekday price over the 10000 maximum', async ({ page, createEventPage }) => {
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Adult',
+      nameTamil: 'Periyavar',
+      weekdayPrice: '99999',
+      weekendPrice: '100',
+    });
+    await createEventPage.publish();
+    await createEventPage.expectCategoryPriceMaxExceededError();
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
+  });
+
+  test('rejects two ticket categories sharing the same English name', async ({
+    page,
+    createEventPage,
+  }) => {
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Adult',
+      nameTamil: 'Periyavar',
+      weekdayPrice: '100',
+      weekendPrice: '120',
+    });
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Adult', // same English name as the category just added above
+      nameTamil: 'Periyavar Dup',
+      weekdayPrice: '50',
+      weekendPrice: '60',
+    });
+    await createEventPage.publish();
+    await createEventPage.expectDuplicateTicketCategoryNameError('Adult');
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
   });
 });
 
