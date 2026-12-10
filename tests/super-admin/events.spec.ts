@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures';
+import { env } from '../../src/config/env';
 
 /** Covers the Events list and the first step of the Create Event wizard. */
 test.describe('Events @super-admin @smoke', () => {
@@ -44,6 +45,49 @@ test.describe('Create Event wizard — step 1 validation @super-admin @regressio
 
   test('cancel returns to the events list without saving', async ({ page, createEventPage }) => {
     await createEventPage.cancelButton.click();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+});
+
+test.describe('Create Event wizard — full creation @super-admin @regression @write', () => {
+  test('creates an event with a ticket category end-to-end', async ({
+    page,
+    createEventPage,
+    eventDetailPage,
+  }) => {
+    const eventName = `${env.TEST_DATA_PREFIX} Event Create ${Date.now()}`;
+
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: eventName,
+      nameTamil: `${env.TEST_DATA_PREFIX} Nigalvu ${Date.now()}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+
+    await createEventPage.goToNextStep(); // Event Details -> Employees (left empty, optional)
+    await createEventPage.goToNextStep(); // Employees -> Ticket Pricing
+
+    await createEventPage.addTicketCategory({
+      nameEnglish: 'Adult',
+      nameTamil: 'Periyavar',
+      weekdayPrice: '100',
+      weekendPrice: '150',
+    });
+
+    await createEventPage.publish();
+
+    // The wizard redirects to the new event's detail page on success.
+    await expect(page).toHaveURL(/\/sa\/events\/[0-9a-f-]+$/);
+    await expect(eventDetailPage.headingFor(eventName)).toBeVisible();
+    await eventDetailPage.expectCreatedToast(eventName);
+
+    // Clean up: this is QA-AUTO test data, safe to delete immediately after asserting creation.
+    await eventDetailPage.deleteEvent();
     await expect(page).toHaveURL(/\/sa\/events$/);
   });
 });

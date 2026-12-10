@@ -34,3 +34,9 @@ npm-debug.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Office lock files (created while a .xlsx/.docx is open)
+~$*
+
+# intermediate cache for scripts/qa-report (not needed once the report is rebuilt)
+scripts/qa-report/.cache/

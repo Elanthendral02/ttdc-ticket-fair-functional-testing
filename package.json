@@ -29,7 +29,10 @@
     "format": "prettier --write \"**/*.{ts,json,md,yml,yaml}\"",
     "typecheck": "tsc --noEmit",
     "codegen": "playwright codegen",
-    "prepare": "husky"
+    "prepare": "husky",
+    "qa-report:testcases": "node scripts/qa-report/2-build-testcases.js",
+    "qa-report:html": "node scripts/qa-report/3-update-html.js",
+    "qa-report:xlsx": "node scripts/qa-report/4-build-xlsx.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.1",
@@ -45,6 +48,7 @@
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-playwright": "^2.1.0",
+    "exceljs": "^4.4.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.2.11",
     "prettier": "^3.4.2",
