@@ -255,26 +255,24 @@ function addSectionRow(ws, label, colSpan) {
   });
 
   // ============================================================
-  // SHEET 3 — Negative form data
+  // SHEET 3 — Negative test cases
   // ============================================================
-  // Layout: one row per FORM FIELD, with up to 3 "Test Data" columns running in parallel so
-  // multiple scenarios that exercise the same fields (e.g. empty vs whitespace-only, or two
-  // ticket categories side by side) can be read straight across a row instead of repeating the
-  // field name in a separate row per scenario. The Expected column is a single value when every
-  // filled Test Data column produces the same result, or "TD1: ... · TD2: ..." when they differ.
-  const neg = wb.addWorksheet('Negative - Form Data', {
+  // Layout: one row = one complete test case (same shape as the main Super-Admin-Test-Data.xlsx
+  // "Test Cases" sheet) — Scenario | Step(s) | Test Data | Expected Result. Every field/value this
+  // scenario touches is listed together in the one Test Data cell, read top to bottom; no columns
+  // to cross-reference. Matches 1:1 with the automated tests in tests/super-admin/events.spec.ts's
+  // "Create Event wizard — negative..." describe blocks, in the same order.
+  const neg = wb.addWorksheet('Negative - Test Cases', {
     views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
   });
   neg.columns = [
-    { header: 'Step', key: 'step', width: 20 },
-    { header: 'Form Field', key: 'field', width: 26 },
-    { header: 'Test Data 1', key: 'td1', width: 28 },
-    { header: 'Test Data 2', key: 'td2', width: 28 },
-    { header: 'Test Data 3', key: 'td3', width: 22 },
-    { header: 'Expected Validation Message', key: 'error', width: 50 },
+    { header: 'Scenario', key: 'scenario', width: 34 },
+    { header: 'Step(s)', key: 'step', width: 16 },
+    { header: 'Test Data', key: 'data', width: 50 },
+    { header: 'Expected Result', key: 'expected', width: 50 },
   ];
   styleHeaderRow(neg.getRow(1));
-  const NEG_COLS = 6;
+  const NEG_COLS = 4;
 
   function addNegNote(text) {
     const row = neg.addRow([text]);
@@ -283,173 +281,158 @@ function addSectionRow(ws, label, colSpan) {
     row.getCell(1).alignment = { wrapText: true, vertical: 'top' };
   }
 
-  addSectionRow(
-    neg,
-    'STEP 1 — Event Details: required fields — empty submission (TD1) vs whitespace-only (TD2)',
-    NEG_COLS,
-  );
+  addSectionRow(neg, 'STEP 1 — EVENT DETAILS', NEG_COLS);
   addDataRows(neg, [
-    { step: 'Event Details', field: 'Event Name (English)', td1: '(empty)', td2: '"   " (3 spaces)', td3: '', error: 'Event name is required (same for TD1 and TD2)' },
-    { step: 'Event Details', field: 'Event Name (Tamil)', td1: '(empty)', td2: '"   "', td3: '', error: 'Tamil event name is required (same for TD1 and TD2)' },
-    { step: 'Event Details', field: 'Venue (English)', td1: '(empty)', td2: '"   "', td3: '', error: 'Venue is required (same for TD1 and TD2)' },
-    { step: 'Event Details', field: 'Venue (Tamil)', td1: '(empty)', td2: '"   "', td3: '', error: 'Venue (Tamil) is required (same for TD1 and TD2)' },
-    { step: 'Event Details', field: 'City (English)', td1: '(empty)', td2: '"   "', td3: '', error: 'City is required (same for TD1 and TD2)' },
-    { step: 'Event Details', field: 'City (Tamil)', td1: '(empty)', td2: '"   "', td3: '', error: 'City (Tamil) is required (same for TD1 and TD2)' },
-    { step: 'Event Details', field: 'Start Date', td1: '(empty)', td2: '15-12-2026 (valid, TD2 only)', td3: '', error: 'TD1: Start date is required · TD2: — (valid)' },
-    { step: 'Event Details', field: 'End Date', td1: '(empty)', td2: '20-12-2026 (valid, TD2 only)', td3: '', error: 'TD1: End date is required · TD2: — (valid)' },
-  ]);
-  addNegNote(
-    'Note: whitespace-only text is trimmed and treated as empty — confirmed live the app does not accept "blank-looking" text as a value, it produces the exact same required-field messages as leaving the fields truly empty.',
-  );
-
-  addSectionRow(neg, 'STEP 1 — Event Details: invalid date range (name/venue/city valid)', NEG_COLS);
-  addDataRows(
-    neg,
-    [
-      { step: 'Event Details', field: 'Start Date', td1: '20-12-2026', td2: '', td3: '', error: '—' },
-      { step: 'Event Details', field: 'End Date', td1: '15-12-2026 (before Start Date)', td2: '', td3: '', error: 'End date must be on or after the start date' },
-    ],
-    1,
-  );
-
-  addSectionRow(
-    neg,
-    'STEP 1 — Event Details: reversed Timings + negative Max tickets per device',
-    NEG_COLS,
-  );
-  addDataRows(
-    neg,
-    [
-      { step: 'Event Details', field: 'Timings Start', td1: '08:00 PM', td2: '', td3: '', error: '—' },
-      { step: 'Event Details', field: 'Timings End', td1: '10:00 AM (before Timings Start)', td2: '', td3: '', error: 'End time must be after the start time' },
-      { step: 'Event Details', field: 'Max tickets per device', td1: '-5', td2: '', td3: '', error: 'Enter a whole number of 1 or more' },
-    ],
-    1,
-  );
-
-  addSectionRow(
-    neg,
-    'STEP 2 — Employees: empty submission (TD1) vs non-empty but badly-formatted (TD2)',
-    NEG_COLS,
-  );
-  addDataRows(neg, [
-    { step: 'Add Counter Employee', field: 'Employee First Name', td1: '(empty)', td2: 'QA (valid)', td3: '', error: 'TD1: First name is required · TD2: — (valid)' },
-    { step: 'Add Counter Employee', field: 'Employee Last Name', td1: '(empty)', td2: 'BadFormat (valid)', td3: '', error: 'TD1: Last name is required · TD2: — (valid)' },
-    { step: 'Add Counter Employee', field: 'Username', td1: '(empty)', td2: 'qabadformat<timestamp> (valid)', td3: '', error: 'TD1: Username is required · TD2: — (valid)' },
     {
-      step: 'Add Counter Employee',
-      field: 'Password',
-      td1: '(empty)',
-      td2: '"password" (no uppercase/number/special char)',
-      td3: '',
-      error:
-        'Same message for both: Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.',
+      scenario: 'NEG-1 — Required fields left empty',
+      step: 'Step 1',
+      data: 'Event Name (EN/TA), Venue (EN/TA), City (EN/TA), Start Date, End Date — all left empty. Click Next.',
+      expected:
+        '• Event name is required\n• Tamil event name is required\n• Venue is required\n• City is required\n• Start date is required\n• End date is required',
     },
     {
-      step: 'Add Counter Employee',
-      field: 'Mobile Number',
-      td1: '(empty)',
-      td2: '"12345" (5 digits, not 10)',
-      td3: '',
-      error: 'Same message for both: Enter a valid 10-digit Indian mobile number',
+      scenario: 'NEG-2 — End Date before Start Date',
+      step: 'Step 1',
+      data: 'Name/Venue/City all valid. Start Date = 20-12-2026, End Date = 15-12-2026 (before Start Date). Click Next.',
+      expected: 'End date must be on or after the start date — stays on step 1.',
+    },
+    {
+      scenario: 'NEG-5 — Whitespace-only text treated as empty',
+      step: 'Step 1',
+      data: 'Event Name/Venue/City (EN+TA) = "   " (3 spaces only). Start/End Date valid (15-12-2026 / 20-12-2026). Click Next.',
+      expected:
+        'Identical messages to NEG-1 (Event name/Tamil event name/Venue/City is required) — the app trims whitespace before validating, it does not treat "blank-looking" text as a value.',
+    },
+    {
+      scenario: 'NEG-6 — Reversed Timings + negative Max tickets per device',
+      step: 'Step 1',
+      data: 'Name/Venue/City/Dates valid. Timings Start = 08:00 PM, Timings End = 10:00 AM (before Start). Max tickets per device = -5. Click Next.',
+      expected:
+        '• End time must be after the start time\n• Enter a whole number of 1 or more\n(both shown together, from the one Next click)',
     },
   ]);
-  addNegNote(
-    'Note: TD2 confirms this is real format/complexity validation, not just a required-field check — a non-empty but badly-formatted Password or Mobile Number is rejected with the exact same message as leaving the field empty.',
-  );
 
-  addSectionRow(
-    neg,
-    'STEP 2 — Employees: uniqueness — duplicate mobile (TD1) vs duplicate full name (TD2)',
-    NEG_COLS,
-  );
+  addSectionRow(neg, 'STEP 2 — EMPLOYEES', NEG_COLS);
   addDataRows(
     neg,
     [
-      { step: 'Add 2nd Counter Employee', field: 'Employee First Name', td1: 'QA', td2: 'QA', td3: '', error: '—' },
-      { step: 'Add 2nd Counter Employee', field: 'Employee Last Name', td1: 'DupMobileB<timestamp> (unique)', td2: 'DupName<timestamp> (reused — duplicate trigger)', td3: '', error: 'TD1: — · TD2: A user named "QA DupName<timestamp>" already exists. Use a different name.' },
-      { step: 'Add 2nd Counter Employee', field: 'Username', td1: 'qadupmob2<timestamp> (unique)', td2: 'qadupname2<timestamp> (unique)', td3: '', error: '—' },
-      { step: 'Add 2nd Counter Employee', field: 'Password', td1: 'QaAuto@12345 (valid)', td2: 'QaAuto@12345 (valid)', td3: '', error: '—' },
-      { step: 'Add 2nd Counter Employee', field: 'Mobile Number', td1: 'Same as the 1st employee added (reused — duplicate trigger)', td2: '8-prefixed, unique', td3: '', error: 'TD1: Mobile number <number> is already used by another user. · TD2: —' },
+      {
+        scenario: 'NEG-7 — Duplicate mobile number across employees',
+        step: 'Step 2',
+        data: 'Add 1st Counter Employee with a mobile number, e.g. 9123456789 — succeeds. Add a 2nd Counter Employee with a different name/username but the SAME mobile number.',
+        expected: 'Mobile number 9123456789 is already used by another user. — 2nd employee is not added.',
+      },
+      {
+        scenario: 'NEG-8 — Duplicate full name across employees',
+        step: 'Step 2',
+        data: 'Add 1st Counter Employee named "QA DupName123456" — succeeds. Add a 2nd Counter Employee with the SAME First+Last Name, but a different username/mobile.',
+        expected: 'A user named "QA DupName123456" already exists. Use a different name. — 2nd employee is not added.',
+      },
+      {
+        scenario: 'NEG-9 — Non-empty but badly-formatted Password/Mobile',
+        step: 'Step 2',
+        data: 'Add Counter Employee: First/Last Name and Username all valid, Password = "password" (no uppercase/number/special char), Mobile Number = "12345" (5 digits, not 10).',
+        expected:
+          '• Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.\n• Enter a valid 10-digit Indian mobile number\n(identical to the messages shown for an empty field — confirms real format validation, not just a required check)',
+      },
     ],
     1,
   );
   addNegNote(
-    'Note: both constraints apply across the WHOLE system, not just this event — a name/mobile already used by any existing employee (not only one added in the same session) triggers the same error. The 1st employee added successfully before the duplicate attempt is only a draft at that point: canceling the wizard discards it completely (confirmed live — it never appears in the real Employees list), so no cleanup is needed unless the event is actually published.',
+    'Note: the mobile/name uniqueness constraints (NEG-7, NEG-8) apply across the WHOLE system, not just this event. The employee added successfully before the duplicate attempt is only a draft at that point — canceling the wizard discards it completely (confirmed live, it never appears in the real Employees list), so no cleanup is needed unless the event is actually published.',
   );
 
-  addSectionRow(neg, 'STEP 3 — Ticket Pricing: category added with no name', NEG_COLS);
+  addSectionRow(neg, 'STEP 3 — TICKET PRICING', NEG_COLS);
   addDataRows(
     neg,
     [
-      { step: 'Add Ticket Category', field: 'Name (English)', td1: '(empty)', td2: '', td3: '', error: 'Enter the English name of every ticket category.' },
-      { step: 'Add Ticket Category', field: 'Name (Tamil) / Prices', td1: '(left empty too)', td2: '', td3: '', error: 'Same banner — Publish Event is blocked' },
+      {
+        scenario: 'NEG-3 — Ticket category with no English name',
+        step: 'Step 3',
+        data: 'Click "Add Ticket Category", leave Name (English)/(Tamil) and both prices empty. Click Publish Event.',
+        expected: 'Enter the English name of every ticket category. — Publish Event is blocked.',
+      },
+      {
+        scenario: 'NEG-10 — Negative price (zero itself is valid)',
+        step: 'Step 3',
+        data: 'Ticket Category "Adult": Base Price Mon–Fri = -50, Base Price Sat–Sun = 0. Click Publish Event.',
+        expected:
+          'Enter both prices (0 or more) for Adult. — the browser\'s own number input empties a negative value before the app ever sees it, so it reads as missing; zero on its own is genuinely valid.',
+      },
+      {
+        scenario: 'NEG-11 — Price over the 10000 maximum',
+        step: 'Step 3',
+        data: 'Ticket Category "Adult": Base Price Mon–Fri = 99999 (field max is 10000), Base Price Sat–Sun = 100 (valid). Click Publish Event.',
+        expected: 'Must be 10000 or less',
+      },
+      {
+        scenario: 'NEG-12 — Duplicate ticket category name',
+        step: 'Step 3',
+        data: 'Add Ticket Category 1 named "Adult" (valid prices). Add Ticket Category 2 also named "Adult" (different Tamil name/prices, both otherwise valid). Click Publish Event.',
+        expected:
+          'Adult is added twice. — publish is blocked. (When combined with a price error on the same attempt, only the price error banner shows — isolate the two to confirm this check independently.)',
+      },
     ],
     1,
   );
 
-  addSectionRow(
-    neg,
-    'STEP 3 — Ticket Pricing: price boundaries — negative/zero (TD1) vs over-max (TD2); field is type="number" min=0 max=10000 step=1',
-    NEG_COLS,
-  );
+  addSectionRow(neg, 'CANCEL / COMPOSITE', NEG_COLS);
   addDataRows(
     neg,
     [
-      { step: 'Ticket Category "Adult"', field: 'Name (English)', td1: 'Adult (valid)', td2: 'Adult (valid)', td3: '', error: '—' },
-      { step: 'Ticket Category "Adult"', field: 'Base Price Mon–Fri', td1: '-50', td2: '99999 (max is 10000)', td3: '', error: 'TD1: Enter both prices (0 or more) for Adult. · TD2: Must be 10000 or less' },
-      { step: 'Ticket Category "Adult"', field: 'Base Price Sat–Sun', td1: '0 (valid on its own)', td2: '100 (valid)', td3: '', error: 'TD1: same banner, triggered by the Mon–Fri field only · TD2: —' },
+      {
+        scenario: 'NEG-4 — Cancel discards the draft',
+        step: 'Any step',
+        data: 'On a fresh /sa/events/new with no data entered, click Cancel.',
+        expected: 'Redirects to /sa/events — nothing was saved.',
+      },
+      {
+        scenario: 'NEG-13 — Composite: invalid data at every step (tag @demo)',
+        step: 'Steps 1-3',
+        data: 'One continuous wizard session: submit step 1 empty (NEG-1) → fix name/venue/city but use a reversed date range (NEG-2) → correct the dates and advance → submit an empty employee on step 2 → advance → add a ticket category with no name and try to Publish (NEG-3).',
+        expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point — nothing is ever created. Run on its own: npx playwright test --project=super-admin --grep @demo',
+      },
+    ],
+    1,
+  );
+
+  addSectionRow(neg, 'KNOWN DEFECTS — missing character-class validation', NEG_COLS);
+  addDataRows(
+    neg,
+    [
+      {
+        scenario: 'DEF-004 — Event Name/Venue/City accept symbols-only or digits-only text',
+        step: 'Step 1',
+        data: 'Event Name/Venue/City (EN+TA) = "!@#$%^&*()" (or "123456"), valid dates. Click Next.',
+        expected:
+          'DEFECT: no validation error — the wizard accepts it and advances to step 2. Expected to require at least one letter. See defects.json.',
+      },
+      {
+        scenario: 'DEF-005 — Employee First/Last Name and Username accept symbols-only or digits-only text',
+        step: 'Step 2',
+        data: 'Add Counter Employee: First Name = "!@#$%", Last Name = "&*()_+", Username = "user!@#name" (or all-digits equivalents), valid Password/Mobile.',
+        expected:
+          'DEFECT: employee added with no validation error. Expected to require at least one letter / alphanumeric-only username. See defects.json.',
+      },
+      {
+        scenario: 'DEF-006 — Ticket Category Name accepts symbols-only or digits-only text',
+        step: 'Step 3',
+        data: 'Add Ticket Category named "!@#$%" (or "12345") with valid prices. Click Publish Event.',
+        expected: 'DEFECT: event publishes with the symbols/digits-only name, no validation error. Expected to require at least one letter. See defects.json.',
+      },
     ],
     1,
   );
   addNegNote(
-    'Note: a negative value is rejected by the browser\'s own number input before the app ever sees it (the field ends up empty), so it is reported as a missing price rather than as "negative" — confirmed live via the field\'s raw value after typing -50. Zero is a genuinely valid price per the message\'s own "(0 or more)" wording.',
+    'Note: these three are confirmed-live findings, not "reject this" tests — there is no validation error to assert because the app currently accepts the value. Automated as regression tests that lock in the CURRENT behaviour (tests/super-admin/events.spec.ts, "Create Event wizard — known defects" describe block): if the app ever adds the missing validation, those tests will start failing — that is the signal to update/close the matching defect, not a regression to undo.',
   );
 
-  addSectionRow(
-    neg,
-    'STEP 3 — Ticket Pricing: duplicate category name — Category 1 (TD1) vs Category 2 (TD2)',
-    NEG_COLS,
-  );
-  addDataRows(
-    neg,
-    [
-      { step: 'Add Ticket Category', field: 'Name (English)', td1: 'Adult', td2: 'Adult (same English name — duplicate trigger)', td3: '', error: 'Adult is added twice.' },
-      { step: 'Add Ticket Category', field: 'Name (Tamil)', td1: 'Periyavar', td2: 'Periyavar Dup', td3: '', error: '—' },
-      { step: 'Add Ticket Category', field: 'Base Price Mon–Fri / Sat–Sun', td1: '100 / 120 (valid)', td2: '50 / 60 (valid)', td3: '', error: '—' },
-    ],
-    1,
-  );
-  addNegNote(
-    'Note: both categories had otherwise-valid prices in this test, isolating the duplicate-name check on its own — when a price error (e.g. over-max) is also present on the same publish attempt, only the price error banner shows, which can make the duplicate-name check look untested if the two are combined.',
-  );
-
-  addSectionRow(
-    neg,
-    'KNOWN DEFECTS — missing character-class validation (DEF-004/005/006, see defects.json)',
-    NEG_COLS,
-  );
-  addDataRows(
-    neg,
-    [
-      { step: 'Event Details', field: 'Event Name / Venue / City (EN+TA)', td1: '"!@#$%^&*()" (special chars only)', td2: '"123456" (digits only)', td3: '', error: 'DEF-004 — accepted with no validation error; expected to require at least one letter' },
-      { step: 'Add Counter Employee', field: 'First Name / Last Name / Username', td1: '"!@#$%" / "&*()_+" / "user!@#name"', td2: '"12345" / "67890" / "user12345"', td3: '', error: 'DEF-005 — employee added with no validation error; expected to require at least one letter / alphanumeric-only username' },
-      { step: 'Add Ticket Category', field: 'Name (English)', td1: '"!@#$%" (special chars only)', td2: '"12345" (digits only)', td3: '', error: 'DEF-006 — event publishes with no validation error; expected to require at least one letter' },
-    ],
-    1,
-  );
-  addNegNote(
-    'Note: these are confirmed-live findings, not scripted "reject this" tests — there is no validation error to assert because the app currently accepts the value. Automated as regression tests that lock in the CURRENT behaviour (tests/super-admin/events.spec.ts, "Create Event wizard — known defects" describe block): if the app ever adds the missing validation, those tests will start failing — that is the signal to update/close the matching defect, not a regression to undo.',
-  );
-
-  addSectionRow(neg, 'EXPECTED RESULT', NEG_COLS);
+  addSectionRow(neg, 'OVERALL EXPECTED RESULT', NEG_COLS);
   const negResultRow = neg.addRow({
-    step: 'Overall',
-    field: '—',
-    td1: 'Wizard never advances past the step with invalid data; never reaches the detail page',
-    td2: '',
-    td3: '',
-    error: 'No event, employee or ticket category is ever created — nothing to clean up',
+    scenario: 'NEG-1 through NEG-12',
+    step: 'All steps',
+    data: 'The wizard never advances past a step with invalid data, and Publish Event never succeeds while any check above is failing.',
+    expected: 'No event, employee or ticket category is ever created by a negative scenario — nothing to clean up.',
   });
   negResultRow.eachCell((c) => {
     c.fill = fill(COLORS.fail);
