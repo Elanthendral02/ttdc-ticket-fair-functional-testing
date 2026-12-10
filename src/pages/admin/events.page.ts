@@ -130,6 +130,17 @@ export class CreateEventPage extends BasePage {
     await expect(this.page.getByText('End date is required')).toBeVisible();
   }
 
+  async expectInvalidDateRangeError(): Promise<void> {
+    await expect(this.page.getByText('End date must be on or after the start date')).toBeVisible();
+  }
+
+  /** Shown as a banner on step 3 when a ticket category was added but left with no English name. */
+  async expectTicketCategoryNameRequiredError(): Promise<void> {
+    await expect(
+      this.page.getByText('Enter the English name of every ticket category.'),
+    ).toBeVisible();
+  }
+
   /**
    * The Start/End Date pickers are MUI segmented date fields with no accessible label (a plain
    * `<p>` above them, not a `<label>`) — `getByLabel` can't find them. Locate each one by its
