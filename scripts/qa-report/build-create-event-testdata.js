@@ -152,6 +152,27 @@ function addSectionRow(ws, label, colSpan) {
         'On step 3, add two ticket categories both named "Adult" (English name), different Tamil names/prices, then Publish',
         '"Adult is added twice." is shown; publish is blocked. (Verified live — when combined with an over-max price on the same attempt, only the price error shows, so this was isolated with otherwise-valid prices to confirm independently.)',
       ],
+      [
+        'DEF-004',
+        'Defect',
+        'Event Name/Venue/City accept special-characters-only or digits-only text',
+        'Fill Event Name/Venue/City (EN+TA) with "!@#$%^&*()" or "123456", valid dates, click Next',
+        'EXPECTED a letter-required message; ACTUAL no validation error — the wizard accepts it and advances. Open defect, Minor/Medium. (Verified live.)',
+      ],
+      [
+        'DEF-005',
+        'Defect',
+        'Employee First/Last Name and Username accept special-characters-only or digits-only text',
+        'On step 2, add a Counter Employee with First Name "!@#$%", Last Name "&*()_+", Username "user!@#name" (or all-digits equivalents), valid Password/Mobile',
+        'EXPECTED a letter-required/alphanumeric-only message; ACTUAL the employee is added with no validation error. Open defect, Minor/Low. (Verified live.)',
+      ],
+      [
+        'DEF-006',
+        'Defect',
+        'Ticket Category Name accepts special-characters-only or digits-only text',
+        'On step 3, add a ticket category named "!@#$%" or "12345" with valid prices, click Publish',
+        'EXPECTED a letter-required message; ACTUAL the event publishes with the symbols/digits-only name. Open defect, Minor/Medium. (Verified live.)',
+      ],
     ],
     1,
   );
@@ -401,6 +422,24 @@ function addSectionRow(ws, label, colSpan) {
   );
   addNegNote(
     'Note: both categories had otherwise-valid prices in this test, isolating the duplicate-name check on its own — when a price error (e.g. over-max) is also present on the same publish attempt, only the price error banner shows, which can make the duplicate-name check look untested if the two are combined.',
+  );
+
+  addSectionRow(
+    neg,
+    'KNOWN DEFECTS — missing character-class validation (DEF-004/005/006, see defects.json)',
+    NEG_COLS,
+  );
+  addDataRows(
+    neg,
+    [
+      { step: 'Event Details', field: 'Event Name / Venue / City (EN+TA)', td1: '"!@#$%^&*()" (special chars only)', td2: '"123456" (digits only)', td3: '', error: 'DEF-004 — accepted with no validation error; expected to require at least one letter' },
+      { step: 'Add Counter Employee', field: 'First Name / Last Name / Username', td1: '"!@#$%" / "&*()_+" / "user!@#name"', td2: '"12345" / "67890" / "user12345"', td3: '', error: 'DEF-005 — employee added with no validation error; expected to require at least one letter / alphanumeric-only username' },
+      { step: 'Add Ticket Category', field: 'Name (English)', td1: '"!@#$%" (special chars only)', td2: '"12345" (digits only)', td3: '', error: 'DEF-006 — event publishes with no validation error; expected to require at least one letter' },
+    ],
+    1,
+  );
+  addNegNote(
+    'Note: these are confirmed-live findings, not scripted "reject this" tests — there is no validation error to assert because the app currently accepts the value. Automated as regression tests that lock in the CURRENT behaviour (tests/super-admin/events.spec.ts, "Create Event wizard — known defects" describe block): if the app ever adds the missing validation, those tests will start failing — that is the signal to update/close the matching defect, not a regression to undo.',
   );
 
   addSectionRow(neg, 'EXPECTED RESULT', NEG_COLS);

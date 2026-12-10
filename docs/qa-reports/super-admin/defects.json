@@ -45,5 +45,59 @@
     "expected": "The selected button has aria-pressed=\"true\" so assistive technology can announce which date range is active, matching its visual selected styling.",
     "actual": "The From/To dates and underlying data correctly update, and the button is visually highlighted, but aria-pressed stays \"false\" on every button regardless of which is selected.",
     "impact": "Accessibility gap: screen-reader users have no way to tell which quick-range filter is currently applied."
+  },
+  {
+    "id": "DEF-004",
+    "title": "Event Name / Venue / City accept special-characters-only or digits-only text",
+    "module": "Events",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/events/new",
+      "Fill Event Name (English/Tamil), Venue (English/Tamil) and City (English/Tamil) with special characters only, e.g. \"!@#$%^&*()\"",
+      "Fill a valid Start/End Date and click Next",
+      "Repeat with digits-only text, e.g. \"123456\""
+    ],
+    "expected": "A customer-facing Event Name/Venue/City should require at least one letter — special-characters-only or digits-only text is not a meaningful name/venue/city and shouldn't be accepted as one.",
+    "actual": "The wizard only checks that the field is non-empty after trimming whitespace. Any text — including pure symbols or pure digits — is accepted and advances past step 1 with no validation error.",
+    "impact": "An event could be published with a nonsensical Event Name, Venue or City (e.g. \"!@#$%\" or \"123456\"), which is customer-visible on the public booking site."
+  },
+  {
+    "id": "DEF-005",
+    "title": "Employee First/Last Name and Username accept special-characters-only or digits-only text",
+    "module": "Events (Create Event wizard — Employees step)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/events/new, fill step 1 validly and advance to step 2 (Employees)",
+      "Fill Employee First Name / Last Name / Username with special characters only, e.g. First Name \"!@#$%\", Last Name \"&*()_+\", Username \"user!@#name\"",
+      "Fill a valid Password and Mobile Number, click \"Add Counter Employee\"",
+      "Repeat with digits-only text, e.g. First Name \"12345\", Last Name \"67890\", Username \"user12345\""
+    ],
+    "expected": "A person's First/Last Name should require at least one letter; Username should likely be restricted to alphanumeric (+ maybe underscore/dot), not accept arbitrary symbols.",
+    "actual": "The employee is added successfully with no validation error — confirmed live via the \"Assigned Counter Employees\" card showing e.g. \"User Name - user!@#name\" and \"User Name - user12345\".",
+    "impact": "Staff accounts can be created with meaningless or symbol-only names/usernames, which could confuse admins managing the Employees list later and complicates searching/identifying staff."
+  },
+  {
+    "id": "DEF-006",
+    "title": "Ticket Category Name accepts special-characters-only or digits-only text",
+    "module": "Events (Create Event wizard — Ticket Pricing step)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Medium",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/events/new, fill steps 1-2 validly and advance to step 3 (Ticket Pricing)",
+      "Click \"Add Ticket Category\", fill Name (English/Tamil) with special characters only, e.g. \"!@#$%\", fill valid prices",
+      "Click Publish Event",
+      "Repeat with digits-only text, e.g. \"12345\""
+    ],
+    "expected": "A ticket category name should require at least one letter (\"Adult\", \"Child\", etc.) — special-characters-only or digits-only text is not a meaningful category name.",
+    "actual": "The event publishes successfully with the ticket category named exactly as typed (e.g. \"!@#$%\" or \"12345\") — no validation error at any point.",
+    "impact": "A ticket category with a nonsensical name could be published and shown to customers on the public booking/checkout flow."
   }
 ]

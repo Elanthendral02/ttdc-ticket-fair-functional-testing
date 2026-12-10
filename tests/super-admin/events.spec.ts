@@ -312,6 +312,108 @@ test.describe('Create Event wizard — negative: ticket category validation @sup
 });
 
 /**
+ * Known defects (DEF-004/005/006, see docs/qa-reports/super-admin/defects.json): none of these
+ * text fields require at least one letter — special-characters-only or digits-only text is
+ * silently accepted everywhere it was tried (confirmed live, not guessed). These tests lock in
+ * the CURRENT (buggy) behaviour on purpose: if the app ever adds the missing character-class
+ * validation, the matching test below will start failing — that's the signal to update/close the
+ * linked defect, not a regression to "fix" by changing the assertion.
+ */
+test.describe('Create Event wizard — known defects: missing character-class validation @super-admin @regression', () => {
+  test('DEF-004: Event Name/Venue/City accept special-characters-only text', async ({
+    page,
+    createEventPage,
+  }) => {
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: '!@#$%^&*()',
+      nameTamil: '!@#$%^&*() TA',
+      venueEnglish: '!@#$%^&*()',
+      venueTamil: '!@#$%^&*() TA',
+      cityEnglish: '!@#$%^&*()',
+      cityTamil: '!@#$%^&*() TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.nextButton.click();
+
+    // No validation error — the wizard accepts it and advances straight to step 2.
+    await expect(page.getByRole('heading', { name: 'Add Counter Employees' })).toBeVisible();
+
+    await createEventPage.cancelButton.click();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+
+  test('DEF-005: Employee First/Last Name and Username accept special-characters-only text', async ({
+    page,
+    createEventPage,
+  }) => {
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: `${env.TEST_DATA_PREFIX} Neg CharClass Employee ${Date.now()}`,
+      nameTamil: `${env.TEST_DATA_PREFIX} Neg CharClass Employee TA ${Date.now()}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.goToNextStep();
+
+    // addCounterEmployee() waits for "Assigned Counter Employees (1)" — if this resolves, the
+    // employee was accepted with no rejection despite every name field being symbols only.
+    await createEventPage.addCounterEmployee({
+      firstName: '!@#$%',
+      lastName: '&*()_+',
+      username: `user!@#${Date.now()}`.slice(-20),
+      password: 'QaAuto@12345',
+      mobileNumber: `7${String(Date.now()).slice(-9)}`,
+    });
+
+    await createEventPage.cancelButton.click();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+
+  test('DEF-006: Ticket Category Name accepts special-characters-only text', async ({
+    page,
+    createEventPage,
+    eventDetailPage,
+  }) => {
+    const eventName = `${env.TEST_DATA_PREFIX} Neg CharClass Category ${Date.now()}`;
+
+    await createEventPage.goto();
+    await createEventPage.fillEventDetails({
+      nameEnglish: eventName,
+      nameTamil: `${env.TEST_DATA_PREFIX} Neg CharClass Category TA ${Date.now()}`,
+      venueEnglish: 'QA Test Hall',
+      venueTamil: 'QA Test Hall TA',
+      cityEnglish: 'Chennai',
+      cityTamil: 'Chennai TA',
+      startDate: '15122026',
+      endDate: '20122026',
+    });
+    await createEventPage.goToNextStep();
+    await createEventPage.goToNextStep();
+
+    await createEventPage.addTicketCategory({
+      nameEnglish: '!@#$%',
+      nameTamil: '!@#$% TA',
+      weekdayPrice: '100',
+      weekendPrice: '120',
+    });
+    await createEventPage.publish();
+
+    // No validation error — the event publishes with a symbols-only ticket category name.
+    await expect(page).toHaveURL(/\/sa\/events\/[0-9a-f-]+$/);
+    await eventDetailPage.expectCreatedToast(eventName);
+
+    await eventDetailPage.deleteEvent();
+    await expect(page).toHaveURL(/\/sa\/events$/);
+  });
+});
+
+/**
  * Positive paths: both actually publish a real (QA-AUTO-prefixed) event and both delete it
  * immediately after asserting success, so the QA environment doesn't accumulate test data.
  */
