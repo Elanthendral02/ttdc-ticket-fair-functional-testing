@@ -1,0 +1,349 @@
+/**
+ * Step 2 of regenerating docs/qa-reports/super-admin: turns scripts/qa-report/.cache/results-flat.json
+ * into testcases.json (Test ID, module, test data, expected/actual result, priority, severity,
+ * defect links) and copies each test's final-state screenshot into docs/qa-reports/super-admin/screenshots.
+ *
+ * IMPORTANT: the META table below is hand-authored per test (test data, expected result,
+ * priority/severity, and any known-defect override). When you add a new test to a spec file,
+ * add a matching entry here keyed by "<spec file path>::<test title, @tag included>" BEFORE
+ * running this script — it exits with an error listing exactly which key is missing.
+ *
+ * Usage: node scripts/qa-report/2-build-testcases.js
+ * Requires: scripts/qa-report/.cache/results-flat.json (run 1-parse-results.js first)
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const CACHE = path.join(__dirname, '.cache', 'results-flat.json');
+const REPORT_DIR = path.join(ROOT, 'docs', 'qa-reports', 'super-admin');
+const SCREENSHOTS_DIR = path.join(REPORT_DIR, 'screenshots');
+
+if (!fs.existsSync(CACHE)) {
+  console.error('Missing scripts/qa-report/.cache/results-flat.json — run 1-parse-results.js first.');
+  process.exit(1);
+}
+
+const rows = JSON.parse(fs.readFileSync(CACHE, 'utf8'));
+const functional = rows.filter((r) => r.file !== 'global.setup.ts' && r.file !== 'global.teardown.ts');
+fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
+
+// file -> {code, name}. Add an entry here when a new spec file is added.
+const MODULES = {
+  'auth\\login.spec.ts': { code: 'AUTH', name: 'Login / Authentication' },
+  'super-admin\\dashboard.spec.ts': { code: 'DASH', name: 'Dashboard' },
+  'super-admin\\devices.spec.ts': { code: 'DEV', name: 'Devices' },
+  'super-admin\\employees.spec.ts': { code: 'EMP', name: 'Employees' },
+  'super-admin\\events.spec.ts': { code: 'EVT', name: 'Events' },
+  'super-admin\\gate-entries.spec.ts': { code: 'GATE', name: 'Gate Entries' },
+  'super-admin\\reports.spec.ts': { code: 'RPT', name: 'Reports' },
+  'super-admin\\sub-admins.spec.ts': { code: 'SUB', name: 'Sub Admins' },
+  'super-admin\\tax-settings.spec.ts': { code: 'TAX', name: 'GST / Tax Settings' },
+};
+
+// "<file>::<spec title>" -> hand-authored metadata. Never put a real credential in testData —
+// use "••••••••" the way the existing entries do; the report gets committed to git.
+const META = {
+  'auth\\login.spec.ts::logs in with valid Super Admin credentials': {
+    testData: 'Username: admin / Password: ••••••••',
+    expected: 'User is redirected to /sa/dashboard and the "Super Admin Dashboard" heading is visible.',
+    priority: 'High', severity: 'Critical',
+  },
+  'auth\\login.spec.ts::rejects an invalid password @regression': {
+    testData: 'Username: admin / Password: wrong-password',
+    expected: '"Invalid username or password" error banner is shown; user stays on /login.',
+    priority: 'High', severity: 'Major',
+  },
+  'auth\\login.spec.ts::rejects an unknown username @regression': {
+    testData: 'Username: no-such-user / Password: whatever123',
+    expected: '"Invalid username or password" error banner is shown; user stays on /login.',
+    priority: 'High', severity: 'Major',
+  },
+  'auth\\login.spec.ts::requires both username and password @regression': {
+    testData: 'Username: (empty) / Password: (empty)',
+    expected: 'Inline "Username is required" and "Password is required" messages are shown; no request is sent.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'auth\\login.spec.ts::toggles password visibility @regression': {
+    testData: 'Password field filled with a sample value; click the eye icon',
+    expected: 'Password field type toggles from password to text and back.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'auth\\login.spec.ts::"Keep me signed in" is checked by default @regression': {
+    testData: 'Fresh /login page load',
+    expected: '"Keep me signed in" checkbox is checked by default.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'auth\\login.spec.ts::forgot password link navigates to the reset screen @regression': {
+    testData: 'Click "Forgot password?" link (href=/forgot-password)',
+    expected: 'User is navigated to the /forgot-password screen.',
+    actualOverride: 'Link click does not navigate. Page stays on /login and instead triggers the empty-field validation messages ("Username is required" / "Password is required").',
+    priority: 'Medium', severity: 'Major',
+    defectId: 'DEF-001',
+    statusOverride: 'Blocked',
+  },
+  'auth\\login.spec.ts::switches the UI language to Tamil @regression': {
+    testData: 'Click the "தமிழ்" language toggle',
+    expected: '"தமிழ்" toggle becomes the pressed/selected option (aria-pressed=true).',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  "super-admin\\dashboard.spec.ts::loads with today's date range pre-filled": {
+    testData: 'Navigate to /sa/dashboard as Super Admin',
+    expected: "Dashboard heading is visible; From/To date filters are pre-filled with today's date.",
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\dashboard.spec.ts::shows all five summary tiles @regression': {
+    testData: 'Dashboard default view',
+    expected: 'Total Revenue, Cash/UPI, Tickets Issued, Total Visitors and GST Collected tiles are all visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\dashboard.spec.ts::exposes every sidebar navigation item @regression': {
+    testData: 'Dashboard default view',
+    expected: 'All 12 sidebar links (Dashboard, Events, Sub Admins, Employees, Devices, GST/Tax Settings, Reports, Gate Entries, Payment Lookup, Settlements, Audit Log, General Settings) are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\dashboard.spec.ts::navigates to Events via the sidebar @regression': {
+    testData: 'Click "Events" in the sidebar',
+    expected: 'Browser navigates to /sa/events.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\dashboard.spec.ts::logs out back to the login screen': {
+    testData: 'Fresh isolated login (admin / ••••••••), then Logout -> confirm "Sign Out"',
+    expected: 'User is signed out and redirected to /login.',
+    priority: 'High', severity: 'Critical',
+  },
+
+  'super-admin\\devices.spec.ts::loads the registered device list': {
+    testData: 'Navigate to /sa/devices as Super Admin',
+    expected: 'Devices heading and device table are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\devices.spec.ts::filters the list by name or hardware ID @regression': {
+    testData: 'Search: "zzz-no-such-device-zzz"',
+    expected: 'Table shows a "no devices match" style empty state.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\devices.spec.ts::exposes type and status filters @regression': {
+    testData: 'Devices default view',
+    expected: '"Type" and "Status" filter dropdowns are visible.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'super-admin\\employees.spec.ts::loads on the Counter Employees tab by default': {
+    testData: 'Navigate to /sa/employees as Super Admin',
+    expected: '"Counter Employees" tab is selected by default and its table is visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::switches to the Gate Employees tab @regression': {
+    testData: 'Click "Gate Employees" tab',
+    expected: 'Tab becomes selected; "Create Gate Employee" button is visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\employees.spec.ts::requires name, username and a strong password for a new Counter Employee @regression': {
+    testData: 'Create Counter Employee dialog submitted with all fields empty',
+    expected: 'Inline validation blocks submission: name, username and password strength errors are shown.',
+    actualOverride: 'Validation correctly blocks submission, but the empty-name message reads "Sub admin\'s name is required" — copy-pasted from the Sub Admin form instead of an employee-specific message.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-002',
+  },
+  'super-admin\\employees.spec.ts::cancel closes the Counter Employee dialog without creating @regression': {
+    testData: 'Open Create Counter Employee dialog, click Cancel',
+    expected: 'Dialog closes; no employee is created.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'super-admin\\events.spec.ts::loads with status tabs and summary tiles': {
+    testData: 'Navigate to /sa/events as Super Admin',
+    expected: 'All (N) / Ongoing (N) / Upcoming (N) / Over (N) tabs are visible.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\events.spec.ts::filters the list by search term @regression': {
+    testData: 'Search: "zzz-no-such-event-zzz"',
+    expected: '"No events match your filters." message is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::switches between status tabs @regression': {
+    testData: 'Click the "Upcoming" tab',
+    expected: 'Upcoming tab becomes selected (aria-selected=true).',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::opens the Create Event wizard @regression': {
+    testData: 'Click "Create Event"',
+    expected: 'Navigates to /sa/events/new; "Create Event" wizard step 1 is shown.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\events.spec.ts::requires the core event-details fields before continuing': {
+    testData: 'Create Event wizard step 1 submitted with all fields empty',
+    expected: 'Required-field errors shown for Event Name (EN/TA), Venue, City and Start/End Date; wizard does not advance.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\events.spec.ts::cancel returns to the events list without saving': {
+    testData: 'Create Event wizard, click Cancel',
+    expected: 'Returns to /sa/events; no event is created.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
+    testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees step: left empty (optional) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
+    expected: 'Wizard publishes the event, redirects to its detail page (/sa/events/{id}), shows a "created with 1 ticket categories and 0 staff" success toast and the event name as the page heading.',
+    priority: 'High', severity: 'Critical',
+  },
+
+  'super-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {
+    testData: 'Navigate to /sa/reports/gate-entries as Super Admin',
+    expected: 'Today / Yesterday / This Week shortcuts and From/To date fields are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\gate-entries.spec.ts::exposes the By day, By gate employee and Scans sections @regression': {
+    testData: 'Gate Entries default view',
+    expected: '"By day", "By gate employee" and "Scans (latest 500)" section headings are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\gate-entries.spec.ts::switches to the Yesterday quick range @regression': {
+    testData: 'Click "Yesterday" quick-range button',
+    expected: "From/To date fields update to yesterday's date and the button shows a pressed/selected state.",
+    actualOverride: 'From/To dates correctly update to yesterday and the data refreshes, but the button\'s aria-pressed attribute stays "false" even though it is visually selected.',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-003',
+  },
+  'super-admin\\gate-entries.spec.ts::switches to the This Week quick range @regression': {
+    testData: 'Click "This Week" quick-range button',
+    expected: "From/To date fields update to this week's range and the button shows a pressed/selected state.",
+    actualOverride: 'From/To dates correctly update, but aria-pressed stays "false" on the selected button (same root cause as DEF-003).',
+    priority: 'Medium', severity: 'Minor',
+    defectId: 'DEF-003',
+  },
+  'super-admin\\gate-entries.spec.ts::exposes the event filter @regression': {
+    testData: 'Gate Entries default view',
+    expected: '"Event" filter dropdown is visible.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'super-admin\\reports.spec.ts::loads on the Transactions tab by default': {
+    testData: 'Navigate to /sa/reports as Super Admin',
+    expected: '"Transactions" tab is selected by default; its heading and search box are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\reports.spec.ts::switches to Counter Reports @regression': {
+    testData: 'Click "Counter Reports" tab',
+    expected: 'Tab becomes selected; "Counter Reports" heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\reports.spec.ts::switches to GST Reports @regression': {
+    testData: 'Click "GST Reports" tab',
+    expected: 'Tab becomes selected; "GST Reports" heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\reports.spec.ts::switches to Shift Reports @regression': {
+    testData: 'Click "Shift Reports" tab',
+    expected: 'Tab becomes selected; "Shift Reports" heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\reports.spec.ts::exposes the shared date range and event filters on every tab @regression': {
+    testData: 'Switch across Counter/GST/Shift Reports tabs',
+    expected: 'Date range, Event filter, Reset and Apply Filters controls are visible on every tab.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'super-admin\\sub-admins.spec.ts::loads the list': {
+    testData: 'Navigate to /sa/sub-admins as Super Admin',
+    expected: 'Sub Admins heading and table are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::filters the list by search term @regression': {
+    testData: 'Search: "zzz-no-such-sub-admin-zzz"',
+    expected: 'Table shows a "no sub admins match" style empty state.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::requires name and username before creating @regression': {
+    testData: 'Create Sub Admin dialog submitted with all fields empty',
+    expected: '"Name is required" and "Username is required" inline errors are shown.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\sub-admins.spec.ts::cancel closes the dialog without creating @regression': {
+    testData: 'Open Create Sub Admin dialog, click Cancel',
+    expected: 'Dialog closes; no sub admin is created.',
+    priority: 'Low', severity: 'Minor',
+  },
+
+  'super-admin\\tax-settings.spec.ts::loads the current settings': {
+    testData: 'Navigate to /sa/tax-settings as Super Admin',
+    expected: 'GST Rate, GSTIN and HSN/SAC Code fields are populated with the stored values.',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\tax-settings.spec.ts::exposes the split type and pricing mode selectors @regression': {
+    testData: 'Tax Settings default view',
+    expected: 'Split Type and Pricing Mode selectors are visible; GST Enabled switch is on.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\tax-settings.spec.ts::rejects a GST rate outside 0-100 without saving @regression': {
+    testData: 'GST Rate (%) = 150, click Save Settings',
+    expected: '"Must be between 0 and 100" error shown; settings are not saved (page stays on /sa/tax-settings, no persisted change).',
+    priority: 'High', severity: 'Major',
+  },
+  'super-admin\\tax-settings.spec.ts::requires a GST rate when the field is cleared @regression': {
+    testData: 'GST Rate (%) cleared to empty, click Save Settings',
+    expected: '"Must be between 0 and 100" error shown; settings are not saved.',
+    priority: 'High', severity: 'Major',
+  },
+};
+
+const idCounters = {};
+const out = [];
+
+for (const r of functional) {
+  const mod = MODULES[r.file];
+  if (!mod) {
+    console.error('No MODULES entry for spec file:', r.file, '— add one to 2-build-testcases.js');
+    process.exit(1);
+  }
+  idCounters[mod.code] = (idCounters[mod.code] || 0) + 1;
+  const seq = String(idCounters[mod.code]).padStart(3, '0');
+  const id = `TC-SA-${mod.code}-${seq}`;
+  const key = `${r.file}::${r.specTitle}`;
+  const m = META[key];
+  if (!m) {
+    console.error(`Missing META entry for key:\n  '${key}'\nAdd it to the META table in 2-build-testcases.js.`);
+    process.exit(1);
+  }
+
+  const shotAttachment = r.attachments.find((a) => a.name === 'screenshot');
+  let screenshotFile = null;
+  if (shotAttachment) {
+    screenshotFile = `${id}.png`;
+    fs.copyFileSync(shotAttachment.path, path.join(SCREENSHOTS_DIR, screenshotFile));
+  }
+
+  const status = m.statusOverride || (r.status === 'passed' ? 'Pass' : r.status === 'skipped' ? 'Blocked' : 'Fail');
+
+  out.push({
+    id,
+    module: mod.name,
+    title: r.specTitle.replace(/\s*@regression\s*/, '').trim(),
+    testData: m.testData,
+    expected: m.expected,
+    actual: m.actualOverride || 'Matches expected result.',
+    status,
+    priority: m.priority,
+    severity: m.severity,
+    durationMs: Math.round(r.duration),
+    screenshot: screenshotFile,
+    defectId: m.defectId || null,
+  });
+}
+
+// The fixme/skipped test's screenshot is blank (the test body never ran) — not useful evidence.
+const blocked = out.find((t) => t.status === 'Blocked' && t.screenshot);
+if (blocked) {
+  fs.unlinkSync(path.join(SCREENSHOTS_DIR, blocked.screenshot));
+  blocked.screenshot = null;
+}
+
+const outPath = path.join(REPORT_DIR, 'testcases.json');
+fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
+console.log('Wrote', out.length, 'test cases to', outPath);
+console.log('By module:', idCounters);
+console.log(
+  '\nNEXT: edit docs/qa-reports/super-admin/defects.json by hand if any defect changed, then run',
+  'node scripts/qa-report/3-update-html.js and node scripts/qa-report/4-build-xlsx.js',
+);

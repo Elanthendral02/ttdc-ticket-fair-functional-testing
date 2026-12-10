@@ -125,7 +125,8 @@ This is a work in progress, built in phases:
    Devices, GST/Tax Settings, Reports, Gate Entries done; Payment Lookup, Settlements, Audit
    Log, General Settings and other roles still pending
 4. 🟡 Specs — `auth` (login) and `super-admin` (dashboard, events, sub-admins, employees,
-   devices, tax-settings, reports, gate-entries) done against QA, 45 tests passing; rbac, e2e,
+   devices, tax-settings, reports, gate-entries) done against QA, 46 tests passing (including a
+   full Create Event wizard end-to-end flow); rbac, e2e,
    a11y, other roles pending
 5. ⬜ CI workflow, Allure wiring, traceability doc
 6. 🟡 Locators filled in via live inspection for Super Admin; Counter/Gate pending their URLs
