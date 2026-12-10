@@ -153,6 +153,13 @@ function addSectionRow(ws, label, colSpan) {
         '"Adult is added twice." is shown; publish is blocked. (Verified live — when combined with an over-max price on the same attempt, only the price error shows, so this was isolated with otherwise-valid prices to confirm independently.)',
       ],
       [
+        'TC-CE-NEG-14',
+        'Negative',
+        'Each mandatory field on step 1 validated in isolation (every other field valid)',
+        'For each of Event Name (EN/TA), Venue (EN/TA), City (EN/TA), Start Date, End Date: fill every OTHER mandatory field validly, leave just that one empty, click Next — 8 separate attempts',
+        'Each attempt shows ONLY that field\'s own required message, nothing else, and the wizard never advances past step 1. No bug found — confirms the bundled "all empty" test (TC-CE-NEG-01) doesn\'t mask a field whose own check only fires as a side effect of others also being empty. (Verified live for all 8.)',
+      ],
+      [
         'DEF-004',
         'Defect',
         'Event Name/Venue/City accept special-characters-only or digits-only text',
@@ -321,6 +328,72 @@ function addSectionRow(ws, label, colSpan) {
       data: 'End Date left empty (same submission as NEG-1.1). Click Next.',
       expected: 'End date is required',
     },
+  ]);
+
+  addSectionRow(
+    neg,
+    'STEP 1 — EVENT DETAILS: each mandatory field tested ISOLATED (every other field valid)',
+    NEG_COLS,
+  );
+  addDataRows(
+    neg,
+    [
+      {
+        scenario: 'NEG-14.1 — Event Name (English) required, alone',
+        step: 'Step 1',
+        data: 'Event Name (English) left empty; Event Name (Tamil), Venue (EN/TA), City (EN/TA) and Start/End Date all valid. Click Next.',
+        expected: 'Event name is required — and ONLY this message, nothing else.',
+      },
+      {
+        scenario: 'NEG-14.2 — Event Name (Tamil) required, alone',
+        step: 'Step 1',
+        data: 'Event Name (Tamil) left empty; every other mandatory field valid. Click Next.',
+        expected: 'Tamil event name is required — and ONLY this message.',
+      },
+      {
+        scenario: 'NEG-14.3 — Venue (English) required, alone',
+        step: 'Step 1',
+        data: 'Venue (English) left empty; every other mandatory field valid. Click Next.',
+        expected: 'Venue is required — and ONLY this message.',
+      },
+      {
+        scenario: 'NEG-14.4 — Venue (Tamil) required, alone',
+        step: 'Step 1',
+        data: 'Venue (Tamil) left empty; every other mandatory field valid. Click Next.',
+        expected: 'Venue (Tamil) is required — and ONLY this message.',
+      },
+      {
+        scenario: 'NEG-14.5 — City (English) required, alone',
+        step: 'Step 1',
+        data: 'City (English) left empty; every other mandatory field valid. Click Next.',
+        expected: 'City is required — and ONLY this message.',
+      },
+      {
+        scenario: 'NEG-14.6 — City (Tamil) required, alone',
+        step: 'Step 1',
+        data: 'City (Tamil) left empty; every other mandatory field valid. Click Next.',
+        expected: 'City (Tamil) is required — and ONLY this message.',
+      },
+      {
+        scenario: 'NEG-14.7 — Start Date required, alone',
+        step: 'Step 1',
+        data: 'Start Date left empty; End Date valid (20-12-2026); every other mandatory field valid. Click Next.',
+        expected: 'Start date is required — and ONLY this message (no date-range conflict error).',
+      },
+      {
+        scenario: 'NEG-14.8 — End Date required, alone',
+        step: 'Step 1',
+        data: 'End Date left empty; Start Date valid (15-12-2026); every other mandatory field valid. Click Next.',
+        expected: 'End date is required — and ONLY this message (no date-range conflict error).',
+      },
+    ],
+    1,
+  );
+  addNegNote(
+    'Note: NEG-14.1 to NEG-14.8 are the complement of NEG-1.1 to NEG-1.6 — instead of every field being empty at once, exactly ONE mandatory field is left empty per test while every other mandatory field holds a valid value. This proves each field\'s own required check works independently, rather than only firing as a side effect of other fields also being empty. Confirmed live for all 8: no bug found — each field validates correctly in isolation, with no other error appearing and no advance past step 1. Automated 1:1 in tests/super-admin/events.spec.ts as a data-driven loop ("rejects <field> left empty while every other mandatory field is valid").',
+  );
+
+  addDataRows(neg, [
     {
       scenario: 'NEG-2 — End Date before Start Date',
       step: 'Step 1',

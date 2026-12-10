@@ -48,6 +48,46 @@ test.describe('Create Event wizard — negative @super-admin @regression', () =>
     await createEventPage.expectRequiredFieldErrors();
   });
 
+  /**
+   * Each mandatory field tested ONE AT A TIME, with every other mandatory field filled validly —
+   * the opposite of the all-empty test above. This matters because a bundled "submit everything
+   * empty" test can't prove any single field's own required check actually works in isolation
+   * (it could, in principle, only fire as a side effect of other fields also being empty).
+   * Confirmed live for all 8: leaving just one field blank shows ONLY that field's message, with
+   * no other error appearing and no advance past step 1.
+   */
+  for (const { field, expectedError } of [
+    { field: 'nameEnglish', expectedError: 'Event name is required' },
+    { field: 'nameTamil', expectedError: 'Tamil event name is required' },
+    { field: 'venueEnglish', expectedError: 'Venue is required' },
+    { field: 'venueTamil', expectedError: 'Venue (Tamil) is required' },
+    { field: 'cityEnglish', expectedError: 'City is required' },
+    { field: 'cityTamil', expectedError: 'City (Tamil) is required' },
+    { field: 'startDate', expectedError: 'Start date is required' },
+    { field: 'endDate', expectedError: 'End date is required' },
+  ] as const) {
+    test(`rejects ${field} left empty while every other mandatory field is valid`, async ({
+      page,
+      createEventPage,
+    }) => {
+      const suffix = Date.now();
+      await createEventPage.fillEventDetails({
+        nameEnglish: `${env.TEST_DATA_PREFIX} Isolated ${suffix}`,
+        nameTamil: `${env.TEST_DATA_PREFIX} Isolated TA ${suffix}`,
+        venueEnglish: 'QA Test Hall',
+        venueTamil: 'QA Test Hall TA',
+        cityEnglish: 'Chennai',
+        cityTamil: 'Chennai TA',
+        startDate: '15122026',
+        endDate: '20122026',
+        [field]: '', // only this one mandatory field is left blank
+      });
+      await createEventPage.nextButton.click();
+      await createEventPage.expectFieldRequiredError(expectedError);
+      await expect(page).toHaveURL(/\/sa\/events\/new$/);
+    });
+  }
+
   test('rejects an End Date before the Start Date', async ({ page, createEventPage }) => {
     await createEventPage.fillEventDetails({
       nameEnglish: `${env.TEST_DATA_PREFIX} Neg Date Order ${Date.now()}`,

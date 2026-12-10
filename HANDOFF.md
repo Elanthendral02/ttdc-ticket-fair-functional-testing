@@ -16,15 +16,15 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 ## Current status
 
-**74 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
-intentionally blocked, 78 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
+**82 tests passing, 3 failing (pre-existing app changes, not test bugs — see below), 1
+intentionally blocked, 86 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
 via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
 | ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------- |
 | Login / Auth       | `tests/auth/login.spec.ts`               | Including the blocked forgot-password test                                   |
 | Dashboard          | `tests/super-admin/dashboard.spec.ts`    | Logout test uses its own disposable login — see gotcha below                 |
-| Events             | `tests/super-admin/events.spec.ts`       | 23 tests — full Create Event wizard positive/negative coverage (see below)   |
+| Events             | `tests/super-admin/events.spec.ts`       | 31 tests — full Create Event wizard positive/negative coverage (see below)   |
 | Sub Admins         | `tests/super-admin/sub-admins.spec.ts`   | 13 tests — full Create Sub Admin positive/negative + Access grid (see below) |
 | Employees          | `tests/super-admin/employees.spec.ts`    | 12 tests — full Create Counter/Gate Employee positive/negative (see below)   |
 | Devices            | `tests/super-admin/devices.spec.ts`      | Read-only (devices register themselves, not from admin UI)                   |
@@ -32,11 +32,14 @@ via `npm run role:super-admin`-style commands (see "Running tests" below). Modul
 | Reports            | `tests/super-admin/reports.spec.ts`      | All 4 tabs (Transactions/Counter/GST/Shift)                                  |
 | Gate Entries       | `tests/super-admin/gate-entries.spec.ts` |                                                                              |
 
-**Events module now has 23 tests** covering the full Create Event wizard: required-field and
-whitespace-only validation, invalid date ranges, reversed Timings + negative Max tickets per
-device, employee mobile/name uniqueness, non-empty-but-badly-formatted password/mobile, ticket
-category price boundaries (negative/zero/over-max) and duplicate category names, 2 end-to-end
-positive creations, and one full `@demo`-tagged positive + negative walkthrough. See
+**Events module now has 31 tests** covering the full Create Event wizard: required-field and
+whitespace-only validation, each of step 1's 8 mandatory fields ALSO tested in isolation (every
+other field valid, data-driven loop — confirms a field's own required check doesn't just fire as
+a side effect of every field being empty at once; no bug found, all 8 pass), invalid date ranges,
+reversed Timings + negative Max tickets per device, employee mobile/name uniqueness,
+non-empty-but-badly-formatted password/mobile, ticket category price boundaries
+(negative/zero/over-max) and duplicate category names, 2 end-to-end positive creations, and one
+full `@demo`-tagged positive + negative walkthrough. See
 `docs/qa-reports/super-admin/Create-Event-Test-Data.xlsx` for the full test-data reference sheet.
 
 **Sub Admins module now has 13 tests** covering the full Create Sub Admin dialog: required

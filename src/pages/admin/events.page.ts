@@ -138,6 +138,17 @@ export class CreateEventPage extends BasePage {
   }
 
   /**
+   * One specific required-field message, for tests that leave a single mandatory field empty
+   * while every other field is valid (as opposed to `expectRequiredFieldErrors()`, which checks
+   * the bundle shown when every field is empty at once). `exact: true` because the full message
+   * is unambiguous and some of these are substrings of each other's neighbours (e.g. "City is
+   * required" vs "City (Tamil) is required").
+   */
+  async expectFieldRequiredError(message: string): Promise<void> {
+    await expect(this.page.getByText(message, { exact: true })).toBeVisible();
+  }
+
+  /**
    * Whitespace-only text (e.g. "   ") in Event Name/Venue/City is trimmed and treated as empty —
    * confirmed live, same messages as leaving the fields blank. Doesn't check Start/End Date since
    * this is meant for a submission where dates are filled validly.
