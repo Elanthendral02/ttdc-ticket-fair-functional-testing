@@ -236,176 +236,180 @@ function addSectionRow(ws, label, colSpan) {
   // ============================================================
   // SHEET 3 — Negative form data
   // ============================================================
+  // Layout: one row per FORM FIELD, with up to 3 "Test Data" columns running in parallel so
+  // multiple scenarios that exercise the same fields (e.g. empty vs whitespace-only, or two
+  // ticket categories side by side) can be read straight across a row instead of repeating the
+  // field name in a separate row per scenario. The Expected column is a single value when every
+  // filled Test Data column produces the same result, or "TD1: ... · TD2: ..." when they differ.
   const neg = wb.addWorksheet('Negative - Form Data', {
     views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
   });
   neg.columns = [
-    { header: 'Step', key: 'step', width: 22 },
-    { header: 'Action / Field', key: 'field', width: 30 },
-    { header: 'Test Data', key: 'data', width: 40 },
-    { header: 'Expected Validation Message', key: 'error', width: 46 },
+    { header: 'Step', key: 'step', width: 20 },
+    { header: 'Form Field', key: 'field', width: 26 },
+    { header: 'Test Data 1', key: 'td1', width: 28 },
+    { header: 'Test Data 2', key: 'td2', width: 28 },
+    { header: 'Test Data 3', key: 'td3', width: 22 },
+    { header: 'Expected Validation Message', key: 'error', width: 50 },
   ];
   styleHeaderRow(neg.getRow(1));
+  const NEG_COLS = 6;
 
-  addSectionRow(neg, 'STEP 1 — Event Details: empty submission', 4);
+  function addNegNote(text) {
+    const row = neg.addRow([text]);
+    neg.mergeCells(row.number, 1, row.number, NEG_COLS);
+    row.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
+    row.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+  }
+
+  addSectionRow(
+    neg,
+    'STEP 1 — Event Details: required fields — empty submission (TD1) vs whitespace-only (TD2)',
+    NEG_COLS,
+  );
   addDataRows(neg, [
-    { step: 'Event Details', field: 'Event Name (English)', data: '(empty)', error: 'Event name is required' },
-    { step: 'Event Details', field: 'Event Name (Tamil)', data: '(empty)', error: 'Tamil event name is required' },
-    { step: 'Event Details', field: 'Venue (English)', data: '(empty)', error: 'Venue is required' },
-    { step: 'Event Details', field: 'City (English)', data: '(empty)', error: 'City is required' },
-    { step: 'Event Details', field: 'Start Date', data: '(empty)', error: 'Start date is required' },
-    { step: 'Event Details', field: 'End Date', data: '(empty)', error: 'End date is required' },
+    { step: 'Event Details', field: 'Event Name (English)', td1: '(empty)', td2: '"   " (3 spaces)', td3: '', error: 'Event name is required (same for TD1 and TD2)' },
+    { step: 'Event Details', field: 'Event Name (Tamil)', td1: '(empty)', td2: '"   "', td3: '', error: 'Tamil event name is required (same for TD1 and TD2)' },
+    { step: 'Event Details', field: 'Venue (English)', td1: '(empty)', td2: '"   "', td3: '', error: 'Venue is required (same for TD1 and TD2)' },
+    { step: 'Event Details', field: 'Venue (Tamil)', td1: '(empty)', td2: '"   "', td3: '', error: 'Venue (Tamil) is required (same for TD1 and TD2)' },
+    { step: 'Event Details', field: 'City (English)', td1: '(empty)', td2: '"   "', td3: '', error: 'City is required (same for TD1 and TD2)' },
+    { step: 'Event Details', field: 'City (Tamil)', td1: '(empty)', td2: '"   "', td3: '', error: 'City (Tamil) is required (same for TD1 and TD2)' },
+    { step: 'Event Details', field: 'Start Date', td1: '(empty)', td2: '15-12-2026 (valid, TD2 only)', td3: '', error: 'TD1: Start date is required · TD2: — (valid)' },
+    { step: 'Event Details', field: 'End Date', td1: '(empty)', td2: '20-12-2026 (valid, TD2 only)', td3: '', error: 'TD1: End date is required · TD2: — (valid)' },
   ]);
+  addNegNote(
+    'Note: whitespace-only text is trimmed and treated as empty — confirmed live the app does not accept "blank-looking" text as a value, it produces the exact same required-field messages as leaving the fields truly empty.',
+  );
 
-  addSectionRow(neg, 'STEP 1 — Event Details: invalid date range (valid name/venue/city)', 4);
+  addSectionRow(neg, 'STEP 1 — Event Details: invalid date range (name/venue/city valid)', NEG_COLS);
   addDataRows(
     neg,
     [
-      { step: 'Event Details', field: 'Start Date', data: '20-12-2026', error: '—' },
-      { step: 'Event Details', field: 'End Date', data: '15-12-2026 (before Start Date)', error: 'End date must be on or after the start date' },
+      { step: 'Event Details', field: 'Start Date', td1: '20-12-2026', td2: '', td3: '', error: '—' },
+      { step: 'Event Details', field: 'End Date', td1: '15-12-2026 (before Start Date)', td2: '', td3: '', error: 'End date must be on or after the start date' },
     ],
     1,
   );
 
-  addSectionRow(neg, 'STEP 2 — Employees: empty submission (after fixing step 1’s dates)', 4);
+  addSectionRow(
+    neg,
+    'STEP 1 — Event Details: reversed Timings + negative Max tickets per device',
+    NEG_COLS,
+  );
+  addDataRows(
+    neg,
+    [
+      { step: 'Event Details', field: 'Timings Start', td1: '08:00 PM', td2: '', td3: '', error: '—' },
+      { step: 'Event Details', field: 'Timings End', td1: '10:00 AM (before Timings Start)', td2: '', td3: '', error: 'End time must be after the start time' },
+      { step: 'Event Details', field: 'Max tickets per device', td1: '-5', td2: '', td3: '', error: 'Enter a whole number of 1 or more' },
+    ],
+    1,
+  );
+
+  addSectionRow(
+    neg,
+    'STEP 2 — Employees: empty submission (TD1) vs non-empty but badly-formatted (TD2)',
+    NEG_COLS,
+  );
   addDataRows(neg, [
-    { step: 'Add Counter Employee', field: 'Employee First Name', data: '(empty)', error: 'First name is required' },
-    { step: 'Add Counter Employee', field: 'Employee Last Name', data: '(empty)', error: 'Last name is required' },
-    { step: 'Add Counter Employee', field: 'Username', data: '(empty)', error: 'Username is required' },
+    { step: 'Add Counter Employee', field: 'Employee First Name', td1: '(empty)', td2: 'QA (valid)', td3: '', error: 'TD1: First name is required · TD2: — (valid)' },
+    { step: 'Add Counter Employee', field: 'Employee Last Name', td1: '(empty)', td2: 'BadFormat (valid)', td3: '', error: 'TD1: Last name is required · TD2: — (valid)' },
+    { step: 'Add Counter Employee', field: 'Username', td1: '(empty)', td2: 'qabadformat<timestamp> (valid)', td3: '', error: 'TD1: Username is required · TD2: — (valid)' },
     {
       step: 'Add Counter Employee',
       field: 'Password',
-      data: '(empty)',
-      error: 'Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.',
+      td1: '(empty)',
+      td2: '"password" (no uppercase/number/special char)',
+      td3: '',
+      error:
+        'Same message for both: Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.',
     },
-    { step: 'Add Counter Employee', field: 'Mobile Number', data: '(empty)', error: 'Enter a valid 10-digit Indian mobile number' },
+    {
+      step: 'Add Counter Employee',
+      field: 'Mobile Number',
+      td1: '(empty)',
+      td2: '"12345" (5 digits, not 10)',
+      td3: '',
+      error: 'Same message for both: Enter a valid 10-digit Indian mobile number',
+    },
   ]);
+  addNegNote(
+    'Note: TD2 confirms this is real format/complexity validation, not just a required-field check — a non-empty but badly-formatted Password or Mobile Number is rejected with the exact same message as leaving the field empty.',
+  );
 
-  addSectionRow(neg, 'STEP 2 — Employees: uniqueness constraints (verified live against the real app)', 4);
+  addSectionRow(
+    neg,
+    'STEP 2 — Employees: uniqueness — duplicate mobile (TD1) vs duplicate full name (TD2)',
+    NEG_COLS,
+  );
   addDataRows(
     neg,
     [
-      {
-        step: 'Add 2nd Counter Employee',
-        field: 'Mobile Number',
-        data: 'Same mobile number as an employee just added in this same wizard session (e.g. 9123456789 reused)',
-        error: 'Mobile number <number> is already used by another user.',
-      },
-      {
-        step: 'Add 2nd Counter Employee',
-        field: 'Employee First Name + Last Name',
-        data: 'Same full name as an employee just added in this same wizard session (e.g. "QA DupName123456" reused), with a different username and mobile number',
-        error: 'A user named <full name> already exists. Use a different name.',
-      },
+      { step: 'Add 2nd Counter Employee', field: 'Employee First Name', td1: 'QA', td2: 'QA', td3: '', error: '—' },
+      { step: 'Add 2nd Counter Employee', field: 'Employee Last Name', td1: 'DupMobileB<timestamp> (unique)', td2: 'DupName<timestamp> (reused — duplicate trigger)', td3: '', error: 'TD1: — · TD2: A user named "QA DupName<timestamp>" already exists. Use a different name.' },
+      { step: 'Add 2nd Counter Employee', field: 'Username', td1: 'qadupmob2<timestamp> (unique)', td2: 'qadupname2<timestamp> (unique)', td3: '', error: '—' },
+      { step: 'Add 2nd Counter Employee', field: 'Password', td1: 'QaAuto@12345 (valid)', td2: 'QaAuto@12345 (valid)', td3: '', error: '—' },
+      { step: 'Add 2nd Counter Employee', field: 'Mobile Number', td1: 'Same as the 1st employee added (reused — duplicate trigger)', td2: '8-prefixed, unique', td3: '', error: 'TD1: Mobile number <number> is already used by another user. · TD2: —' },
     ],
     1,
   );
-  const empNote = neg.addRow([
-    'Note: both constraints apply across the WHOLE system, not just this event — a name/mobile already used by any existing employee (not only one added in the same session) triggers the same error. The employee that DID get added successfully before the duplicate attempt is only a draft at that point: canceling the wizard discards it completely (confirmed live — it never appears in the real Employees list), so no cleanup is needed unless the event is actually published.',
-  ]);
-  neg.mergeCells(empNote.number, 1, empNote.number, 4);
-  empNote.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
-  empNote.getCell(1).alignment = { wrapText: true, vertical: 'top' };
-
-  addSectionRow(neg, 'STEP 3 — Ticket Pricing: category added with no name', 4);
-  addDataRows(
-    neg,
-    [
-      { step: 'Add Ticket Category', field: 'Name (English)', data: '(empty)', error: 'Enter the English name of every ticket category.' },
-      { step: 'Add Ticket Category', field: 'Name (Tamil) / Prices', data: '(left empty too)', error: 'Same banner — Publish Event is blocked' },
-    ],
-    1,
+  addNegNote(
+    'Note: both constraints apply across the WHOLE system, not just this event — a name/mobile already used by any existing employee (not only one added in the same session) triggers the same error. The 1st employee added successfully before the duplicate attempt is only a draft at that point: canceling the wizard discards it completely (confirmed live — it never appears in the real Employees list), so no cleanup is needed unless the event is actually published.',
   );
 
-  addSectionRow(neg, 'STEP 1 — Event Details: whitespace-only text (valid dates)', 4);
-  addDataRows(neg, [
-    { step: 'Event Details', field: 'Event Name (English) / (Tamil)', data: '"   " (3 spaces)', error: 'Event name is required / Tamil event name is required' },
-    { step: 'Event Details', field: 'Venue (English) / (Tamil)', data: '"   "', error: 'Venue is required / Venue (Tamil) is required' },
-    { step: 'Event Details', field: 'City (English) / (Tamil)', data: '"   "', error: 'City is required / City (Tamil) is required' },
-  ]);
-  const wsNote = neg.addRow([
-    'Note: identical messages to a truly empty submission — confirmed the app trims whitespace before running required-field validation, it does not accept "blank-looking" text as a value.',
-  ]);
-  neg.mergeCells(wsNote.number, 1, wsNote.number, 4);
-  wsNote.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
-  wsNote.getCell(1).alignment = { wrapText: true, vertical: 'top' };
-
-  addSectionRow(neg, 'STEP 1 — Event Details: reversed Timings + negative Max tickets per device', 4);
+  addSectionRow(neg, 'STEP 3 — Ticket Pricing: category added with no name', NEG_COLS);
   addDataRows(
     neg,
     [
-      { step: 'Event Details', field: 'Timings Start', data: '08:00 PM', error: '—' },
-      { step: 'Event Details', field: 'Timings End', data: '10:00 AM (before Timings Start)', error: 'End time must be after the start time' },
-      { step: 'Event Details', field: 'Max tickets per device', data: '-5', error: 'Enter a whole number of 1 or more' },
+      { step: 'Add Ticket Category', field: 'Name (English)', td1: '(empty)', td2: '', td3: '', error: 'Enter the English name of every ticket category.' },
+      { step: 'Add Ticket Category', field: 'Name (Tamil) / Prices', td1: '(left empty too)', td2: '', td3: '', error: 'Same banner — Publish Event is blocked' },
     ],
     1,
   );
 
-  addSectionRow(neg, 'STEP 2 — Employees: non-empty but badly-formatted password/mobile', 4);
+  addSectionRow(
+    neg,
+    'STEP 3 — Ticket Pricing: price boundaries — negative/zero (TD1) vs over-max (TD2); field is type="number" min=0 max=10000 step=1',
+    NEG_COLS,
+  );
   addDataRows(
     neg,
     [
-      {
-        step: 'Add Counter Employee',
-        field: 'Password',
-        data: '"password" (no uppercase/number/special char)',
-        error: 'Password needs at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.',
-      },
-      {
-        step: 'Add Counter Employee',
-        field: 'Mobile Number',
-        data: '"12345" (5 digits, not 10)',
-        error: 'Enter a valid 10-digit Indian mobile number',
-      },
+      { step: 'Ticket Category "Adult"', field: 'Name (English)', td1: 'Adult (valid)', td2: 'Adult (valid)', td3: '', error: '—' },
+      { step: 'Ticket Category "Adult"', field: 'Base Price Mon–Fri', td1: '-50', td2: '99999 (max is 10000)', td3: '', error: 'TD1: Enter both prices (0 or more) for Adult. · TD2: Must be 10000 or less' },
+      { step: 'Ticket Category "Adult"', field: 'Base Price Sat–Sun', td1: '0 (valid on its own)', td2: '100 (valid)', td3: '', error: 'TD1: same banner, triggered by the Mon–Fri field only · TD2: —' },
     ],
     1,
   );
-  const fmtNote = neg.addRow([
-    'Note: every other field (First/Last Name, Username) was filled validly in this test — these are the same messages shown for an empty field, confirming real format/complexity validation rather than just a required check.',
-  ]);
-  neg.mergeCells(fmtNote.number, 1, fmtNote.number, 4);
-  fmtNote.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
-  fmtNote.getCell(1).alignment = { wrapText: true, vertical: 'top' };
-
-  addSectionRow(neg, 'STEP 3 — Ticket Pricing: price boundaries (type="number" min=0 max=10000 step=1)', 4);
-  addDataRows(
-    neg,
-    [
-      { step: 'Ticket Category — negative/zero price', field: 'Base Price Mon–Fri', data: '-50', error: 'Enter both prices (0 or more) for Adult.' },
-      { step: 'Ticket Category — negative/zero price', field: 'Base Price Sat–Sun', data: '0 (valid on its own)', error: 'Same banner — triggered by the Mon–Fri field only' },
-      { step: 'Ticket Category — over-max price', field: 'Base Price Mon–Fri', data: '99999 (max is 10000)', error: 'Must be 10000 or less' },
-      { step: 'Ticket Category — over-max price', field: 'Base Price Sat–Sun', data: '100 (valid)', error: '—' },
-    ],
-    1,
-  );
-  const priceNote = neg.addRow([
+  addNegNote(
     'Note: a negative value is rejected by the browser\'s own number input before the app ever sees it (the field ends up empty), so it is reported as a missing price rather than as "negative" — confirmed live via the field\'s raw value after typing -50. Zero is a genuinely valid price per the message\'s own "(0 or more)" wording.',
-  ]);
-  neg.mergeCells(priceNote.number, 1, priceNote.number, 4);
-  priceNote.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
-  priceNote.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+  );
 
-  addSectionRow(neg, 'STEP 3 — Ticket Pricing: duplicate category name', 4);
+  addSectionRow(
+    neg,
+    'STEP 3 — Ticket Pricing: duplicate category name — Category 1 (TD1) vs Category 2 (TD2)',
+    NEG_COLS,
+  );
   addDataRows(
     neg,
     [
-      { step: 'Ticket Category 1', field: 'Name (English) / (Tamil)', data: 'Adult / Periyavar', error: '—' },
-      { step: 'Ticket Category 2', field: 'Name (English) / (Tamil)', data: 'Adult (same English name) / Periyavar Dup', error: 'Adult is added twice.' },
+      { step: 'Add Ticket Category', field: 'Name (English)', td1: 'Adult', td2: 'Adult (same English name — duplicate trigger)', td3: '', error: 'Adult is added twice.' },
+      { step: 'Add Ticket Category', field: 'Name (Tamil)', td1: 'Periyavar', td2: 'Periyavar Dup', td3: '', error: '—' },
+      { step: 'Add Ticket Category', field: 'Base Price Mon–Fri / Sat–Sun', td1: '100 / 120 (valid)', td2: '50 / 60 (valid)', td3: '', error: '—' },
     ],
     1,
   );
-  const dupNote = neg.addRow([
+  addNegNote(
     'Note: both categories had otherwise-valid prices in this test, isolating the duplicate-name check on its own — when a price error (e.g. over-max) is also present on the same publish attempt, only the price error banner shows, which can make the duplicate-name check look untested if the two are combined.',
-  ]);
-  neg.mergeCells(dupNote.number, 1, dupNote.number, 4);
-  dupNote.getCell(1).font = { italic: true, size: 8.5, color: { argb: 'FF52605C' } };
-  dupNote.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+  );
 
-  addSectionRow(neg, 'EXPECTED RESULT', 4);
+  addSectionRow(neg, 'EXPECTED RESULT', NEG_COLS);
   const negResultRow = neg.addRow({
     step: 'Overall',
     field: '—',
-    data: 'Wizard never advances past step 1 while dates are invalid; never reaches the detail page',
+    td1: 'Wizard never advances past the step with invalid data; never reaches the detail page',
+    td2: '',
+    td3: '',
     error: 'No event, employee or ticket category is ever created — nothing to clean up',
   });
   negResultRow.eachCell((c) => {
