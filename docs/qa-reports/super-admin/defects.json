@@ -168,5 +168,21 @@
     "expected": "An HSN/SAC code should be validated for a plausible numeric format, consistent with how the adjacent GSTIN field is validated (\"Enter a valid 15-character GSTIN, e.g. 33AAAAA0000A1Z5\" is shown for a bad GSTIN).",
     "actual": "No validation error of any kind — the symbols-only value is accepted and genuinely SAVED to the live settings record (\"Tax settings saved\" toast shown, value persists after reload). Discovered live while testing: an exploratory check expecting this to be blocked like GSTIN instead silently saved, requiring an immediate manual restore of the original value (999692).",
     "impact": "A meaningless HSN/SAC Code could end up on real GST filings/reports — this value feeds the GST-ready summary report used for tax filing (Reports > GST Reports), so an invalid code here has downstream compliance impact, not just cosmetic."
+  },
+  {
+    "id": "DEF-011",
+    "title": "Sub Admin Dashboard heading wrongly reads \"Super Admin Dashboard\"",
+    "module": "Dashboard (Sub Admin)",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "Log in as a Sub Admin account (not Super Admin)",
+      "Land on the Sub Admin's own dashboard at /sub/dashboard"
+    ],
+    "expected": "A heading that identifies this as the Sub Admin's own dashboard, e.g. \"Sub Admin Dashboard\".",
+    "actual": "The page heading reads \"Super Admin Dashboard\" — copy-pasted from the Super Admin portal's own dashboard, which shows the identical text at its own /sa/dashboard route. Confirmed live on a real Sub Admin account.",
+    "impact": "Cosmetic, but could confuse a Sub Admin user about which role/portal they're actually using — same category of copy-paste mislabeling as DEF-002."
   }
 ]

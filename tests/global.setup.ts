@@ -25,7 +25,12 @@ setup('authenticate as sub-admin', async ({ page }) => {
 
   const loginPage = new LoginPage(page);
   await loginPage.login(env.SUB_ADMIN_USERNAME, env.SUB_ADMIN_PASSWORD);
-  await loginPage.expectLoginSuccess(/\/sa\/dashboard/);
+  // Sub Admin lands on /sub/dashboard, NOT /sa/dashboard like Super Admin — confirmed live, a
+  // distinct route for the role, not just a shared dashboard with a different sidebar. A brand
+  // new Sub Admin's FIRST login instead redirects to /change-password (a one-time forced
+  // password reset) — that step has already been completed once for this account by hand, so
+  // ongoing automated logins go straight to the dashboard like this.
+  await loginPage.expectLoginSuccess(/\/sub\/dashboard/);
 
   await page.context().storageState({ path: config.storageStatePath! });
 });

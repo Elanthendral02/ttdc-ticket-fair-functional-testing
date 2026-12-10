@@ -8,10 +8,12 @@ import { DevicesPage } from '../pages/admin/devices.page';
 import { TaxSettingsPage } from '../pages/admin/tax-settings.page';
 import { ReportsPage } from '../pages/admin/reports.page';
 import { GateEntriesPage } from '../pages/admin/gate-entries.page';
+import { SubAdminDashboardPage } from '../pages/sub-admin/dashboard.page';
 
 interface PageObjectFixtures {
   loginPage: LoginPage;
   superAdminDashboardPage: SuperAdminDashboardPage;
+  subAdminDashboardPage: SubAdminDashboardPage;
   eventsPage: EventsPage;
   createEventPage: CreateEventPage;
   eventDetailPage: EventDetailPage;
@@ -29,6 +31,9 @@ export const test = base.extend<PageObjectFixtures>({
   },
   superAdminDashboardPage: async ({ page }, use) => {
     await use(new SuperAdminDashboardPage(page));
+  },
+  subAdminDashboardPage: async ({ page }, use) => {
+    await use(new SubAdminDashboardPage(page));
   },
   eventsPage: async ({ page }, use) => {
     await use(new EventsPage(page));

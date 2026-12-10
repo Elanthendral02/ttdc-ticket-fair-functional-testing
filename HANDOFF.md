@@ -18,7 +18,9 @@ portal**, against a live QA environment at `https://demo.skeintech.com:5019` (lo
 
 **100 tests passing, 2 failing (pre-existing app changes, not test bugs — see below), 1
 intentionally blocked, 103 total** (`tests/auth/login.spec.ts` + all of `tests/super-admin/*.spec.ts`), run
-via `npm run role:super-admin`-style commands (see "Running tests" below). Modules covered:
+via `npm run role:super-admin`-style commands (see "Running tests" below) — this is what the QA
+report (below) tracks. Separately, **`tests/sub-admin/*.spec.ts` now has 4 passing tests** (run via
+`--project=sub-admin`), not yet folded into that report — see "Sub Admin role" below. Modules covered:
 
 | Module             | Spec file                                | Notes                                                                        |
 | ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------- |
@@ -99,9 +101,44 @@ separate Cash and Online tiles; Events' "Over" status tab was renamed "Completed
 actioned — ask the user before touching these. (A 3rd, Tax Settings' "Pricing Mode" selector being
 removed, is no longer tracked as a failure — the stale assertion was updated instead, see above.)
 
+**Sub Admin role is now unblocked and has its first module covered.** A real, PERSISTENT test
+account exists (`qa_sub_admin` — real credentials are in `env/.env.qa`, gitignored, never commit
+them; unlike every other QA-AUTO test identity in this project, this one is meant to stay forever,
+not be deactivated after a test run). Key things learned setting it up, which the next "module by
+module" session needs:
+
+- A brand-new Sub Admin's FIRST login redirects to `/change-password` (a one-time forced password
+  reset, "Set your password" screen) instead of the dashboard — already completed once by hand for
+  this account, so `global.setup.ts`'s `authenticate as sub-admin` step now logs straight in.
+- Sub Admin lands on `/sub/dashboard`, a genuinely DIFFERENT route from Super Admin's
+  `/sa/dashboard` — not just the same dashboard with a different sidebar. Confirmed live that
+  EVERY module mirrors this 1:1: Events → `/sub/events`, Employees → `/sub/employees`, Devices →
+  `/sub/devices`, Reports → `/sub/reports/...`, Payment Lookup → `/sub/payment-lookup`, GST/Tax
+  Settings → `/sub/tax-settings`, Settlements → `/sub/settlements`. This means most existing
+  `src/pages/admin/*.page.ts` classes are likely adaptable for Sub Admin with a parameterized base
+  path, rather than needing a full rewrite per module — worth deciding on a shared pattern before
+  building out the next module, rather than copy-pasting `src/pages/sub-admin/dashboard.page.ts`
+  (the first one, built standalone) repeatedly.
+- `SidebarComponent` is already fully reusable as-is — it matches links by accessible name, not by
+  href, so it works correctly for Sub Admin's restricted sidebar without any changes (absent links
+  like `subAdminsLink`/`auditLogLink`/`generalSettingsLink` simply resolve to 0 matches, which is
+  exactly what a "this is hidden for Sub Admin" test wants to assert).
+- This account's sidebar shows: Dashboard, Events, Employees, Devices, Reports, Gate Entries,
+  Payment Lookup, GST/Tax Settings, Settlements — notably Devices/Payment Lookup/Settlements are
+  visible despite not being rows in the Create Sub Admin dialog's own Access grid, suggesting
+  those 3 are always-on for every Sub Admin rather than permission-gated like the rest.
+- **First module done: Dashboard** (`tests/sub-admin/dashboard.spec.ts`, `@sub-admin` project) —
+  4 tests: loads at its own route, sidebar hides Super-Admin-only sections, sidebar exposes the
+  granted modules, and a known-defect lock for **DEF-011** (dashboard heading wrongly reads "Super
+  Admin Dashboard" — a copy-paste mislabel, same category as DEF-002).
+- Not yet folded into the main QA report (`docs/qa-reports/super-admin/`) — that pipeline's MODULES
+  table in `2-build-testcases.js` only maps `super-admin\*.spec.ts` + `auth\login.spec.ts` files,
+  and the report itself is branded/scoped "Super Admin portal." Ask the user whether Sub Admin
+  tests should get their own report or be folded into this one before regenerating it next time.
+
 **Not covered yet** (see "What's next" below): Payment Lookup, Settlements, Audit Log, General
-Settings, Sub Admin role, Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites, Customer/public
-site.
+Settings, remaining Sub Admin modules (Events/Employees/Devices/Reports/GST-Tax-Settings/etc. — see
+above), Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites, Customer/public site.
 
 ## Architecture
 
@@ -162,6 +199,9 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
 - **DEF-010** (Minor): GST/Tax Settings' HSN/SAC Code has no format validation at all — unlike the
   adjacent GSTIN field (which correctly validates), HSN/SAC silently saves literally any text
   (confirmed live with `"!!!"`). Feeds the GST Reports filing summary, so has compliance impact.
+- **DEF-011** (Minor): the Sub Admin's own dashboard (`/sub/dashboard`) shows the heading "Super
+  Admin Dashboard" — copy-pasted from the Super Admin portal's dashboard. Same category of mislabel
+  as DEF-002.
 
 ## Gotchas already paid for — read before touching related code
 
@@ -207,8 +247,8 @@ A shareable, self-contained report for the dev team: open `index.html` directly 
 (no server needed). Four tabs at the bottom like spreadsheet sheets: **Summary** (stats,
 module/severity breakdown), **Test Cases** (every test — Test ID, module, test data, expected
 vs. actual, status, priority, severity, linked defect, screenshot — searchable/filterable),
-**Screenshots** (one evidence capture per test, click for full-size), **Defect Log** (the 3
-defects above, with steps to reproduce, cross-linked back to the test cases that found them).
+**Screenshots** (one evidence capture per test, click for full-size), **Defect Log** (every defect
+above, with steps to reproduce, cross-linked back to the test cases that found them).
 Also included: `Super-Admin-Test-Data.xlsx` (same data as an Excel workbook) and `pw-report/`
 (Playwright's own built-in HTML trace report from the same run).
 
@@ -224,10 +264,13 @@ should always have it back to `'only-on-failure'` at rest.
 
 ## What's next (in roughly the order the user has been asking for things)
 
-1. More Super Admin modules: Payment Lookup, Settlements, Audit Log, General Settings
-2. Full creation flows for Sub Admins and Employees (currently validation-only, same pattern as
-   the Events full-creation test — fill form, submit, assert, then clean up)
-3. Sub Admin role (permission-limited portal) — credentials still placeholder in `env/.env.qa`
+1. **Sub Admin role, module by module** — account + login + first module (Dashboard) done, see
+   above. Remaining: Events, Employees, Devices, Reports, Gate Entries, Payment Lookup, GST/Tax
+   Settings, Settlements. Decide the page-object reuse pattern (parameterized base path vs. a
+   parallel `src/pages/sub-admin/` tree) before the 2nd module, not after several more are built.
+2. More Super Admin modules: Payment Lookup, Settlements, Audit Log, General Settings
+3. ~~Full creation flows for Sub Admins and Employees~~ — **done**: both have full positive/
+   negative Create coverage now (Sub Admins: 13 tests, Employees: 21 tests, see above).
 4. Counter app and Gate app — **no URLs yet**, user explicitly deferred these; ask before
    guessing at URLs
 5. Cross-cutting suites: `rbac`, `e2e`, `a11y` (folders scaffolded, empty)
