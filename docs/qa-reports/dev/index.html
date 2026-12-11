@@ -230,6 +230,60 @@
     font-weight: 700;
   }
   .dev-note-val { font-size: 12.5px; color: var(--ink); }
+  select.chip {
+    appearance: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    padding: 3px 22px 3px 10px;
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 9px 9px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 3l4 4 4-4' fill='none' stroke='%2352605C' stroke-width='1.4'/%3E%3C/svg%3E");
+  }
+  select.chip:hover { border-color: currentColor; }
+  select.chip:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .dev-note-edit {
+    width: 100%;
+    margin-top: 4px;
+    min-height: 50px;
+    resize: vertical;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+  .dev-note-edit:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .edit-bar {
+    max-width: 1180px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .edit-bar.hidden { display: none; }
+  .edit-bar button {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 7px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+  }
+  .edit-bar button.secondary { background: transparent; color: var(--accent); }
+  .edit-bar button:hover { filter: brightness(1.08); }
+  .unsaved-count { font-family: var(--font-mono); color: var(--accent-ink); font-weight: 700; }
   .chip.sev-critical { background: var(--crit-soft); color: var(--crit); }
   .chip.sev-major { background: var(--major-soft); color: var(--major); }
   .chip.sev-minor { background: var(--minor-soft); color: var(--minor); }
@@ -527,9 +581,11 @@
   <section class="sheet" data-sheet="defects">
     <div class="sheet-head">
       <h2>Defect Log</h2>
-      <p>Findings raised during this execution. Each is linked back to the test case(s) that surfaced it. Status is
-      set by the dev team (Open &rarr; In Progress &rarr; Fixed &rarr; Closed, or Not a Bug) &mdash; filter to
-      <b>Fixed</b> to see what's ready for the test team to retest.</p>
+      <p>Findings raised during this execution. Each is linked back to the test case(s) that surfaced it. The
+      <b>Status</b> dropdown on every card is editable right here (Open &rarr; In Progress &rarr; Fixed &rarr;
+      Closed, or Not a Bug) &mdash; filter to <b>Fixed</b> to see what's ready for the test team to retest. Edits
+      only live in this browser tab until you download and hand back the updated file (see below) &mdash; this is a
+      plain local file with no server, so that's the only way a change here reaches anyone else.</p>
     </div>
     <div class="toolbar">
       <input type="text" id="defect-search" placeholder="Search defect ID, title, module...">
@@ -537,6 +593,13 @@
         <option value="">All statuses</option>
       </select>
       <span class="result-count" id="defect-result-count"></span>
+    </div>
+    <div class="edit-bar hidden" id="edit-bar">
+      <span><span class="unsaved-count" id="unsaved-count">0</span> unsaved change(s) in this tab.</span>
+      <button id="download-html-btn" type="button">Download updated index.html</button>
+      <button id="download-json-btn" type="button" class="secondary">Download updated defects.json</button>
+      <span style="color:var(--ink-soft);">Replace both files in <code>docs/qa-reports/dev/</code> and commit &mdash;
+      downloading only the .html will be overwritten the next time the report is regenerated from defects.json.</span>
     </div>
     <div id="defect-log-list"></div>
   </section>
@@ -3538,9 +3601,24 @@
     'Not a Bug': 'status-notabug',
     Closed: 'status-pass',
   };
-  function defectStatusChip(status) {
-    const cls = DEFECT_STATUS_CLASS[status] || 'status-notabug';
-    return `<span class="chip ${cls}">${escapeHtml(status)}</span>`;
+  function renderDefectStatusBreakdown() {
+    const statusColor = {
+      Open: 'var(--fail)',
+      'In Progress': 'var(--blocked)',
+      Fixed: 'var(--accent)',
+      'Not a Bug': 'var(--ink-faint)',
+      Closed: 'var(--pass)',
+    };
+    const statusCounts = {};
+    for (const d of DEFECTS) statusCounts[d.status] = (statusCounts[d.status] || 0) + 1;
+    const statusesPresent = DEFECT_STATUS_ORDER.filter(s => statusCounts[s])
+      .concat(Object.keys(statusCounts).filter(s => !DEFECT_STATUS_ORDER.includes(s)));
+    document.getElementById('defect-status-breakdown').innerHTML = statusesPresent.map(s => `
+      <div class="sev-item">
+        <span class="sev-dot" style="background:${statusColor[s] || 'var(--ink-faint)'}"></span>
+        <span class="sev-name">${escapeHtml(s)}</span>
+        <span class="sev-count">${statusCounts[s]}</span>
+      </div>`).join('') || '<p style="color:var(--ink-faint); font-size:12.5px;">No defects logged.</p>';
   }
 
   const ROLE_ORDER = ['Super Admin', 'Sub Admin', 'Counter', 'Customer App'];
@@ -3608,24 +3686,7 @@
       }).join('')}
     `).join('');
 
-    // status breakdown (defects) — the dev-team-editable lifecycle field, see DEFECT_STATUS_ORDER
-    const statusColor = {
-      Open: 'var(--fail)',
-      'In Progress': 'var(--blocked)',
-      Fixed: 'var(--accent)',
-      'Not a Bug': 'var(--ink-faint)',
-      Closed: 'var(--pass)',
-    };
-    const statusCounts = {};
-    for (const d of DEFECTS) statusCounts[d.status] = (statusCounts[d.status] || 0) + 1;
-    const statusesPresent = DEFECT_STATUS_ORDER.filter(s => statusCounts[s])
-      .concat(Object.keys(statusCounts).filter(s => !DEFECT_STATUS_ORDER.includes(s)));
-    document.getElementById('defect-status-breakdown').innerHTML = statusesPresent.map(s => `
-      <div class="sev-item">
-        <span class="sev-dot" style="background:${statusColor[s] || 'var(--ink-faint)'}"></span>
-        <span class="sev-name">${escapeHtml(s)}</span>
-        <span class="sev-count">${statusCounts[s]}</span>
-      </div>`).join('') || '<p style="color:var(--ink-faint); font-size:12.5px;">No defects logged.</p>';
+    renderDefectStatusBreakdown();
 
     // severity breakdown (defects)
     const sevOrder = ['Critical', 'Major', 'Minor'];
@@ -3821,11 +3882,11 @@
     `).join('');
 
     const statusSel = document.getElementById('defect-status-filter');
-    const presentStatuses = [...new Set(DEFECTS.map(d => d.status))];
-    const orderedStatuses = DEFECT_STATUS_ORDER.filter(s => presentStatuses.includes(s))
-      .concat(presentStatuses.filter(s => !DEFECT_STATUS_ORDER.includes(s)));
-    statusSel.innerHTML = '<option value="">All statuses</option>' + orderedStatuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    // Lists every possible status, not just ones currently in use — editing can introduce a
+    // status (e.g. "In Progress") that no defect had when the page first loaded.
+    statusSel.innerHTML = '<option value="">All statuses</option>' + DEFECT_STATUS_ORDER.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
     applyDefectFilters();
+    wireDefectEditors();
   }
 
   function applyDefectFilters() {
@@ -3848,6 +3909,111 @@
   document.getElementById('defect-search').addEventListener('input', applyDefectFilters);
   document.getElementById('defect-status-filter').addEventListener('change', applyDefectFilters);
 
+  // =====================================================================
+  // IN-BROWSER DEFECT EDITING — no server, so nothing here is saved anywhere
+  // until a viewer downloads the updated file(s) and replaces them in the repo.
+  // =====================================================================
+  const EDITED_IDS = new Set();
+
+  function updateEditBar() {
+    document.getElementById('unsaved-count').textContent = EDITED_IDS.size;
+    document.getElementById('edit-bar').classList.toggle('hidden', EDITED_IDS.size === 0);
+  }
+
+  // renderDefects() runs once at load, so these listeners live for the page's lifetime —
+  // filtering only toggles display, it never rebuilds this markup (see applyDefectFilters).
+  function wireDefectEditors() {
+    document.querySelectorAll('[data-status-edit]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const d = DEFECTS.find(x => x.id === sel.dataset.id);
+        if (!d) return;
+        d.status = sel.value;
+        sel.className = 'chip ' + (DEFECT_STATUS_CLASS[d.status] || 'status-fail');
+        const card = sel.closest('.defect-card');
+        if (card) {
+          card.dataset.status = d.status;
+          card.dataset.search = (d.id + ' ' + d.title + ' ' + d.module + ' ' + d.status).toLowerCase();
+        }
+        EDITED_IDS.add(d.id);
+        updateEditBar();
+        applyDefectFilters();
+        renderDefectStatusBreakdown();
+      });
+    });
+    document.querySelectorAll('[data-devnote-edit]').forEach(ta => {
+      let lastSaved = ta.value;
+      ta.addEventListener('blur', () => {
+        if (ta.value === lastSaved) return;
+        lastSaved = ta.value;
+        const d = DEFECTS.find(x => x.id === ta.dataset.id);
+        if (!d) return;
+        d.devNote = ta.value;
+        EDITED_IDS.add(d.id);
+        updateEditBar();
+      });
+    });
+  }
+
+  // Same key order as the real defects.json, for clean diffs when a reviewer compares files.
+  function serializeDefectsForExport() {
+    return DEFECTS.map(d => {
+      const out = {
+        id: d.id,
+        title: d.title,
+        module: d.module,
+        linkedTests: d.linkedTests,
+        severity: d.severity,
+        priority: d.priority,
+        status: d.status,
+        steps: d.steps,
+        expected: d.expected,
+        actual: d.actual,
+        impact: d.impact,
+      };
+      if (d.devNote) out.devNote = d.devNote;
+      return out;
+    });
+  }
+
+  function triggerDownload(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  document.getElementById('download-json-btn').addEventListener('click', () => {
+    triggerDownload('defects.json', JSON.stringify(serializeDefectsForExport(), null, 2), 'application/json');
+  });
+
+  document.getElementById('download-html-btn').addEventListener('click', () => {
+    const html = document.documentElement.outerHTML;
+    const marker = '<script id="defects-data" type="application/json">';
+    const startIdx = html.indexOf(marker) + marker.length;
+    const closeTag = '<' + '/script>';
+    const endIdx = startIdx >= marker.length ? html.indexOf(closeTag, startIdx) : -1;
+    if (startIdx < marker.length || endIdx < 0) {
+      alert('Could not find the defects data block in this page — export failed. The Status/Dev Note edits are still here; try again or use "Download updated defects.json" instead.');
+      return;
+    }
+    // \\u003c (not a literal "<") so a "</script" inside any defect's text can't prematurely
+    // close this script tag when the browser re-parses the downloaded file — JSON.parse restores it.
+    const updatedJson = JSON.stringify(serializeDefectsForExport(), null, 2).replace(/</g, '\\u003c');
+    const newHtml = '<!doctype html>\n' + html.slice(0, startIdx) + updatedJson + html.slice(endIdx);
+    triggerDownload('index.html', newHtml, 'text/html');
+  });
+
+  function defectStatusSelectHtml(d) {
+    const cls = DEFECT_STATUS_CLASS[d.status] || 'status-fail';
+    const opts = DEFECT_STATUS_ORDER.map(s => `<option value="${escapeHtml(s)}" ${s === d.status ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+    return `<select class="chip ${cls}" data-status-edit data-id="${escapeHtml(d.id)}" aria-label="Status for ${escapeHtml(d.id)}">${opts}</select>`;
+  }
+
   function defectCardHtml(d) {
     const search = (d.id + ' ' + d.title + ' ' + d.module + ' ' + d.status).toLowerCase();
     return `
@@ -3857,7 +4023,7 @@
           <h3>${escapeHtml(d.title)}</h3>
           ${sevChip(d.severity)}
           ${prioChip(d.priority)}
-          ${defectStatusChip(d.status)}
+          ${defectStatusSelectHtml(d)}
         </div>
         <div style="font-size:12.5px; color:var(--ink-soft);">Module: <b style="color:var(--ink)">${escapeHtml(d.module)}</b></div>
         <div class="defect-grid">
@@ -3878,7 +4044,10 @@
             <div class="field-val">${escapeHtml(d.impact)}</div>
           </div>
         </div>
-        ${d.devNote ? `<div class="dev-note"><div class="dev-note-lbl">Dev note</div><div class="dev-note-val">${escapeHtml(d.devNote)}</div></div>` : ''}
+        <div class="dev-note">
+          <div class="dev-note-lbl">Dev note (retest instructions, build ref, or why it's not a bug)</div>
+          <textarea class="dev-note-edit" data-devnote-edit data-id="${escapeHtml(d.id)}" placeholder="e.g. Fixed in build 2026.12.11 — please retest.">${escapeHtml(d.devNote || '')}</textarea>
+        </div>
         <div style="margin-top:12px;">
           <div class="field-lbl">Linked test case(s)</div>
           <div class="defect-links">
@@ -3908,6 +4077,9 @@
   renderTestCases();
   renderScreenshots();
   renderDefects();
+  // Resets the edit banner to hidden regardless of whatever state got baked into a downloaded
+  // copy's static markup at export time (see download-html-btn) — EDITED_IDS always starts empty.
+  updateEditBar();
   showSheet('summary', { noScroll: true });
 })();
 </script>
