@@ -31,14 +31,17 @@ forward now that testing has moved to dev (see below), kept for reference/compar
 
 ## dev/ — dev environment (`fts-dev.emeetify.com`)
 
-The full Super Admin AND Sub Admin suite, run against the new dev environment, which the team
-has since adopted as the active test target. Sub Admin is at full test-count parity with Super
-Admin wherever its permissions allow it (e.g. Events and Employees both have 31/21 tests on
-either side of the role). 181 test cases: 178 passed, 2 failed (the same pre-existing app
-differences as QA — Dashboard's Cash/UPI tile split, Events' "Over" tab renamed "Completed"), 1
-blocked. 12 defects tracked, 11 Open / 1 Closed (DEF-002's wrong validation message, confirmed
-fixed on dev but still open on QA — kept for cross-reference). Same file layout as
-`super-admin/`, just named `Dev-Test-Data.xlsx` instead.
+The full Super Admin, Sub Admin AND public customer booking site (`/shop`) suite, run against
+the new dev environment, which the team has since adopted as the active test target. Sub Admin
+is at full test-count parity with Super Admin wherever its permissions allow it (e.g. Events and
+Employees both have 31/21 tests on either side of the role). 189 test cases: 186 passed, 2 failed
+(the same pre-existing app differences as QA — Dashboard's Cash/UPI tile split, Events' "Over"
+tab renamed "Completed"), 1 blocked. 15 defects tracked, 14 Open / 1 Closed (DEF-002's wrong
+validation message, confirmed fixed on dev but still open on QA — kept for cross-reference); the
+3 newest (DEF-013/014/015) were found testing the public booking flow — see `HANDOFF.md`'s
+"Public booking role" section for the full story, including why this environment now has several
+permanent, undeletable `QA-AUTO` test events as a result. Same file layout as `super-admin/`,
+just named `Dev-Test-Data.xlsx` instead.
 
 **This is the report to keep regenerating** as new tests/modules are added — see
 `HANDOFF.md`'s "The dev report" section for the exact commands.

@@ -51,6 +51,8 @@ const MODULES = {
   'sub-admin\\reports.spec.ts': { code: 'SUBRPT', name: 'Reports (Sub Admin)' },
   'sub-admin\\settlements.spec.ts': { code: 'SUBSET', name: 'Settlements (Sub Admin)' },
   'sub-admin\\tax-settings.spec.ts': { code: 'SUBTAX', name: 'GST / Tax Settings (Sub Admin)' },
+  'public\\shop.spec.ts': { code: 'PUBSHOP', name: 'Public Shop' },
+  'public\\booking.spec.ts': { code: 'PUBBOOK', name: 'Public Booking' },
 };
 
 // "<file>::<spec title>" -> hand-authored metadata. Never put a real credential in testData —
@@ -1012,6 +1014,56 @@ const META = {
     actualOverride: 'No Save Settings button exists anywhere on the page for Sub Admin — an alert reads "Only the Super Admin can change GST / tax settings." Fields remain interactively editable in the DOM (not disabled), but there is no way to ever submit a change — the Access grid\'s Edit checkbox for this module has no actual effect.',
     priority: 'Low', severity: 'Minor',
     defectId: 'DEF-012',
+  },
+
+  'public\\shop.spec.ts::loads with the events listing and search box': {
+    testData: 'Navigate to /shop as a guest (no login)',
+    expected: '"Current & Upcoming Events" heading and the search box are visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+
+  'public\\booking.spec.ts::DEF-013: a Completed event has no delete action anywhere in the admin UI': {
+    testData: 'Navigate to the permanent "QA-AUTO Ended Check" fixture\'s own /sa/events/{id} page as Super Admin',
+    expected: 'Super Admin should be able to delete any event they have authority over.',
+    actualOverride: 'The page shows "This event has ended. Nothing can be changed." with no Delete button anywhere — confirmed by actually creating a fully-past event to test this, which left 2 permanent undeletable events in this environment.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-013',
+  },
+  'public\\booking.spec.ts::DEF-014: an Ongoing (started) event has no delete action either, only Edit': {
+    testData: 'Navigate to the permanent "QA-AUTO Public Ongoing SuperAdmin" fixture\'s own /sa/events/{id} page as Super Admin',
+    expected: 'Super Admin should be able to delete an Ongoing event, since it is not yet fully Completed (DEF-013).',
+    actualOverride: 'The page shows "This event has started..." with only an Edit button, no Delete — confirmed by creating two Ongoing fixtures to test this, which are now permanent for the same reason as DEF-013.',
+    priority: 'Low', severity: 'Minor',
+    defectId: 'DEF-014',
+  },
+  'public\\booking.spec.ts::an ended event is not listed on the public shop and its detail page redirects away': {
+    testData: 'Permanent "QA-AUTO Ended Check" fixture (fully past dates)',
+    expected: 'Not listed on /shop; direct /shop/events/{id} navigation either shows a closed state or redirects — some graceful handling, not an error.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'public\\booking.spec.ts::ongoing event (Super Admin fixture): past visit days closed, today onward open, bookable to Review & Pay': {
+    testData: 'Permanent "QA-AUTO Public Ongoing SuperAdmin" fixture (Dec 8-20 2026, today Dec 11) — select an open visit day, add 2 Adult tickets',
+    expected: 'Listed on shop with its own banner image; detail page Dates/Timings/Venue match exactly; calendar shows 8-10 Dec closed (past) and 11 Dec onward open; reaches Review & Pay with the correct total for 2 Adult tickets and a working payment-gateway selection.',
+    priority: 'High', severity: 'Major',
+  },
+  'public\\booking.spec.ts::ongoing event (Sub Admin fixture): shows up identically on the public shop, bookable to Review & Pay': {
+    testData: 'Permanent "QA-AUTO PERMANENT Ongoing Fixture (Sub Admin)" (Dec 8-20 2026, 12pm-8pm) — select an open visit day, add 1 Adult ticket',
+    expected: 'A Sub-Admin-created event shows up on the public shop identically to a Super-Admin-created one — same banner/venue/dates behavior; reaches Review & Pay with the correct total.',
+    priority: 'High', severity: 'Major',
+  },
+  'public\\booking.spec.ts::Super Admin: fully future dates are all open for booking': {
+    testData: 'Fresh event created and published as Super Admin, Dec 20-25 2026 (fully future), with banner/description/1 Counter employee/1 Adult ticket category — deleted again immediately after assertions (safe: not yet started)',
+    expected: 'The page is titled "Current & Upcoming Events" — a correctly Upcoming event should appear in that listing.',
+    actualOverride: 'Not listed on /shop at all (confirmed not a timing delay — checked immediately and after several reloads) — but IS fully reachable/bookable via its own direct URL: Dates/Timings/Venue match, all 6 calendar days are open (all in the future), reaches Review & Pay with the correct total.',
+    priority: 'High', severity: 'Major',
+    defectId: 'DEF-015',
+  },
+  'public\\booking.spec.ts::Sub Admin: fully future dates are all open for booking': {
+    testData: 'Fresh event created and published as Sub Admin, Dec 20-25 2026 (fully future), with banner/description/1 Counter employee/1 Adult ticket category — deleted again immediately after assertions (safe: not yet started)',
+    expected: 'Same as the Super Admin upcoming test — a correctly Upcoming event should appear in the "Current & Upcoming Events" listing.',
+    actualOverride: 'Same DEF-015 gap as the Super Admin upcoming test, confirming a Sub-Admin-created Upcoming event is affected identically — absent from the shop listing, but fully bookable via direct URL.',
+    priority: 'High', severity: 'Major',
+    defectId: 'DEF-015',
   },
 };
 

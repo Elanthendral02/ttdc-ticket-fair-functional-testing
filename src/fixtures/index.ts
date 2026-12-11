@@ -17,6 +17,9 @@ import { SubAdminReportsPage } from '../pages/sub-admin/reports.page';
 import { SubAdminGateEntriesPage } from '../pages/sub-admin/gate-entries.page';
 import { PaymentLookupPage } from '../pages/sub-admin/payment-lookup.page';
 import { SettlementsPage } from '../pages/sub-admin/settlements.page';
+import { ShopPage } from '../pages/public/shop.page';
+import { PublicEventDetailPage } from '../pages/public/event-detail.page';
+import { BookingWizardPage } from '../pages/public/booking-wizard.page';
 
 interface PageObjectFixtures {
   loginPage: LoginPage;
@@ -40,6 +43,9 @@ interface PageObjectFixtures {
   subAdminGateEntriesPage: SubAdminGateEntriesPage;
   paymentLookupPage: PaymentLookupPage;
   settlementsPage: SettlementsPage;
+  shopPage: ShopPage;
+  publicEventDetailPage: PublicEventDetailPage;
+  bookingWizardPage: BookingWizardPage;
 }
 
 export const test = base.extend<PageObjectFixtures>({
@@ -105,6 +111,15 @@ export const test = base.extend<PageObjectFixtures>({
   },
   settlementsPage: async ({ page }, use) => {
     await use(new SettlementsPage(page));
+  },
+  shopPage: async ({ page }, use) => {
+    await use(new ShopPage(page));
+  },
+  publicEventDetailPage: async ({ page }, use) => {
+    await use(new PublicEventDetailPage(page));
+  },
+  bookingWizardPage: async ({ page }, use) => {
+    await use(new BookingWizardPage(page));
   },
 });
 

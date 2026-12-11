@@ -18,15 +18,19 @@ before assuming QA is still the active target. Both env files are gitignored, ne
 
 ## Current status
 
-**Sub Admin role now has full module coverage AND full test-count parity with Super Admin** —
-every module Sub Admin has access to mirrors Super Admin's own test depth 1:1 (same scenarios,
-same count), not a trimmed smoke subset. Running the whole suite against the active **dev**
-environment (`TEST_ENV=dev`, `--project=super-admin --project=auth --project=sub-admin`):
-**178 passing, 2 failing (the same pre-existing app differences documented below), 1
-intentionally blocked, 181 total.** This is what `docs/qa-reports/dev/` tracks — see "The dev
-report" further down. The frozen `docs/qa-reports/super-admin/` (QA environment) snapshot still
-shows its own older counts (104/2/1/107, Super Admin + the first Sub Admin module only) — don't
-confuse the two; QA is no longer regenerated.
+**Sub Admin role has full module coverage AND full test-count parity with Super Admin**, and the
+**public customer booking site (`/shop`) now has its first coverage too** — every module Sub
+Admin has access to mirrors Super Admin's own test depth 1:1 (same scenarios, same count), not a
+trimmed smoke subset. Running the whole suite against the active **dev** environment
+(`TEST_ENV=dev`, `--project=super-admin --project=auth --project=sub-admin --project=public`,
+**use `--workers=1` or `--workers=2` for a clean run** — the public project's write tests add
+more contention and flake more easily at the default worker count, see "Public booking role"
+below): **186 passing, 2 failing (the same pre-existing app differences documented below), 1
+intentionally blocked, 189 total.** This is what
+`docs/qa-reports/dev/` tracks — see "The dev report" further down. The frozen
+`docs/qa-reports/super-admin/` (QA environment) snapshot still shows its own older counts
+(104/2/1/107, Super Admin + the first Sub Admin module only) — don't confuse the two; QA is no
+longer regenerated.
 
 Modules covered (role column shows which portal; Sub Admin reuses the identical components at
 `/sub/*` instead of `/sa/*` — see "Sub Admin role" below for how):
@@ -51,6 +55,8 @@ Modules covered (role column shows which portal; Sub Admin reuses the identical 
 | Payment Lookup (SubAdmin)   | `tests/sub-admin/payment-lookup.spec.ts` | 3 tests — read-only; no Super Admin page object exists for this module yet               |
 | Settlements (Sub Admin)     | `tests/sub-admin/settlements.spec.ts`    | 2 tests — explicitly read-only per the page's own copy; no Super Admin coverage          |
 | GST/Tax Settings (SubAdmin) | `tests/sub-admin/tax-settings.spec.ts`   | 4 tests — capped below Super Admin's 12 by real app behavior, not a choice (see DEF-012) |
+| Public Shop                 | `tests/public/shop.spec.ts`              | 1 smoke test against live seed data (no setup needed)                                    |
+| Public Booking              | `tests/public/booking.spec.ts`           | 7 tests — see "Public booking role" below for the full story, including 3 new defects    |
 
 **Events module now has 31 tests** covering the full Create Event wizard: required-field and
 whitespace-only validation, each of step 1's 8 mandatory fields ALSO tested in isolation (every
@@ -193,8 +199,84 @@ gate-entries,reports,tax-settings}.page.ts` for the pattern. `events.page.ts`'s 
   Test IDs come out as `TC-SA-SUB<MODULE>-00N`.
 
 **Not covered yet** (see "What's next" below): Audit Log, General Settings (Super-Admin-only,
-no Sub Admin equivalent to even test), Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites,
-Customer/public site.
+no Sub Admin equivalent to even test), Counter app, Gate app, `rbac`, `e2e`, `a11y` test suites.
+
+## Public booking role (`/shop`) — first coverage, read this before touching it
+
+The customer-facing booking site at `https://fts-dev.emeetify.com/shop` — no login required,
+guest checkout. `env/.env.dev`'s `PUBLIC_URL` is now filled in (`https://fts-dev.emeetify.com`,
+same domain as everything else — the `public` project's own `goto()` calls append `/shop`).
+Page objects: `src/pages/public/{shop,event-detail,booking-wizard}.page.ts`. Tests:
+`tests/public/{shop,booking}.spec.ts`.
+
+**Payment boundary — do not cross this, ever.** The booking wizard's 3rd step ("Review & Pay")
+ends at a REAL payment gateway: Paytm, "Secured by Indian Overseas Bank payment gateway" / State
+Bank of India — confirmed live, no sandbox/test-mode indicator anywhere on the page. Attempting
+to actually click "Pay ₹X" was blocked by the tooling itself ("Real-World Transactions" — the
+harness's own auto-mode classifier refused the command outright), which matches this project's
+own judgment on the matter: **`BookingWizardPage` deliberately has no method that clicks the Pay
+button** — only `expectReadyToPay()`, which confirms it's visible/enabled/correctly priced and
+stops there. Don't add one. If a future session needs to go further (e.g. confirming a real
+charge posts back correctly), that needs an explicit, separate conversation with the user about a
+real sandbox/test-mode payment credential — never attempt it via trial and error.
+
+**Three new defects, all found by actually trying things, not guessed:**
+
+- **DEF-013 / DEF-014**: only a not-yet-started (Upcoming) event can ever be deleted. Once
+  Started (Ongoing) the detail page offers Edit only, no Delete; once fully ended (Completed),
+  "Nothing can be changed" at all. This was discovered by literally creating events in each state
+  to test the "ended"/"ongoing" booking scenarios — **which means this dev environment now
+  permanently contains several undeletable `QA-AUTO ...` test events** (see below). Don't repeat
+  this mistake: never write a test that creates a fresh Ongoing or Ended event per run.
+- **DEF-015**: an Upcoming event NEVER appears in the public shop's own "Current & Upcoming
+  Events" listing (confirmed with 3 separately created ones, checked immediately and after
+  several reloads — not a timing delay) — it's still perfectly reachable and bookable at its own
+  direct `/shop/events/{id}` URL the whole time, just invisible in the list.
+
+**Permanent fixtures now living in this dev environment** (IDs also in
+`tests/public/booking.spec.ts`'s own `FIXTURES` constant — don't create new ones, reuse these):
+
+- Ended (Super Admin), active test fixture: `a530164b-1f99-41a3-bc36-5edceff555de`
+  ("QA-AUTO Ended Check 1796935682767")
+- Ended (Super Admin), unintended duplicate, not used by any test: `6a8837cc-6ce4-44eb-9bda-9499d6524add`
+- Ongoing (Super Admin), active test fixture: `21799dfd-b1a7-47b1-9bb4-d78ce59ab74a`
+  ("QA-AUTO Public Ongoing SuperAdmin 1796936261257")
+- Ongoing (Super Admin), unintended duplicate: `d0452a60-f8a4-48b6-8b6f-1ec7bcfd5bd9` — Online
+  sales paused on this one by hand afterward to at least limit its visibility/bookability (still
+  shows on the shop listing as "Sales closed", couldn't be hidden entirely)
+- Ongoing (Sub Admin), active test fixture, created deliberately once the above was understood:
+  `029b4441-3f4f-43e9-9c51-ba14675641d7` ("QA-AUTO PERMANENT Ongoing Fixture (Sub Admin)")
+
+**Because of DEF-013/014, the test design deliberately splits in two:**
+
+- **Upcoming scenarios** (Super Admin + Sub Admin) create a fresh event per run and delete it at
+  the end — confirmed safe and repeatable, since a not-yet-started event DOES delete cleanly.
+  These also lock in DEF-015 (expect NOT listed on `/shop`, but reachable by direct URL).
+- **Ongoing and ended scenarios** are read-only tests against the FIXED fixtures above — never
+  create a new one. `tests/public/_create-permanent-fixture.spec.ts` was the one-off script used
+  to mint the Sub Admin ongoing fixture; it was deleted after running once (same convention as
+  the one-off scripts used to set up `qa_sub_admin`/`dev_sub_admin` — not meant to be committed
+  or rerun).
+
+**Other things confirmed live, not assumed:**
+
+- An event created via either Super Admin or Sub Admin shows up identically on the public site —
+  same shared Events entity underneath, just a different creation portal.
+- The event detail page (`/shop/events/{id}`) does NOT render the event's own uploaded banner
+  anywhere, even though the shop LIST card does (`img.event-photo`) — confirmed on two different
+  events with real banners uploaded. Not logged as its own defect (cosmetic, arguably a
+  reasonable design choice to keep the detail page's hero image generic), but worth knowing if a
+  future test tries to assert on it.
+- Calendar day buttons expose their own open/closed state via `aria-label` text (e.g. "Friday, 11
+  Dec 2026" when bookable vs "..., not open for booking" otherwise) — not a CSS class or
+  `disabled` attribute alone — `BookingWizardPage.readCalendarDays()` reads this directly.
+- A day's price depends on whichever weekday/weekend rate applies to the ACTUAL day selected
+  (`selectFirstOpenDate()` picks whichever is first available, not a fixed day) — tests compute
+  the expected total from the selected day's own label rather than hardcoding a price.
+- This suite flakes more easily than the others under the default 4 workers (its write tests add
+  real contention on top of Super Admin/Sub Admin's own write tests) — run the regen pipeline
+  with `--workers=1` or `--workers=2` for a clean baseline, same `Internal server error`/timeout
+  flake category already documented elsewhere in this file, not a new issue.
 
 ## Architecture
 
@@ -269,6 +351,14 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
   submittable. The restriction itself may be intentional (GST/tax configuration being
   Super-Admin-only is reasonable); the defect is that the Access grid implies a capability that
   doesn't exist.
+- **DEF-013** (Minor, dev report only): a Completed (ended) event can never be deleted, by any
+  role — no delete control exists anywhere in the UI once an event has ended. See "Public booking
+  role" below for the full story and the permanent fixture IDs this left behind.
+- **DEF-014** (Minor, dev report only): same as DEF-013 but for Ongoing (started-but-not-ended)
+  events — also permanently undeletable. See "Public booking role" below.
+- **DEF-015** (Minor, dev report only): an Upcoming event never appears in the public shop's own
+  "Current & Upcoming Events" listing, despite being fully reachable and bookable via its direct
+  `/shop/events/{id}` URL. See "Public booking role" below.
 
 ## Dev environment — now the primary test target
 
@@ -385,23 +475,27 @@ should always have it back to `'only-on-failure'` at rest.
 ## The dev report (`docs/qa-reports/dev/`) — a separate report, not a replacement
 
 Same shape as the QA report above (`index.html`, `Dev-Test-Data.xlsx`, `pw-report/`,
-`screenshots/`), built from running the identical suite — now including the `sub-admin` project
-too — against `https://fts-dev.emeetify.com` instead. **181 test cases: 178 passing, 2 failing
-(the same 2 known pre-existing defects as QA), 1 blocked, 12 defects tracked (11 Open, DEF-002
-Closed — see below).** Covers both roles: Super Admin (same modules as the QA report) and Sub
-Admin (all 9 of its modules, at FULL test-count parity with Super Admin wherever the account's
-permissions allow it — see "Sub Admin role" above). Kept as its own directory rather than
-overwriting `super-admin/` so the QA report stays a frozen historical snapshot; regenerate this
-one going forward since dev is the active target.
+`screenshots/`), built from running the identical suite — now including the `sub-admin` AND
+`public` projects too — against `https://fts-dev.emeetify.com` instead. **189 test cases: 186
+passing, 2 failing (the same 2 known pre-existing defects as QA), 1 blocked, 15 defects tracked
+(14 Open, DEF-002 Closed — see below).** Covers three roles: Super Admin (same modules as the QA
+report), Sub Admin (all 9 of its modules, at FULL test-count parity with Super Admin wherever the
+account's permissions allow it — see "Sub Admin role" above), and the Public shop/booking flow
+(see "Public booking role" above). Kept as its own directory rather than overwriting
+`super-admin/` so the QA report stays a frozen historical snapshot; regenerate this one going
+forward since dev is the active target.
 
 **Regenerate with the same 4 pipeline scripts** (`scripts/qa-report/{1..4}-*.js`), just set
 `QA_REPORT_ENV=dev` before running steps 2-4 (step 1 is env-agnostic) and point step 1's suite
-run at `TEST_ENV=dev` with `PLAYWRIGHT_HTML_REPORT="docs/qa-reports/dev/pw-report"` and
-`--project=sub-admin` included alongside `--project=super-admin --project=auth`:
+run at `TEST_ENV=dev` with `PLAYWRIGHT_HTML_REPORT="docs/qa-reports/dev/pw-report"`,
+`--project=sub-admin --project=public` included alongside `--project=super-admin --project=auth`,
+and **`--workers=1` or `--workers=2`** (the `public` project's write tests flake more than usual
+at the default worker count — see "Public booking role" above):
 
 ```bash
 PLAYWRIGHT_HTML_REPORT="docs/qa-reports/dev/pw-report" TEST_ENV=dev npx playwright test \
-  --project=super-admin --project=auth --project=sub-admin --reporter=html,json --output=reports/test-results > results.json
+  --project=super-admin --project=auth --project=sub-admin --project=public \
+  --workers=1 --reporter=html,json --output=reports/test-results > results.json
 node scripts/qa-report/1-parse-results.js results.json
 QA_REPORT_ENV=dev node scripts/qa-report/2-build-testcases.js
 QA_REPORT_ENV=dev node scripts/qa-report/3-update-html.js
@@ -437,12 +531,15 @@ individually on retry).
 4. Counter app and Gate app — **no URLs yet**, user explicitly deferred these; ask before
    guessing at URLs
 5. Cross-cutting suites: `rbac`, `e2e`, `a11y` (folders scaffolded, empty)
-6. Customer/public booking site
+6. ~~Customer/public booking site~~ — **first coverage done**: shop listing + full booking wizard
+   up to (never past) the payment gateway, for Upcoming/Ongoing/Ended events created by both
+   roles. See "Public booking role" above — deeper coverage (e.g. the optional OTP login, Tamil
+   language toggle, "More filters") is still open if asked for.
 
 ## Running tests
 
 ```bash
-TEST_ENV=dev npx playwright test --project=super-admin --project=auth --project=sub-admin --reporter=list  # the active target, both roles
+TEST_ENV=dev npx playwright test --project=super-admin --project=auth --project=sub-admin --project=public --workers=2 --reporter=list  # the active target, all 3 roles
 npm run role:super-admin          # just the super-admin project (defaults to TEST_ENV=qa)
 npm run typecheck && npm run lint # before committing, always
 ```
