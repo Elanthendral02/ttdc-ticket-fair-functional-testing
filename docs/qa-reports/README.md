@@ -43,6 +43,13 @@ validation message, confirmed fixed on dev but still open on QA — kept for cro
 permanent, undeletable `QA-AUTO` test events as a result. Same file layout as `super-admin/`,
 just named `Dev-Test-Data.xlsx` instead.
 
+`index.html`'s Test Cases, Module breakdown and Defect Log all group their rows under three
+role headings, in this order: **Super Admin**, **Sub Admin**, **Customer App**. This is derived
+live in the report's own JS from each row's module name (anything tagged `(Sub Admin)` → Sub
+Admin, anything mentioning `Public` → Customer App, everything else → Super Admin) — regenerating
+the report via the pipeline below does not disturb this grouping, since that step only swaps the
+embedded JSON data, not the HTML/CSS/JS.
+
 **This is the report to keep regenerating** as new tests/modules are added — see
 `HANDOFF.md`'s "The dev report" section for the exact commands.
 

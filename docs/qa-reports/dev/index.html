@@ -257,6 +257,26 @@
   table.data tbody tr:hover { background: var(--accent-soft); }
   table.data tbody tr.flash { animation: flash 1.6s ease; }
   @keyframes flash { 0%, 100% { background: transparent; } 25% { background: var(--accent-soft); } }
+  tr.role-sep td {
+    background: var(--surface-sunken);
+    color: var(--accent-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .module-group-lbl {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 14px 0 6px;
+  }
+  .module-group-lbl:first-child { margin-top: 0; }
   td.id-cell { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
   td.data-cell, td.expected-cell, td.actual-cell { max-width: 240px; }
   td.actual-cell.has-defect { color: var(--major); }
@@ -375,10 +395,10 @@
   <div class="masthead-inner">
     <div class="masthead-title-group">
       <p class="eyebrow">TTDC Fair &middot; UI Test Execution Report</p>
-      <h1>Super Admin Portal &mdash; Dev Report</h1>
+      <h1>Super Admin, Sub Admin &amp; Customer App &mdash; Dev Report</h1>
       <div class="meta-chips">
         <span>Env: <b>Dev</b> &middot; fts-dev.emeetify.com</span>
-        <span>Role: <b>Super Admin</b></span>
+        <span>Roles: <b>Super Admin</b> &middot; <b>Sub Admin</b> &middot; <b>Customer App</b></span>
         <span>Framework: <b>Playwright + TypeScript</b></span>
         <span>Executed: <b id="exec-date"></b></span>
         <span><a href="pw-report/index.html" target="_blank" rel="noopener" style="color:#9fd8c4;">Full Playwright trace report &rarr;</a></span>
@@ -397,7 +417,7 @@
   <section class="sheet" data-sheet="summary">
     <div class="sheet-head">
       <h2>Execution Summary</h2>
-      <p>Super Admin portal regression pass covering 9 modules. Test data, steps and screenshots for every case are on the <b>Test Cases</b> and <b>Screenshots</b> sheets; findings are tracked on <b>Defect Log</b>.</p>
+      <p>Regression pass across three roles &mdash; Super Admin, Sub Admin and the public Customer App (<code>/shop</code>) &mdash; grouped separately throughout this report. Test data, steps and screenshots for every case are on the <b>Test Cases</b> and <b>Screenshots</b> sheets; findings are tracked on <b>Defect Log</b>.</p>
     </div>
 
     <div class="tiles" id="summary-tiles"></div>
@@ -3157,7 +3177,8 @@
     "screenshot": "TC-SA-PUBSHOP-001.png",
     "defectId": null
   }
-]</script>
+]
+</script>
 <script id="defects-data" type="application/json">[
   {
     "id": "DEF-001",
@@ -3442,6 +3463,19 @@
     return `<span class="chip sev-${s.toLowerCase()}">${escapeHtml(s)}</span>`;
   }
 
+  const ROLE_ORDER = ['Super Admin', 'Sub Admin', 'Customer App'];
+  function roleOf(moduleName) {
+    if (moduleName.includes('(Sub Admin)')) return 'Sub Admin';
+    if (moduleName.includes('Public')) return 'Customer App';
+    return 'Super Admin';
+  }
+  // Stable grouping by role, in ROLE_ORDER, preserving each item's relative order within its group.
+  function groupByRole(items, moduleOf) {
+    const buckets = { 'Super Admin': [], 'Sub Admin': [], 'Customer App': [] };
+    for (const item of items) buckets[roleOf(moduleOf(item))].push(item);
+    return ROLE_ORDER.flatMap(role => buckets[role].map(item => ({ item, role })));
+  }
+
   // =====================================================================
   // SUMMARY
   // =====================================================================
@@ -3472,15 +3506,21 @@
       if (t.status === 'Blocked') byModule[t.module].blocked++;
     }
     document.getElementById('module-count-lbl').textContent = `(${Object.keys(byModule).length} modules)`;
-    document.getElementById('module-bars').innerHTML = Object.entries(byModule).map(([name, m]) => {
-      const passPct = (m.pass / m.total) * 100;
-      const blockedPct = (m.blocked / m.total) * 100;
-      return `<div class="bar-row">
-        <span class="mod-name">${escapeHtml(name)}</span>
-        <span class="bar-track"><span class="bar-fill" style="width:${passPct}%"></span><span class="bar-fill blocked-fill" style="width:${blockedPct}%"></span></span>
-        <span class="bar-count">${m.pass}/${m.total}</span>
-      </div>`;
-    }).join('');
+    const modulesByRole = { 'Super Admin': [], 'Sub Admin': [], 'Customer App': [] };
+    for (const name of Object.keys(byModule)) modulesByRole[roleOf(name)].push(name);
+    document.getElementById('module-bars').innerHTML = ROLE_ORDER.filter(r => modulesByRole[r].length).map(role => `
+      <div class="module-group-lbl">${escapeHtml(role)}</div>
+      ${modulesByRole[role].map(name => {
+        const m = byModule[name];
+        const passPct = (m.pass / m.total) * 100;
+        const blockedPct = (m.blocked / m.total) * 100;
+        return `<div class="bar-row">
+          <span class="mod-name">${escapeHtml(name)}</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${passPct}%"></span><span class="bar-fill blocked-fill" style="width:${blockedPct}%"></span></span>
+          <span class="bar-count">${m.pass}/${m.total}</span>
+        </div>`;
+      }).join('')}
+    `).join('');
 
     // severity breakdown (defects)
     const sevOrder = ['Critical', 'Major', 'Minor'];
@@ -3548,10 +3588,20 @@
   }
 
   function renderTestCases() {
-    document.getElementById('tc-tbody').innerHTML = TESTCASES.map(tcRowHtml).join('');
+    const grouped = groupByRole(TESTCASES, t => t.module);
+    let lastRole = null;
+    document.getElementById('tc-tbody').innerHTML = grouped.map(({ item, role }) => {
+      const sep = role !== lastRole ? `<tr class="role-sep"><td colspan="11">${escapeHtml(role)}</td></tr>` : '';
+      lastRole = role;
+      return sep + tcRowHtml(item);
+    }).join('');
+
     const modSel = document.getElementById('tc-module-filter');
-    const modules = [...new Set(TESTCASES.map(t => t.module))];
-    modSel.innerHTML = '<option value="">All modules</option>' + modules.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    const modsByRole = { 'Super Admin': [], 'Sub Admin': [], 'Customer App': [] };
+    for (const m of [...new Set(TESTCASES.map(t => t.module))]) modsByRole[roleOf(m)].push(m);
+    modSel.innerHTML = '<option value="">All modules</option>' + ROLE_ORDER.filter(r => modsByRole[r].length).map(role =>
+      `<optgroup label="${escapeHtml(role)}">${modsByRole[role].map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('')}</optgroup>`
+    ).join('');
     applyTcFilters();
   }
 
@@ -3560,13 +3610,23 @@
     const mod = document.getElementById('tc-module-filter').value;
     const status = document.getElementById('tc-status-filter').value;
     let shown = 0;
-    document.querySelectorAll('#tc-tbody tr').forEach(row => {
+    document.querySelectorAll('#tc-tbody tr:not(.role-sep)').forEach(row => {
       const matchesQ = !q || row.dataset.search.includes(q);
       const matchesMod = !mod || row.dataset.module === mod;
       const matchesStatus = !status || row.dataset.status === status;
       const visible = matchesQ && matchesMod && matchesStatus;
       row.style.display = visible ? '' : 'none';
       if (visible) shown++;
+    });
+    // A role separator shows only while at least one row in its group is still visible.
+    document.querySelectorAll('#tc-tbody tr.role-sep').forEach(sep => {
+      let sib = sep.nextElementSibling;
+      let anyVisible = false;
+      while (sib && !sib.classList.contains('role-sep')) {
+        if (sib.style.display !== 'none') { anyVisible = true; break; }
+        sib = sib.nextElementSibling;
+      }
+      sep.style.display = anyVisible ? '' : 'none';
     });
     document.getElementById('tc-result-count').textContent = `${shown} of ${TESTCASES.length} test cases`;
   }
@@ -3646,7 +3706,16 @@
   // DEFECT LOG
   // =====================================================================
   function renderDefects() {
-    document.getElementById('defect-log-list').innerHTML = DEFECTS.map(d => `
+    const defectsByRole = { 'Super Admin': [], 'Sub Admin': [], 'Customer App': [] };
+    for (const d of DEFECTS) defectsByRole[roleOf(d.module)].push(d);
+    document.getElementById('defect-log-list').innerHTML = ROLE_ORDER.filter(r => defectsByRole[r].length).map(role => `
+      <div class="module-group-lbl" style="margin-top:20px;">${escapeHtml(role)}</div>
+      ${defectsByRole[role].map(d => defectCardHtml(d)).join('')}
+    `).join('');
+  }
+
+  function defectCardHtml(d) {
+    return `
       <div class="defect-card ${d.severity === 'Minor' ? 'sev-minor-border' : ''}">
         <div class="defect-head">
           <span class="defect-id">${d.id}</span>
@@ -3681,7 +3750,7 @@
           </div>
         </div>
       </div>
-    `).join('');
+    `;
   }
 
   window.__goToDefect = function (id) {
