@@ -68,5 +68,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 17
+  },
+  {
+    "timestamp": "2026-12-11T18:28:25+05:30",
+    "commit": "57d6c56",
+    "label": "Add a Today vs Yesterday comparison card to the Summary sheet",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 17
   }
 ]

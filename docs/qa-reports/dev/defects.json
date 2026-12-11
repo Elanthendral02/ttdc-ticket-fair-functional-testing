@@ -208,14 +208,15 @@
     "linkedTests": [],
     "severity": "Minor",
     "priority": "Low",
-    "status": "Open",
+    "status": "Not a Bug",
     "steps": [
       "Publish an Event whose End Date is already in the past (confirmed live this IS possible — the wizard accepts and publishes it, with a one-time retry prompt)",
       "Open that event's own detail page as Super Admin"
     ],
     "expected": "Either the Create Event wizard should prevent publishing a fully-past date range in the first place, or — once a Completed event exists — Super Admin should still be able to delete it like any other event, since Super Admin can delete Ongoing/Upcoming ones.",
     "actual": "The detail page shows \"This event has ended. Nothing can be changed.\" with no Delete action anywhere (not on the detail page, not in the Events list row's menu). Discovered by actually creating one to test this exact scenario, which means this dev environment now has 2 permanent, undeletable `QA-AUTO Ended Check <timestamp>` events (IDs a530164b-1f99-41a3-bc36-5edceff555de and 6a8837cc-6ce4-44eb-9bda-9499d6524add) that will exist forever.",
-    "impact": "No way to clean up test data (or real mistakenly-backdated events) once an event has fully ended — it's permanent clutter in the Events list forever. Also makes this scenario unsafe to cover with fresh per-run automated tests; see tests/public/booking.spec.ts's file header for how this suite works around it (fixed permanent fixtures instead)."
+    "impact": "No way to clean up test data (or real mistakenly-backdated events) once an event has fully ended — it's permanent clutter in the Events list forever. Also makes this scenario unsafe to cover with fresh per-run automated tests; see tests/public/booking.spec.ts's file header for how this suite works around it (fixed permanent fixtures instead).",
+    "devNote": "Confirmed by the dev team: deleting a Completed event is out of scope by design, not a defect. No change planned. The permanent QA-AUTO fixtures this left behind in the dev environment are a known, accepted side effect — see Impact above."
   },
   {
     "id": "DEF-014",
@@ -224,14 +225,15 @@
     "linkedTests": [],
     "severity": "Minor",
     "priority": "Low",
-    "status": "Open",
+    "status": "Not a Bug",
     "steps": [
       "Publish an Event whose Start Date is today or earlier but whose End Date is still in the future",
       "Open that event's own detail page as Super Admin"
     ],
     "expected": "Super Admin should be able to delete any event they have authority over, at least until it's actually Completed (DEF-013) — an Ongoing event is still active/correctable, not permanent yet.",
     "actual": "The detail page shows \"This event has started. Only the end date (extend) and ticket prices can be changed, and new counters and staff can still be added.\" with no Delete button — only \"Edit\". Discovered the same way as DEF-013, which means this dev environment now has 2 more permanent events that can never be deleted (IDs 21799dfd-b1a7-47b1-9bb4-d78ce59ab74a and d0452a60-f8a4-48b6-8b6f-1ec7bcfd5bd9, the latter with Online sales since paused to limit its visibility) plus one further permanent Sub-Admin-created one (029b4441-3f4f-43e9-9c51-ba14675641d7) deliberately created as a reusable test fixture once this limitation was understood.",
-    "impact": "Same as DEF-013 but worse in practice — ANY event that's actually running (the normal case during a real fair) becomes permanent once published, even if it was created in error. Combined with DEF-013, only a not-yet-started event can ever be removed."
+    "impact": "Same as DEF-013 but worse in practice — ANY event that's actually running (the normal case during a real fair) becomes permanent once published, even if it was created in error. Combined with DEF-013, only a not-yet-started event can ever be removed.",
+    "devNote": "Confirmed by the dev team: deleting an Ongoing event is out of scope by design, not a defect — same scope decision as DEF-013. No change planned."
   },
   {
     "id": "DEF-015",
