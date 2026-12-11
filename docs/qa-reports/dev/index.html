@@ -210,6 +210,26 @@
   .chip.status-pass { background: var(--pass-soft); color: var(--pass); }
   .chip.status-blocked { background: var(--blocked-soft); color: var(--blocked); }
   .chip.status-fail { background: var(--fail-soft); color: var(--fail); }
+  .chip.status-inprogress { background: var(--blocked-soft); color: var(--blocked); }
+  .chip.status-fixed { background: var(--accent-soft); color: var(--accent); }
+  .chip.status-notabug { background: var(--surface-sunken); color: var(--ink-soft); }
+  .dev-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+  }
+  .dev-note-lbl {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+  .dev-note-val { font-size: 12.5px; color: var(--ink); }
   .chip.sev-critical { background: var(--crit-soft); color: var(--crit); }
   .chip.sev-major { background: var(--major-soft); color: var(--major); }
   .chip.sev-minor { background: var(--minor-soft); color: var(--minor); }
@@ -432,8 +452,12 @@
         </div>
       </div>
       <div class="panel">
-        <h3>Defects by severity</h3>
-        <div class="sev-list" id="sev-breakdown"></div>
+        <h3>Defects by status</h3>
+        <div class="sev-list" id="defect-status-breakdown"></div>
+        <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+          <h3 style="margin-bottom:10px;">Defects by severity</h3>
+          <div class="sev-list" id="sev-breakdown"></div>
+        </div>
         <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
           <h3 style="margin-bottom:10px;">Priority mix (test cases)</h3>
           <div id="prio-breakdown"></div>
@@ -442,7 +466,7 @@
     </div>
 
     <div class="panel" style="margin-top:16px;">
-      <h3>Open defects <span class="count" id="defect-count-lbl"></span></h3>
+      <h3>All defects <span class="count" id="defect-count-lbl"></span></h3>
       <div id="summary-defect-list"></div>
     </div>
   </section>
@@ -503,7 +527,16 @@
   <section class="sheet" data-sheet="defects">
     <div class="sheet-head">
       <h2>Defect Log</h2>
-      <p>Findings raised during this execution. Each is linked back to the test case(s) that surfaced it.</p>
+      <p>Findings raised during this execution. Each is linked back to the test case(s) that surfaced it. Status is
+      set by the dev team (Open &rarr; In Progress &rarr; Fixed &rarr; Closed, or Not a Bug) &mdash; filter to
+      <b>Fixed</b> to see what's ready for the test team to retest.</p>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="defect-search" placeholder="Search defect ID, title, module...">
+      <select id="defect-status-filter">
+        <option value="">All statuses</option>
+      </select>
+      <span class="result-count" id="defect-result-count"></span>
     </div>
     <div id="defect-log-list"></div>
   </section>
@@ -3496,6 +3529,20 @@
     return `<span class="chip sev-${s.toLowerCase()}">${escapeHtml(s)}</span>`;
   }
 
+  // Defect lifecycle, dev-team-editable via defects.json's "status" field (see docs/qa-reports/README.md).
+  const DEFECT_STATUS_ORDER = ['Open', 'In Progress', 'Fixed', 'Not a Bug', 'Closed'];
+  const DEFECT_STATUS_CLASS = {
+    Open: 'status-fail',
+    'In Progress': 'status-inprogress',
+    Fixed: 'status-fixed',
+    'Not a Bug': 'status-notabug',
+    Closed: 'status-pass',
+  };
+  function defectStatusChip(status) {
+    const cls = DEFECT_STATUS_CLASS[status] || 'status-notabug';
+    return `<span class="chip ${cls}">${escapeHtml(status)}</span>`;
+  }
+
   const ROLE_ORDER = ['Super Admin', 'Sub Admin', 'Counter', 'Customer App'];
   function roleOf(moduleName) {
     if (moduleName.includes('(Sub Admin)')) return 'Sub Admin';
@@ -3533,7 +3580,7 @@
       <div class="tile blocked"><div class="tile-num">${blocked}</div><div class="tile-lbl">Blocked</div></div>
       <div class="tile fail"><div class="tile-num">${fail}</div><div class="tile-lbl">Failed</div></div>
       <div class="tile rate"><div class="tile-num">${rate}%</div><div class="tile-lbl">Pass rate</div></div>
-      <div class="tile"><div class="tile-num">${DEFECTS.length}</div><div class="tile-lbl">Open defects</div></div>
+      <div class="tile"><div class="tile-num">${DEFECTS.length}</div><div class="tile-lbl">Total defects</div></div>
     `;
 
     // module bars
@@ -3560,6 +3607,25 @@
         </div>`;
       }).join('')}
     `).join('');
+
+    // status breakdown (defects) — the dev-team-editable lifecycle field, see DEFECT_STATUS_ORDER
+    const statusColor = {
+      Open: 'var(--fail)',
+      'In Progress': 'var(--blocked)',
+      Fixed: 'var(--accent)',
+      'Not a Bug': 'var(--ink-faint)',
+      Closed: 'var(--pass)',
+    };
+    const statusCounts = {};
+    for (const d of DEFECTS) statusCounts[d.status] = (statusCounts[d.status] || 0) + 1;
+    const statusesPresent = DEFECT_STATUS_ORDER.filter(s => statusCounts[s])
+      .concat(Object.keys(statusCounts).filter(s => !DEFECT_STATUS_ORDER.includes(s)));
+    document.getElementById('defect-status-breakdown').innerHTML = statusesPresent.map(s => `
+      <div class="sev-item">
+        <span class="sev-dot" style="background:${statusColor[s] || 'var(--ink-faint)'}"></span>
+        <span class="sev-name">${escapeHtml(s)}</span>
+        <span class="sev-count">${statusCounts[s]}</span>
+      </div>`).join('') || '<p style="color:var(--ink-faint); font-size:12.5px;">No defects logged.</p>';
 
     // severity breakdown (defects)
     const sevOrder = ['Critical', 'Major', 'Minor'];
@@ -3748,20 +3814,50 @@
     const defectsByRole = emptyRoleBuckets();
     for (const d of DEFECTS) defectsByRole[roleOf(d.module)].push(d);
     document.getElementById('defect-log-list').innerHTML = ROLE_ORDER.filter(r => defectsByRole[r].length).map(role => `
-      <div class="module-group-lbl" style="margin-top:20px;">${escapeHtml(role)}</div>
-      ${defectsByRole[role].map(d => defectCardHtml(d)).join('')}
+      <div class="role-block" data-role="${escapeHtml(role)}">
+        <div class="module-group-lbl" style="margin-top:20px;">${escapeHtml(role)}</div>
+        ${defectsByRole[role].map(d => defectCardHtml(d)).join('')}
+      </div>
     `).join('');
+
+    const statusSel = document.getElementById('defect-status-filter');
+    const presentStatuses = [...new Set(DEFECTS.map(d => d.status))];
+    const orderedStatuses = DEFECT_STATUS_ORDER.filter(s => presentStatuses.includes(s))
+      .concat(presentStatuses.filter(s => !DEFECT_STATUS_ORDER.includes(s)));
+    statusSel.innerHTML = '<option value="">All statuses</option>' + orderedStatuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    applyDefectFilters();
   }
 
+  function applyDefectFilters() {
+    const q = document.getElementById('defect-search').value.trim().toLowerCase();
+    const status = document.getElementById('defect-status-filter').value;
+    let shown = 0;
+    document.querySelectorAll('.defect-card').forEach(card => {
+      const matchesQ = !q || card.dataset.search.includes(q);
+      const matchesStatus = !status || card.dataset.status === status;
+      const visible = matchesQ && matchesStatus;
+      card.style.display = visible ? '' : 'none';
+      if (visible) shown++;
+    });
+    document.querySelectorAll('.role-block').forEach(block => {
+      const anyVisible = [...block.querySelectorAll('.defect-card')].some(c => c.style.display !== 'none');
+      block.style.display = anyVisible ? '' : 'none';
+    });
+    document.getElementById('defect-result-count').textContent = `${shown} of ${DEFECTS.length} defects`;
+  }
+  document.getElementById('defect-search').addEventListener('input', applyDefectFilters);
+  document.getElementById('defect-status-filter').addEventListener('change', applyDefectFilters);
+
   function defectCardHtml(d) {
+    const search = (d.id + ' ' + d.title + ' ' + d.module + ' ' + d.status).toLowerCase();
     return `
-      <div class="defect-card ${d.severity === 'Minor' ? 'sev-minor-border' : ''}">
+      <div class="defect-card ${d.severity === 'Minor' ? 'sev-minor-border' : ''}" data-status="${escapeHtml(d.status)}" data-search="${escapeHtml(search)}">
         <div class="defect-head">
           <span class="defect-id">${d.id}</span>
           <h3>${escapeHtml(d.title)}</h3>
           ${sevChip(d.severity)}
           ${prioChip(d.priority)}
-          <span class="chip status-${d.status === 'Open' ? 'blocked' : 'pass'}">${d.status}</span>
+          ${defectStatusChip(d.status)}
         </div>
         <div style="font-size:12.5px; color:var(--ink-soft);">Module: <b style="color:var(--ink)">${escapeHtml(d.module)}</b></div>
         <div class="defect-grid">
@@ -3782,10 +3878,11 @@
             <div class="field-val">${escapeHtml(d.impact)}</div>
           </div>
         </div>
+        ${d.devNote ? `<div class="dev-note"><div class="dev-note-lbl">Dev note</div><div class="dev-note-val">${escapeHtml(d.devNote)}</div></div>` : ''}
         <div style="margin-top:12px;">
           <div class="field-lbl">Linked test case(s)</div>
           <div class="defect-links">
-            ${d.linkedTests.map(id => `<button class="chip defect-link" onclick="window.__goToTestCase('${id}')">${id}</button>`).join('')}
+            ${d.linkedTests.map(id => `<button class="chip defect-link" onclick="window.__goToTestCase('${id}')">${id}</button>`).join('') || '<span class="no-shot">none &mdash; reported directly, see Steps to reproduce</span>'}
           </div>
         </div>
       </div>
@@ -3794,6 +3891,9 @@
 
   window.__goToDefect = function (id) {
     showSheet('defects');
+    document.getElementById('defect-search').value = '';
+    document.getElementById('defect-status-filter').value = '';
+    applyDefectFilters();
     setTimeout(() => {
       document.querySelectorAll('.defect-card').forEach(c => {
         if (c.querySelector('.defect-id').textContent === id) {

@@ -26,6 +26,7 @@ const COLORS = {
   high: 'FFF8E5E2', highText: 'FFB7372C',
   medium: 'FFF3E9D6', mediumText: 'FFA56A1F',
   low: 'FFEFECE3', lowText: 'FF52605C',
+  fixed: 'FFDCEEE8', fixedText: 'FF1F6F5C',
   critical: 'FFF3E0DF', criticalText: 'FF8C2A2A',
   major: 'FFF8E5E2', majorText: 'FFB7372C',
   minor: 'FFF3E9D6', minorText: 'FFA56A1F',
@@ -227,9 +228,10 @@ function styleHeaderRow(row) {
     { header: 'Expected', key: 'expected', width: 36 },
     { header: 'Actual', key: 'actual', width: 36 },
     { header: 'Impact', key: 'impact', width: 36 },
+    { header: 'Dev Note', key: 'devNote', width: 36 },
   ];
   styleHeaderRow(dl.getRow(1));
-  dl.autoFilter = { from: 'A1', to: 'K1' };
+  dl.autoFilter = { from: 'A1', to: 'L1' };
 
   defects.forEach((d, i) => {
     const row = dl.addRow({
@@ -244,6 +246,7 @@ function styleHeaderRow(row) {
       expected: d.expected,
       actual: d.actual,
       impact: d.impact,
+      devNote: d.devNote || '',
     });
     const band = i % 2 === 0 ? COLORS.bandLight : COLORS.bandDark;
     row.eachCell((cell) => {
@@ -277,8 +280,16 @@ function styleHeaderRow(row) {
     prioCell.alignment = { vertical: 'top', horizontal: 'center' };
 
     const statusCell = row.getCell('status');
-    statusCell.fill = chipFill(COLORS.blocked);
-    statusCell.font = { bold: true, color: { argb: COLORS.blockedText }, size: 10 };
+    const statusMap = {
+      Open: [COLORS.fail, COLORS.failText],
+      'In Progress': [COLORS.blocked, COLORS.blockedText],
+      Fixed: [COLORS.fixed, COLORS.fixedText],
+      'Not a Bug': [COLORS.low, COLORS.lowText],
+      Closed: [COLORS.pass, COLORS.passText],
+    };
+    const [stf, stt] = statusMap[d.status] || [COLORS.low, COLORS.lowText];
+    statusCell.fill = chipFill(stf);
+    statusCell.font = { bold: true, color: { argb: stt }, size: 10 };
     statusCell.alignment = { vertical: 'top', horizontal: 'center' };
   });
 

@@ -36,22 +36,48 @@ the new dev environment, which the team has since adopted as the active test tar
 is at full test-count parity with Super Admin wherever its permissions allow it (e.g. Events and
 Employees both have 31/21 tests on either side of the role). 189 test cases: 186 passed, 2 failed
 (the same pre-existing app differences as QA — Dashboard's Cash/UPI tile split, Events' "Over"
-tab renamed "Completed"), 1 blocked. 15 defects tracked, 14 Open / 1 Closed (DEF-002's wrong
-validation message, confirmed fixed on dev but still open on QA — kept for cross-reference); the
-3 newest (DEF-013/014/015) were found testing the public booking flow — see `HANDOFF.md`'s
-"Public booking role" section for the full story, including why this environment now has several
-permanent, undeletable `QA-AUTO` test events as a result. Same file layout as `super-admin/`,
-just named `Dev-Test-Data.xlsx` instead.
+tab renamed "Completed"), 1 blocked. 17 defects tracked; see "Defect lifecycle" below for how
+status is kept current. DEF-013/014/015 were found testing the public booking flow — see
+`HANDOFF.md`'s "Public booking role" section for the full story, including why this environment
+now has several permanent, undeletable `QA-AUTO` test events as a result. DEF-016/017 were found
+comparing the public booking wizard's GST display against a real Counter POS receipt — see their
+entries in `defects.json` for the full numbers. Same file layout as `super-admin/`, just named
+`Dev-Test-Data.xlsx` instead.
 
-`index.html`'s Test Cases, Module breakdown and Defect Log all group their rows under three
-role headings, in this order: **Super Admin**, **Sub Admin**, **Customer App**. This is derived
-live in the report's own JS from each row's module name (anything tagged `(Sub Admin)` → Sub
-Admin, anything mentioning `Public` → Customer App, everything else → Super Admin) — regenerating
-the report via the pipeline below does not disturb this grouping, since that step only swaps the
-embedded JSON data, not the HTML/CSS/JS.
+`index.html`'s Test Cases, Module breakdown and Defect Log all group their rows under role
+headings, in this fixed order: **Super Admin**, **Sub Admin**, **Counter**, **Customer App**
+(a role only appears if at least one row belongs to it — today's Test Cases table only ever
+shows 3, since Counter has no automated coverage yet). This is derived live in the report's own
+JS from each row's module name (anything tagged `(Sub Admin)` → Sub Admin, anything starting
+with `Counter` → Counter, anything mentioning `Public` → Customer App, everything else → Super
+Admin) — regenerating the report via the pipeline below does not disturb this grouping, since
+that step only swaps the embedded JSON data, not the HTML/CSS/JS.
 
 **This is the report to keep regenerating** as new tests/modules are added — see
 `HANDOFF.md`'s "The dev report" section for the exact commands.
+
+### Defect lifecycle — how the dev team marks a defect so the test team knows to retest
+
+Each defect's `status` field in `defects.json` is a normal workflow, not just Open/Closed:
+
+| Status        | Meaning                                                                                            | Chip color |
+| ------------- | -------------------------------------------------------------------------------------------------- | ---------- |
+| `Open`        | Reported, not yet looked at by dev                                                                 | red        |
+| `In Progress` | A developer is actively working on it                                                              | amber      |
+| `Fixed`       | Dev believes it's resolved and shipped to this environment — **ready for the test team to retest** | teal       |
+| `Not a Bug`   | Dev reviewed it and determined it's expected behavior, not a defect                                | gray       |
+| `Closed`      | Test team retested a `Fixed` one and confirmed it — done                                           | green      |
+
+**To use it**: the dev team edits the `status` field (and, optionally, `devNote` — a free-text field
+for retest instructions, a build/commit reference, or a rejection reason — rendered as a
+highlighted "Dev note" box on the card) directly in `docs/qa-reports/dev/defects.json`, then
+whoever owns the report re-runs steps 3 (`3-update-html.js`) and 4 (`4-build-xlsx.js`) of the
+pipeline below — no test re-run needed, since only the JSON data changed. The Defect Log sheet in
+`index.html` has its own search box and a **Status filter** — the test team filters to `Fixed` to
+see exactly what's ready to retest, and flips it to `Closed` (if confirmed) or back to `Open` (if
+it reproduces again) once they're done. The Summary sheet's "Defects by status" panel gives an
+at-a-glance count of each state. The Excel workbook's Defect Log sheet mirrors the same `Status`
+colors and has the same `Dev Note` column, for anyone who'd rather triage in Excel.
 
 ### Viewing
 

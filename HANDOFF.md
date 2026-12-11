@@ -359,6 +359,19 @@ required"` (copy-pasted from the Sub Admin form) instead of an employee-specific
 - **DEF-015** (Minor, dev report only): an Upcoming event never appears in the public shop's own
   "Current & Upcoming Events" listing, despite being fully reachable and bookable via its direct
   `/shop/events/{id}` URL. See "Public booking role" below.
+- **DEF-016** (Minor, dev report only): the public booking wizard's step 2 ("Select tickets")
+  summary shows GST as one combined line, while step 3 ("Review & Pay") correctly splits it into
+  CGST 4.5% + SGST 4.5% moments later for the identical booking. Cosmetic — step 3, the step
+  that's actually paid from, is correct.
+- **DEF-017** (Major, dev report only): a Counter POS receipt applies the FULL configured GST
+  rate to both CGST and SGST independently (e.g. 13.50 + 13.50 on a ₹150 taxable value) instead
+  of splitting it in half, charging 18% GST instead of the configured 9% — a real overcharge on
+  every counter cash sale, reported from a printed receipt (Counter has no automated coverage
+  yet — no device credentials provided).
+
+Defects now carry a richer `status` than just Open/Closed — see
+`docs/qa-reports/README.md`'s "Defect lifecycle" section for the full Open → In Progress → Fixed
+→ Closed (or Not a Bug) workflow the dev team uses, and the optional `devNote` field.
 
 ## Dev environment — now the primary test target
 
@@ -477,8 +490,9 @@ should always have it back to `'only-on-failure'` at rest.
 Same shape as the QA report above (`index.html`, `Dev-Test-Data.xlsx`, `pw-report/`,
 `screenshots/`), built from running the identical suite — now including the `sub-admin` AND
 `public` projects too — against `https://fts-dev.emeetify.com` instead. **189 test cases: 186
-passing, 2 failing (the same 2 known pre-existing defects as QA), 1 blocked, 15 defects tracked
-(14 Open, DEF-002 Closed — see below).** Covers three roles: Super Admin (same modules as the QA
+passing, 2 failing (the same 2 known pre-existing defects as QA), 1 blocked, 17 defects tracked
+(16 Open, DEF-002 Closed — see below, and "Defect lifecycle" in `docs/qa-reports/README.md` for
+the richer status workflow).** Covers three roles: Super Admin (same modules as the QA
 report), Sub Admin (all 9 of its modules, at FULL test-count parity with Super Admin wherever the
 account's permissions allow it — see "Sub Admin role" above), and the Public shop/booking flow
 (see "Public booking role" above). Kept as its own directory rather than overwriting
