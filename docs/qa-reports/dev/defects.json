@@ -248,5 +248,38 @@
     "expected": "The page is literally titled \"Current & Upcoming Events\" and its own copy says bookings are open as soon as an event is published — an Upcoming event should appear in this list (perhaps visually distinguished from Ongoing ones), the same way it's fully reachable and bookable at its own /shop/events/{id} URL.",
     "actual": "Confirmed live with 3 separately created Upcoming events, checked immediately and after multiple reloads over several seconds (ruling out an indexing delay): none ever appeared in the listing, while every Ongoing event does. The direct URL works perfectly the whole time — full detail page, full booking wizard, correct price — it's purely missing from the listing.",
     "impact": "A real fair published ahead of time (the normal case — events are usually set up before they start) is invisible to customers browsing the shop until its start date arrives; they'd need the direct link shared with them separately. Undermines the page's own \"Upcoming Events\" promise."
+  },
+  {
+    "id": "DEF-016",
+    "title": "Public booking's \"Select tickets\" step shows GST as one combined line instead of CGST + SGST",
+    "module": "Public Booking",
+    "linkedTests": [],
+    "severity": "Minor",
+    "priority": "Low",
+    "status": "Open",
+    "steps": [
+      "As a customer, open any event's booking wizard, select a date, and add tickets on the \"Select tickets\" step (step 2)",
+      "Look at the Summary panel's tax line",
+      "Continue to \"Review & pay\" (step 3) and look at its own Price breakdown"
+    ],
+    "expected": "The tax shown should be consistent across the wizard. Tax Settings' configured Split Type is \"CGST + SGST (intra-state)\", and step 3 already gets this right: it shows \"CGST @ 4.5%\" and \"SGST @ 4.5%\" as two separate lines (confirmed live, e.g. ₹15.98 + ₹15.97 on a ₹355.00 taxable value, 2 Student + 1 Adult tickets at the chennai trade fair event, 4dc41a0c-51dc-4155-affa-071b98e8ac61).",
+    "actual": "Step 2's Summary panel shows only a single combined \"GST (9%)\" line for the same amount (e.g. ₹31.95) — not split into CGST/SGST the way step 3 correctly does moments later for the identical booking. The combined total itself is mathematically correct (9% = 4.5% + 4.5%); only the breakdown is missing at this step.",
+    "impact": "Cosmetic/consistency gap rather than a financial one — step 3 (the step the customer actually pays from) is correct. But GST invoicing conventions expect CGST/SGST to be itemized wherever tax is shown, and the inconsistency between two steps of the same wizard looks like a bug to anyone comparing them (as a user did, circling step 2's combined line)."
+  },
+  {
+    "id": "DEF-017",
+    "title": "Counter POS receipt charges CGST + SGST each at the full GST rate, doubling the tax actually collected",
+    "module": "Counter Sales (POS receipt)",
+    "linkedTests": [],
+    "severity": "Major",
+    "priority": "High",
+    "status": "Open",
+    "steps": [
+      "At a Counter device, sell 1 Adult ticket priced at ₹150.00 for an event (confirmed on a real printed receipt: Ticket No TTF-E14-C01-20261211-0001, 11-Dec-2026, Counter C01, chennai trade, Paid By Cash)",
+      "Compare the receipt's Taxable Value/CGST/SGST/TOTAL lines against the configured GST Rate in Super Admin's GST/Tax Settings (confirmed live: GST Rate 9%, Split Type \"CGST + SGST (intra-state)\")"
+    ],
+    "expected": "A 9% GST rate split as CGST + SGST (intra-state) should halve the rate between the two: CGST 4.5% + SGST 4.5% = 9% total. For a ₹150.00 taxable value that's CGST ₹6.75 + SGST ₹6.75 = ₹13.50 total tax, for a grand total of ₹163.50 — matching exactly how the public booking wizard's own Review & Pay step computes it for the same 9%/intra-state configuration (confirmed live, see DEF-016).",
+    "actual": "The printed receipt shows CGST: Rs. 13.50 AND SGST: Rs. 13.50 (each independently equal to the full 9% rate, not half of it) on a ₹150.00 taxable value, for a TOTAL of Rs. 177.00 — effectively charging 18% GST instead of 9%. The Counter device appears to apply the full configured GST Rate to both CGST and SGST independently instead of splitting it in half between them.",
+    "impact": "Every cash sale at a Counter device overcharges the customer by a full extra 9 percentage points of GST versus the configured rate (here, ₹13.50 extra on a single ₹150 ticket) and the business is collecting/reporting double the correct tax on every counter sale — a real financial overcharge and a GST compliance risk, not just a display issue. Counter is not yet wired into this automation suite (no real device credentials provided — see HANDOFF.md), so this is reported from direct evidence (the printed receipt) rather than an automated test; it should be prioritized for manual verification against the live POS device."
   }
 ]
