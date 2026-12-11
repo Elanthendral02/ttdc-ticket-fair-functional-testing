@@ -164,6 +164,22 @@
   .tile.fail .tile-num { color: var(--fail); }
   .tile.rate .tile-num { color: var(--accent); }
 
+  /* ---------- Today vs yesterday ---------- */
+  .day-compare-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; }
+  .day-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+  .day-col-lbl { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 2px; }
+  .day-stat { text-align: center; }
+  .day-stat .day-stat-num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .day-stat .day-stat-lbl { font-size: 10.5px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1px; }
+  .day-compare-divider { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink-faint); font-family: var(--font-mono); font-size: 11px; }
+  .delta-chip { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 10px; display: inline-block; margin-top: 3px; }
+  .delta-chip.up-good { background: var(--pass-soft); color: var(--pass); }
+  .delta-chip.up-bad { background: var(--fail-soft); color: var(--fail); }
+  .delta-chip.down-good { background: var(--pass-soft); color: var(--pass); }
+  .delta-chip.down-bad { background: var(--fail-soft); color: var(--fail); }
+  .delta-chip.flat { background: var(--surface-sunken); color: var(--ink-faint); }
+  .day-compare-empty { color: var(--ink-faint); font-size: 12.5px; padding: 10px 0; }
+
   /* ---------- Panels ---------- */
   .panel-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
   @media (max-width: 820px) { .panel-grid { grid-template-columns: 1fr; } }
@@ -495,6 +511,11 @@
     </div>
 
     <div class="tiles" id="summary-tiles"></div>
+
+    <div class="panel" id="day-compare-panel" style="margin-top:16px;">
+      <h3>Today vs yesterday</h3>
+      <div id="day-compare-body"></div>
+    </div>
 
     <div class="panel-grid">
       <div class="panel">
@@ -4117,11 +4138,103 @@
     }).join('') || '<tr><td colspan="7" style="color:var(--ink-faint); text-align:center;">No runs recorded yet.</td></tr>';
   }
 
+  function dayStatHtml(lbl, num) {
+    return `<div class="day-stat"><div class="day-stat-num">${num}</div><div class="day-stat-lbl">${lbl}</div></div>`;
+  }
+  function deltaChipHtml(delta, sense) {
+    // sense: 'good' (more is better, e.g. Pass), 'bad' (more is worse, e.g. Fail/Blocked), 'neutral' (just informational)
+    if (delta === 0) return `<span class="delta-chip flat">±0</span>`;
+    const sign = delta > 0 ? '+' : '';
+    let cls = 'flat';
+    if (sense === 'good') cls = delta > 0 ? 'up-good' : 'down-bad';
+    else if (sense === 'bad') cls = delta > 0 ? 'up-bad' : 'down-good';
+    return `<span class="delta-chip ${cls}">${sign}${delta}</span>`;
+  }
+
+  function renderDayCompare() {
+    const body = document.getElementById('day-compare-body');
+    if (!HISTORY.length) {
+      body.innerHTML = '<p class="day-compare-empty">No runs recorded yet.</p>';
+      return;
+    }
+    // Keep only the LAST run of each calendar date (the day's final/representative state).
+    const byDate = {};
+    for (const h of HISTORY) {
+      const dateKey = (h.timestamp || '').slice(0, 10);
+      if (dateKey) byDate[dateKey] = h;
+    }
+    const dates = Object.keys(byDate).sort();
+    const latestKey = dates[dates.length - 1];
+    const prevKey = dates.length > 1 ? dates[dates.length - 2] : null;
+    const latest = byDate[latestKey];
+    const prev = prevKey ? byDate[prevKey] : null;
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const yest = new Date(now);
+    yest.setDate(yest.getDate() - 1);
+    const yestKey = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+
+    function labelFor(key, fallbackKey, fallbackLabel) {
+      if (key === todayKey) return 'Today';
+      if (key === yestKey) return 'Yesterday';
+      const d = new Date(key + 'T00:00:00');
+      return isNaN(d.getTime()) ? key : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    if (!prev) {
+      body.innerHTML = `
+        <div class="day-compare-row" style="grid-template-columns:1fr;">
+          <div class="day-col">
+            <div class="day-col-lbl">${escapeHtml(labelFor(latestKey))}</div>
+            ${dayStatHtml('Total', latest.total)}
+            ${dayStatHtml('Pass', latest.pass)}
+            ${dayStatHtml('Fail', latest.fail)}
+            ${dayStatHtml('Blocked', latest.blocked)}
+            ${dayStatHtml('Defects', latest.defects)}
+          </div>
+        </div>
+        <p class="day-compare-empty">No run from an earlier day yet to compare against — check back once there's been a run on a different day.</p>`;
+      return;
+    }
+
+    body.innerHTML = `
+      <div class="day-compare-row">
+        <div class="day-col">
+          <div class="day-col-lbl">${escapeHtml(labelFor(prevKey))}</div>
+          ${dayStatHtml('Total', prev.total)}
+          ${dayStatHtml('Pass', prev.pass)}
+          ${dayStatHtml('Fail', prev.fail)}
+          ${dayStatHtml('Blocked', prev.blocked)}
+          ${dayStatHtml('Defects', prev.defects)}
+        </div>
+        <div class="day-compare-divider">
+          &rarr;
+          ${deltaChipHtml(latest.total - prev.total, 'neutral')}
+        </div>
+        <div class="day-col">
+          <div class="day-col-lbl">${escapeHtml(labelFor(latestKey))}</div>
+          ${dayStatHtml('Total', latest.total)}
+          ${dayStatHtml('Pass', latest.pass)}
+          ${dayStatHtml('Fail', latest.fail)}
+          ${dayStatHtml('Blocked', latest.blocked)}
+          ${dayStatHtml('Defects', latest.defects)}
+        </div>
+      </div>
+      <div class="legend-row" style="margin-top:12px;">
+        <span>Pass ${deltaChipHtml(latest.pass - prev.pass, 'good')}</span>
+        <span>Fail ${deltaChipHtml(latest.fail - prev.fail, 'bad')}</span>
+        <span>Blocked ${deltaChipHtml(latest.blocked - prev.blocked, 'bad')}</span>
+        <span>Defects ${deltaChipHtml(latest.defects - prev.defects, 'neutral')}</span>
+      </div>`;
+  }
+
   renderSummary();
   renderTestCases();
   renderScreenshots();
   renderDefects();
   renderHistory();
+  renderDayCompare();
   // Resets the edit banner to hidden regardless of whatever state got baked into a downloaded
   // copy's static markup at export time (see download-html-btn) — EDITED_IDS always starts empty.
   updateEditBar();
