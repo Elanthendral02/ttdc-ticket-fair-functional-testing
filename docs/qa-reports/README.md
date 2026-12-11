@@ -79,6 +79,17 @@ it reproduces again) once they're done. The Summary sheet's "Defects by status" 
 at-a-glance count of each state. The Excel workbook's Defect Log sheet mirrors the same `Status`
 colors and has the same `Dev Note` column, for anyone who'd rather triage in Excel.
 
+### Run history
+
+`docs/qa-reports/dev/history.json` holds one entry per regeneration (timestamp, the triggering
+commit, and the total/pass/fail/blocked/defect counts at that point) and renders as a "Run
+history" table on the Summary sheet, newest first — so you can see the trend run over run
+instead of only the latest snapshot. Step 3 of the pipeline (`3-update-html.js`) appends to it
+automatically every time it runs; there's nothing to do by hand. It only exists for `dev/` — the
+frozen `super-admin/` snapshot has no `history.json` and step 3 skips this part for it. The same
+step also keeps the masthead's "Executed" date honest (it used to be a hardcoded string from the
+first time the dev report was built, never updated since).
+
 ### Viewing
 
 Clone or download the repo and open `docs/qa-reports/<super-admin|dev>/index.html` in a

@@ -1,0 +1,72 @@
+[
+  {
+    "timestamp": "2026-12-11T00:05:14+05:30",
+    "commit": "d6898eb",
+    "label": "Add a separate QA report for the dev environment",
+    "total": 103,
+    "pass": 100,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 11
+  },
+  {
+    "timestamp": "2026-12-11T00:44:28+05:30",
+    "commit": "7f7f165",
+    "label": "Add full Sub Admin module coverage, fold into dev report",
+    "total": 142,
+    "pass": 139,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 12
+  },
+  {
+    "timestamp": "2026-12-11T01:17:44+05:30",
+    "commit": "923ccfa",
+    "label": "Expand Sub Admin Events/Employees to full test-count parity",
+    "total": 181,
+    "pass": 178,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 12
+  },
+  {
+    "timestamp": "2026-12-11T09:10:09+05:30",
+    "commit": "c896f47",
+    "label": "Add public customer booking site coverage; find 3 new event-lifecycle defects",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 15
+  },
+  {
+    "timestamp": "2026-12-11T10:28:43+05:30",
+    "commit": "759fbb3",
+    "label": "Regenerate dev QA report from a fresh full-suite run",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 15
+  },
+  {
+    "timestamp": "2026-12-11T12:56:02+05:30",
+    "commit": "5fd17a7",
+    "label": "Log GST split-calculation bugs on the Counter POS device and public booking UI",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 17
+  },
+  {
+    "timestamp": "2026-12-11T17:17:40+05:30",
+    "commit": "16651a6",
+    "label": "Make defect Status and Dev Note editable in-browser, with export buttons",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 17
+  }
+]
