@@ -53,6 +53,11 @@ const MODULES = {
   'sub-admin\\tax-settings.spec.ts': { code: 'SUBTAX', name: 'GST / Tax Settings (Sub Admin)' },
   'public\\shop.spec.ts': { code: 'PUBSHOP', name: 'Public Shop' },
   'public\\booking.spec.ts': { code: 'PUBBOOK', name: 'Public Booking' },
+  'rbac\\unauthenticated-access.spec.ts': { code: 'SECUNAUTH', name: 'Security — Unauthenticated Access' },
+  'rbac\\cross-role-navigation.spec.ts': { code: 'SECCROSS', name: 'Security — Cross-Role Navigation' },
+  'rbac\\access-grid-enforcement.spec.ts': { code: 'SECGRID', name: 'Security — Access Grid Enforcement' },
+  'rbac\\session-token-handling.spec.ts': { code: 'SECTOKEN', name: 'Security — Session & Token Handling' },
+  'rbac\\stored-xss.spec.ts': { code: 'SECXSS', name: 'Security — Stored XSS' },
 };
 
 // "<file>::<spec title>" -> hand-authored metadata. Never put a real credential in testData —
@@ -1065,6 +1070,139 @@ const META = {
     priority: 'High', severity: 'Major',
     defectId: 'DEF-015',
   },
+
+  // --- Security (tests/rbac/) — UI-level RBAC and session/input-handling checks, dev only ---
+  'rbac\\unauthenticated-access.spec.ts::redirects /sa/dashboard to /login when there is no session': {
+    testData: 'No session (fresh browser context), navigate directly to /sa/dashboard',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\unauthenticated-access.spec.ts::redirects /sa/events to /login when there is no session': {
+    testData: 'No session, navigate directly to /sa/events',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\unauthenticated-access.spec.ts::redirects /sa/sub-admins to /login when there is no session': {
+    testData: 'No session, navigate directly to /sa/sub-admins',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\unauthenticated-access.spec.ts::redirects /sa/employees to /login when there is no session': {
+    testData: 'No session, navigate directly to /sa/employees',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\unauthenticated-access.spec.ts::redirects /sa/tax-settings to /login when there is no session': {
+    testData: 'No session, navigate directly to /sa/tax-settings',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\unauthenticated-access.spec.ts::redirects /sub/dashboard to /login when there is no session': {
+    testData: 'No session, navigate directly to /sub/dashboard',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\unauthenticated-access.spec.ts::redirects /sub/events to /login when there is no session': {
+    testData: 'No session, navigate directly to /sub/events',
+    expected: 'Redirected to /login; the real page/data is never reached.',
+    priority: 'High', severity: 'Critical',
+  },
+
+  'rbac\\cross-role-navigation.spec.ts::redirects /sa/dashboard to /sub/dashboard, not the real page': {
+    testData: 'Logged in as Sub Admin, navigate directly to /sa/dashboard',
+    expected: 'Redirected to the visitor\'s own /sub/dashboard, not the Super-Admin-only page or an error.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sa/sub-admins to /sub/dashboard, not the real page': {
+    testData: 'Logged in as Sub Admin, navigate directly to /sa/sub-admins',
+    expected: 'Redirected to /sub/dashboard — managing Sub Admins is always Super-Admin-exclusive.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sa/employees to /sub/dashboard, not the real page': {
+    testData: 'Logged in as Sub Admin, navigate directly to /sa/employees',
+    expected: 'Redirected to /sub/dashboard, not the Super Admin Employees page.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sa/tax-settings to /sub/dashboard, not the real page': {
+    testData: 'Logged in as Sub Admin, navigate directly to /sa/tax-settings',
+    expected: 'Redirected to /sub/dashboard, not the Super Admin Tax Settings page.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sa/devices to /sub/dashboard, not the real page': {
+    testData: 'Logged in as Sub Admin, navigate directly to /sa/devices',
+    expected: 'Redirected to /sub/dashboard, not the Super Admin Devices page.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sa/audit-log to /sub/dashboard, not the real page': {
+    testData: 'Logged in as Sub Admin, navigate directly to /sa/audit-log',
+    expected: 'Redirected to /sub/dashboard — Audit Log is not a configurable Access-grid screen, always Super-Admin-exclusive.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sub/dashboard to /sa/dashboard, not the real page': {
+    testData: 'Logged in as Super Admin, navigate directly to /sub/dashboard',
+    expected: 'Redirected to the visitor\'s own /sa/dashboard, not the Sub Admin page.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sub/payment-lookup to /sa/dashboard, not the real page': {
+    testData: 'Logged in as Super Admin, navigate directly to /sub/payment-lookup (no Super Admin equivalent page exists)',
+    expected: 'Redirected to /sa/dashboard, not the Sub-Admin-only Payment Lookup page.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\cross-role-navigation.spec.ts::redirects /sub/settlements to /sa/dashboard, not the real page': {
+    testData: 'Logged in as Super Admin, navigate directly to /sub/settlements (Super Admin has its own /sa/settlements instead)',
+    expected: 'Redirected to /sa/dashboard, not the Sub Admin\'s read-only Settlements page.',
+    priority: 'High', severity: 'Critical',
+  },
+
+  'rbac\\access-grid-enforcement.spec.ts::cannot see Events in the sidebar or reach /sub/events directly': {
+    testData: 'A fresh Sub Admin account with every Events permission left unchecked in its Access grid (Dashboard View granted, to confirm the account itself isn\'t broken)',
+    expected: 'Events link hidden from the sidebar, and typing /sub/events directly redirects back to /sub/dashboard rather than rendering Events data.',
+    priority: 'High', severity: 'Critical',
+  },
+
+  'rbac\\session-token-handling.spec.ts::a token captured before logout is rejected afterward, even from an unrelated session': {
+    testData: 'A valid Super Admin access token, captured just before logout, replayed via a fresh browser context\'s own fetch() call to a protected API endpoint',
+    expected: 'The captured token is rejected (401) once the session that issued it has logged out — logout revokes the whole token family server-side, not just the client-side session.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\session-token-handling.spec.ts::a modified signature is rejected': {
+    testData: 'A valid access token with its signature segment altered (last 4 characters replaced)',
+    expected: 'Rejected (401) — a tampered signature never validates.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\session-token-handling.spec.ts::a garbage value is rejected': {
+    testData: 'Authorization header set to the literal string "not.a.real.token"',
+    expected: 'Rejected (401).',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\session-token-handling.spec.ts::no Authorization header is rejected': {
+    testData: 'A protected API call with no Authorization header at all',
+    expected: 'Rejected (401).',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\session-token-handling.spec.ts::editing a Sub Admin token to claim SUPER_ADMIN is rejected (signature no longer matches)': {
+    testData: 'A genuine Sub Admin token with its decoded payload\'s "role" claim edited to "SUPER_ADMIN" and re-encoded, signature left as-is (now invalid for the edited payload), replayed against a Super-Admin-exclusive endpoint',
+    expected: 'The genuine (unedited) Sub Admin token is confirmed rejected (403) by the endpoint first; the edited token is then rejected outright as an invalid token (401), not merely insufficient permission — the signature check catches the tampered payload before the server ever evaluates the forged role.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\session-token-handling.spec.ts::the access token is a JWT with a bounded expiry, stored in localStorage': {
+    testData: 'A genuine Super Admin access token, decoded (not a security assertion — an informational lock-in of the current architecture)',
+    expected: 'A bounded expiry (confirmed: 8 hours) is present; separately, the token\'s storage location is recorded for cross-reference with DEF-018 (localStorage, not an httpOnly cookie).',
+    priority: 'Medium', severity: 'Minor',
+  },
+
+  'rbac\\stored-xss.spec.ts::a script-executing payload in the Name is neutralized, not just escaped for display': {
+    testData: 'Sub Admin Name = `<img src=q onerror="window.__xssFired=true">` plus a letters-only unique suffix',
+    expected: 'The payload never executes as script anywhere it\'s rendered back (creation toast, Sub Admins list, post-login welcome screen).',
+    actualOverride: 'Confirmed live on dev: the Name field strips every non-letter character (including this payload\'s digits, hyphen and `< > = " _ .`) before it\'s ever saved — even for a one-shot `fill()`, not just real keystrokes — so there\'s no literal HTML left to execute in the first place. No execution observed at any of the 3 checkpoints.',
+    priority: 'High', severity: 'Critical',
+  },
+  'rbac\\stored-xss.spec.ts::a script-executing payload is truncated by the field length limit before it can run': {
+    testData: 'Tax Settings HSN/SAC Code = `<img src=q onerror="window.__xssFired=true">` (Super-Admin-only input)',
+    expected: 'The payload never executes as script after being saved and the page reloaded.',
+    actualOverride: 'Confirmed live: this field has a plain maxlength=20 attribute, truncating the payload to `<img src=q onerror="` well before the executable onerror portion is ever stored — not a deliberate sanitizer, but it has the same practical effect. No execution observed after save or reload.',
+    priority: 'Medium', severity: 'Minor',
+  },
 };
 
 // Dev-only META overrides — behavior confirmed to differ between QA and dev for these specific
@@ -1133,8 +1271,20 @@ if (blocked) {
 }
 
 const outPath = path.join(REPORT_DIR, 'testcases.json');
-fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
-console.log('Wrote', out.length, 'test cases to', outPath);
+
+// MERGE_WITH_EXISTING=1: append this run's rows to the existing testcases.json instead of
+// overwriting it — for regenerating just a subset (e.g. one new spec folder) without re-running
+// the entire suite. Any existing row whose id collides with a newly-generated one is replaced
+// (so re-running this is idempotent), everything else is left untouched.
+let finalOut = out;
+if (process.env.MERGE_WITH_EXISTING === '1' && fs.existsSync(outPath)) {
+  const existing = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+  const newIds = new Set(out.map((t) => t.id));
+  finalOut = [...existing.filter((t) => !newIds.has(t.id)), ...out];
+}
+
+fs.writeFileSync(outPath, JSON.stringify(finalOut, null, 2));
+console.log('Wrote', finalOut.length, 'test cases to', outPath, `(${out.length} from this run)`);
 console.log('By module:', idCounters);
 console.log(
   `\nNEXT: edit ${path.join(REPORT_DIR, 'defects.json')} by hand if any defect changed, then run`,

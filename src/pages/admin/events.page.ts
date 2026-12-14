@@ -17,6 +17,25 @@ const DEFAULT_BANNER_IMAGE_PATH = path.resolve(
   'event-banner.png',
 );
 
+/**
+ * Confirmed live on dev: every "(Tamil)" labeled text field in this wizard silently strips any
+ * character that isn't actual Tamil script (Unicode block U+0B80–U+0BFF) or whitespace/hyphen —
+ * the same character-stripping quirk already documented for Name/Username fields elsewhere
+ * (docs/Manual-Test-Data.md), just applied here too. This test suite's long-standing convention
+ * of passing plain-English "<value> TA" placeholder text for Tamil fields therefore ends up
+ * stored as near-blank whitespace, which then fails that field's own required-field check and
+ * blocks the wizard from ever advancing. Rather than rewriting every call site, this substitutes
+ * a fixed real-Tamil placeholder whenever the given text has no Tamil script in it at all,
+ * preserving any call site that's deliberately testing with real Tamil content already.
+ */
+function ensureTamilScript(text: string, fallback: string): string {
+  // Empty or whitespace-only is left alone — several tests deliberately pass '' or '   ' to
+  // trigger that field's own required-field error (the app trims and treats either as empty),
+  // and substituting real Tamil text would silently defeat that.
+  if (text.trim() === '') return text;
+  return /[஀-௿]/.test(text) ? text : fallback;
+}
+
 /** Events list at `/sa/events`. */
 export class EventsPage extends BasePage {
   /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminEventsPage. */
@@ -98,6 +117,13 @@ export interface EventDetailsInput {
    * same reason as `description`.
    */
   bannerImagePath?: string;
+  /**
+   * Required on dev's build (not on QA's) — a street-address line alongside Venue/City, same
+   * defaulting pattern as `description`/`bannerImagePath`.
+   */
+  addressEnglish?: string;
+  /** Required on dev's build (not on QA's) — see `addressEnglish`. */
+  addressTamil?: string;
 }
 
 export interface TicketCategoryInput {
@@ -136,6 +162,8 @@ export class CreateEventPage extends BasePage {
   readonly venueTamilInput: Locator;
   readonly cityEnglishInput: Locator;
   readonly cityTamilInput: Locator;
+  readonly addressEnglishInput: Locator;
+  readonly addressTamilInput: Locator;
   readonly descriptionInput: Locator;
   readonly bannerFileInput: Locator;
   readonly addTicketCategoryButton: Locator;
@@ -154,10 +182,18 @@ export class CreateEventPage extends BasePage {
     this.venueTamilInput = page.getByLabel('Venue (Tamil)');
     this.cityEnglishInput = page.getByLabel('City (English)');
     this.cityTamilInput = page.getByLabel('City (Tamil)');
+    // Required on dev's build only (not QA's) — see EventDetailsInput.addressEnglish/addressTamil.
+    this.addressEnglishInput = page.getByLabel(requiredLabel('Address (English)'));
+    this.addressTamilInput = page.getByLabel(requiredLabel('Address (Tamil)'));
     // Required on dev's build only (not QA's) — see EventDetailsInput.description/bannerImagePath.
     this.descriptionInput = page.getByLabel(requiredLabel('Description'));
     this.bannerFileInput = page.locator('input[type="file"]');
-    this.addTicketCategoryButton = page.getByRole('button', { name: 'Add Ticket Category' });
+    // Confirmed live on dev: once a category already exists, an inline "Add Ticket Category"
+    // button ALSO appears right below it (in addition to the original top-right one), so this
+    // always resolves to the first match rather than hitting a strict-mode ambiguity.
+    this.addTicketCategoryButton = page
+      .getByRole('button', { name: 'Add Ticket Category' })
+      .first();
     this.maxTicketsPerDeviceInput = page.getByLabel('Max tickets per device');
   }
 
@@ -221,6 +257,26 @@ export class CreateEventPage extends BasePage {
   }
 
   /**
+   * Confirmed live on dev (DEF-004, previously open — see docs/qa-reports/dev/defects.json):
+   * Event Name/Venue/City (English) now reject special-characters-only text with this message
+   * each, shown inline under the field. Not reproduced on QA, where the old DEF-004 steps still
+   * apply (silently accepted) — this isn't checked there.
+   */
+  async expectRequiresLettersErrors(): Promise<void> {
+    await expect(this.page.getByText('Enter words, not only numbers or symbols')).toHaveCount(3);
+  }
+
+  /** Confirmed live on dev (DEF-006, previously open): a ticket category name with no letters
+   * at all is rejected with this message, naming the exact rejected value. */
+  async expectCategoryNeedsLettersError(categoryName: string): Promise<void> {
+    await expect(
+      this.page.getByText(
+        `Category name "${categoryName}" needs letters, not only numbers or symbols`,
+      ),
+    ).toBeVisible();
+  }
+
+  /**
    * The Start/End Date and Timings Start/End pickers are all MUI segmented fields with no
    * accessible label (a plain `<p>` above them, not a `<label>`) — `getByLabel` can't find them.
    * Locate each one by its preceding label text instead, then type the digits; MUI auto-advances
@@ -234,7 +290,7 @@ export class CreateEventPage extends BasePage {
 
   async fillEventDetails(details: EventDetailsInput): Promise<void> {
     await this.eventNameEnglishInput.fill(details.nameEnglish);
-    await this.eventNameTamilInput.fill(details.nameTamil);
+    await this.eventNameTamilInput.fill(ensureTamilScript(details.nameTamil, 'நிகழ்வு பெயர்'));
     // Description and the banner upload only exist on dev's build, not QA's — confirmed live
     // (QA's step 1 has no such fields at all), so these are skipped entirely when absent rather
     // than failing on QA.
@@ -247,9 +303,21 @@ export class CreateEventPage extends BasePage {
       );
     }
     await this.venueEnglishInput.fill(details.venueEnglish);
-    await this.venueTamilInput.fill(details.venueTamil);
+    await this.venueTamilInput.fill(ensureTamilScript(details.venueTamil, 'சென்னை மண்டபம்'));
     await this.cityEnglishInput.fill(details.cityEnglish);
-    await this.cityTamilInput.fill(details.cityTamil);
+    await this.cityTamilInput.fill(ensureTamilScript(details.cityTamil, 'சென்னை'));
+    // Address only exists on dev's build, not QA's — same skip-when-absent pattern as
+    // description/banner above.
+    if (await this.addressEnglishInput.count()) {
+      await this.addressEnglishInput.fill(
+        details.addressEnglish ?? 'QA-AUTO Test Address, Chennai 600002',
+      );
+    }
+    if (await this.addressTamilInput.count()) {
+      await this.addressTamilInput.fill(
+        details.addressTamil ?? 'QA-AUTO சோதனை முகவரி, சென்னை 600002',
+      );
+    }
     await this.pickerFieldGroup('Start Date').click();
     await this.page.keyboard.type(details.startDate);
     await this.pickerFieldGroup('End Date').click();
@@ -268,9 +336,61 @@ export class CreateEventPage extends BasePage {
     await this.maxTicketsPerDeviceInput.fill(value);
   }
 
-  /** Advances from step 1 (Event Details) or step 2 (Employees) to the next step. */
+  /**
+   * Advances from step 1 (Event Details) or step 2 (Employees) to the next step.
+   *
+   * Confirmed live on dev: step 2 now blocks advancing unless at least one Counter AND one Gate
+   * employee have been assigned ("Add at least one counter employee and one gate employee to
+   * continue") — Employees used to be fully optional (QA's build still allows 0 of either). Same
+   * pattern as the Address/Description/banner fields: auto-satisfy the new requirement with a
+   * throwaway employee when nothing has been added yet, so every existing call site keeps working
+   * without having to care. Tests that specifically exercise the Employees step (adding their own
+   * employees, or checking its own validation) are unaffected — this only engages when actually
+   * LEAVING step 2 (checked before clicking, not after — the banner is a static hint shown
+   * whenever step 2 has 0 employees, not only on a rejected click, so checking it post-click would
+   * also wrongly fire while simply arriving at step 2 from step 1).
+   */
   async goToNextStep(): Promise<void> {
+    const leavingEmployeesStep = await this.employeeSection('Counter')
+      .isVisible()
+      .catch(() => false);
     await this.nextButton.click();
+    // Wait for the step-3-only "Add Ticket Category" button as the success signal (deterministic,
+    // unlike re-checking the employee section's visibility right after the click, which races the
+    // SPA's own transition) — a timeout here means the click was rejected and we're still on step 2.
+    const blocked = leavingEmployeesStep
+      ? await this.addTicketCategoryButton
+          .waitFor({ state: 'visible', timeout: 3000 })
+          .then(() => false)
+          .catch(() => true)
+      : false;
+    if (blocked) {
+      // Counter and Gate employees share ONE full-name/mobile uniqueness pool (confirmed
+      // live elsewhere in this suite) — distinct suffixes for each, not one shared suffix.
+      const randomSuffix = () =>
+        Math.random()
+          .toString(36)
+          .replace(/[^a-z]/g, '')
+          .padEnd(6, 'x')
+          .slice(0, 6);
+      await this.addCounterEmployee({
+        firstName: 'QAAUTO',
+        lastName: `AutoFillC ${randomSuffix()}`,
+        username: `qaautofillc${randomSuffix()}`,
+        password: 'QaAuto@12345',
+        mobileNumber: `9${Date.now().toString().slice(-9)}`,
+      });
+      await this.addGateEmployee({
+        firstName: 'QAAUTO',
+        lastName: `AutoFillG ${randomSuffix()}`,
+        username: `qaautofillg${randomSuffix()}`,
+        password: 'QaAuto@12345',
+        mobileNumber: `8${Date.now().toString().slice(-9)}`,
+      });
+      // Retry now that the requirement is satisfied — the first click (above) was the one that
+      // got rejected, so step 3's own "Next" button genuinely doesn't exist yet to re-click here.
+      await this.nextButton.click();
+    }
   }
 
   /**
@@ -390,7 +510,9 @@ export class CreateEventPage extends BasePage {
     await this.addTicketCategoryButton.click();
     const card = this.ticketCategoryCard(existing + 1);
     await card.getByLabel('Name (English)').fill(category.nameEnglish);
-    await card.getByLabel('Name (Tamil)').fill(category.nameTamil);
+    // Confirmed live on dev: the Tamil name is now required too ("Enter the Tamil name for
+    // <category>.") — same script-stripping quirk as the Event Details fields above.
+    await card.getByLabel('Name (Tamil)').fill(ensureTamilScript(category.nameTamil, 'வகை'));
     await card.getByLabel(/Base Price \(Mon.Fri/).fill(category.weekdayPrice);
     await card.getByLabel(/Base Price \(Sat.Sun/).fill(category.weekendPrice);
   }
@@ -422,8 +544,31 @@ export class CreateEventPage extends BasePage {
     await expect(this.page.getByText(`${categoryName} is added twice.`)).toBeVisible();
   }
 
+  /**
+   * Confirmed live on dev: publishing now also requires at least one ticket category to exist at
+   * all ("Add at least one ticket category to publish the event.") — same new-requirement pattern
+   * as Employees in `goToNextStep()`. Only engages when the event genuinely has zero categories;
+   * a test that already added one (even an invalid/empty one, to test ITS OWN validation message)
+   * never sees this banner in the first place, so this can't interfere with those.
+   */
   async publish(): Promise<void> {
     await this.publishEventButton.click();
+    const noCategoryBanner = this.page.getByText(
+      'Add at least one ticket category to publish the event',
+    );
+    const blocked = await noCategoryBanner
+      .waitFor({ state: 'visible', timeout: 2000 })
+      .then(() => true)
+      .catch(() => false);
+    if (blocked) {
+      await this.addTicketCategory({
+        nameEnglish: 'QAAUTO AutoFill Category',
+        nameTamil: 'வகை',
+        weekdayPrice: '100',
+        weekendPrice: '150',
+      });
+      await this.publishEventButton.click();
+    }
   }
 }
 

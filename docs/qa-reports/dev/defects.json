@@ -50,10 +50,10 @@
     "id": "DEF-004",
     "title": "Event Name / Venue / City accept special-characters-only or digits-only text",
     "module": "Events",
-    "linkedTests": [],
+    "linkedTests": ["tests/super-admin/events.spec.ts", "tests/sub-admin/events.spec.ts"],
     "severity": "Minor",
     "priority": "Medium",
-    "status": "Open",
+    "status": "Closed",
     "steps": [
       "Go to /sa/events/new",
       "Fill Event Name (English/Tamil), Venue (English/Tamil) and City (English/Tamil) with special characters only, e.g. \"!@#$%^&*()\"",
@@ -61,17 +61,18 @@
       "Repeat with digits-only text, e.g. \"123456\""
     ],
     "expected": "A customer-facing Event Name/Venue/City should require at least one letter — special-characters-only or digits-only text is not a meaningful name/venue/city and shouldn't be accepted as one.",
-    "actual": "The wizard only checks that the field is non-empty after trimming whitespace. Any text — including pure symbols or pure digits — is accepted and advances past step 1 with no validation error.",
-    "impact": "An event could be published with a nonsensical Event Name, Venue or City (e.g. \"!@#$%\" or \"123456\"), which is customer-visible on the public booking site."
+    "actual": "FIXED on this dev environment — confirmed live that Event Name (English), Venue (English) and City (English) now show \"Enter words, not only numbers or symbols\" inline and block advancing past step 1. (Originally found on QA, where it's still open — the wizard there only checks non-empty.)",
+    "impact": "None on dev — this entry is kept for history/cross-reference with the QA report, not because it currently reproduces here.",
+    "devNote": "Retested 2026-12-14: confirmed fixed, re-enabled the matching test assertions (DEF-004 describe block in events.spec.ts) rather than locking in the old behavior."
   },
   {
     "id": "DEF-005",
     "title": "Employee First/Last Name and Username accept special-characters-only or digits-only text",
     "module": "Events (Create Event wizard — Employees step)",
-    "linkedTests": [],
+    "linkedTests": ["tests/super-admin/events.spec.ts", "tests/sub-admin/events.spec.ts"],
     "severity": "Minor",
     "priority": "Low",
-    "status": "Open",
+    "status": "Closed",
     "steps": [
       "Go to /sa/events/new, fill step 1 validly and advance to step 2 (Employees)",
       "Fill Employee First Name / Last Name / Username with special characters only, e.g. First Name \"!@#$%\", Last Name \"&*()_+\", Username \"user!@#name\"",
@@ -79,17 +80,18 @@
       "Repeat with digits-only text, e.g. First Name \"12345\", Last Name \"67890\", Username \"user12345\""
     ],
     "expected": "A person's First/Last Name should require at least one letter; Username should likely be restricted to alphanumeric (+ maybe underscore/dot), not accept arbitrary symbols.",
-    "actual": "The employee is added successfully with no validation error — confirmed live via the \"Assigned Counter Employees\" card showing e.g. \"User Name - user!@#name\" and \"User Name - user12345\".",
-    "impact": "Staff accounts can be created with meaningless or symbol-only names/usernames, which could confuse admins managing the Employees list later and complicates searching/identifying staff."
+    "actual": "FIXED on this dev environment — confirmed live via a different mechanism than Venue/City's dedicated message: First/Last Name strip every non-letter character as typed (same filter documented in docs/Manual-Test-Data.md), so a symbols-only value is reduced to empty and trips the ordinary \"First name is required\"/\"Last name is required\" check. Still blocks the submission either way. (Originally found on QA, where it's still open.)",
+    "impact": "None on dev — this entry is kept for history/cross-reference with the QA report, not because it currently reproduces here.",
+    "devNote": "Retested 2026-12-14: confirmed fixed (via character stripping rather than a dedicated message), updated the matching test to assert the required-field errors instead of successful creation."
   },
   {
     "id": "DEF-006",
     "title": "Ticket Category Name accepts special-characters-only or digits-only text",
     "module": "Events (Create Event wizard — Ticket Pricing step)",
-    "linkedTests": [],
+    "linkedTests": ["tests/super-admin/events.spec.ts", "tests/sub-admin/events.spec.ts"],
     "severity": "Minor",
     "priority": "Medium",
-    "status": "Open",
+    "status": "Closed",
     "steps": [
       "Go to /sa/events/new, fill steps 1-2 validly and advance to step 3 (Ticket Pricing)",
       "Click \"Add Ticket Category\", fill Name (English/Tamil) with special characters only, e.g. \"!@#$%\", fill valid prices",
@@ -97,8 +99,9 @@
       "Repeat with digits-only text, e.g. \"12345\""
     ],
     "expected": "A ticket category name should require at least one letter (\"Adult\", \"Child\", etc.) — special-characters-only or digits-only text is not a meaningful category name.",
-    "actual": "The event publishes successfully with the ticket category named exactly as typed (e.g. \"!@#$%\" or \"12345\") — no validation error at any point.",
-    "impact": "A ticket category with a nonsensical name could be published and shown to customers on the public booking/checkout flow."
+    "actual": "FIXED on this dev environment — confirmed live that Publish now shows \"Category name \\\"<value>\\\" needs letters, not only numbers or symbols\" and is blocked. (Originally found on QA, where it's still open — the event publishes as-is there.)",
+    "impact": "None on dev — this entry is kept for history/cross-reference with the QA report, not because it currently reproduces here.",
+    "devNote": "Retested 2026-12-14: confirmed fixed, re-enabled the matching test assertions (DEF-006 describe block in events.spec.ts) rather than locking in the old behavior."
   },
   {
     "id": "DEF-007",

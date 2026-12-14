@@ -3,6 +3,16 @@ import { env } from '../../src/config/env';
 import { roleConfigs } from '../../src/config/roles';
 import type { Browser, Page } from '@playwright/test';
 
+/** Letters-only unique suffix — the Employee Username/Last Name fields strip every digit as
+ * typed (confirmed live on dev), so a numeric timestamp suffix can't tell two values apart there. */
+function uniqueLetters(): string {
+  return Math.random()
+    .toString(36)
+    .replace(/[^a-z]/g, '')
+    .padEnd(8, 'x')
+    .slice(0, 8);
+}
+
 /**
  * Sub Admin's own `/sub/events` + `/sub/events/new` wizard — identical components to Super
  * Admin's own `/sa/events` + `/sa/events/new`. This account's Access grid grants Events/Counter
@@ -215,11 +225,14 @@ test.describe('Sub Admin create event wizard — negative: employee uniqueness @
   }) => {
     const suffix = Date.now();
     const sharedMobile = `9${String(suffix).slice(-9)}`;
+    // Confirmed live on dev: Username strips every digit as typed — a numeric-only suffix
+    // collapses both usernames to the same stripped value, defeating their uniqueness.
+    const letters = uniqueLetters();
 
     await subAdminCreateEventPage.addCounterEmployee({
       firstName: 'QA',
       lastName: `SADupMobA${String(suffix).slice(-6)}`,
-      username: `sadupmob1${suffix}`.slice(-20),
+      username: `sadupmoba${letters}`,
       password: 'QaAuto@12345',
       mobileNumber: sharedMobile,
     });
@@ -227,7 +240,7 @@ test.describe('Sub Admin create event wizard — negative: employee uniqueness @
     await subAdminCreateEventPage.submitCounterEmployee({
       firstName: 'QA',
       lastName: `SADupMobB${String(suffix).slice(-6)}`,
-      username: `sadupmob2${suffix}`.slice(-20),
+      username: `sadupmobb${letters}`,
       password: 'QaAuto@12345',
       mobileNumber: sharedMobile,
     });
@@ -241,23 +254,25 @@ test.describe('Sub Admin create event wizard — negative: employee uniqueness @
     page,
     subAdminCreateEventPage,
   }) => {
-    const suffix = Date.now();
-    const sharedLastName = `SADupName${String(suffix).slice(-6)}`;
+    // Confirmed live on dev: Last Name strips digits too — a letters-only suffix avoids the
+    // mismatch between what's typed and what's actually stored/shown.
+    const letters = uniqueLetters();
+    const sharedLastName = `SADupName${letters}`;
 
     await subAdminCreateEventPage.addCounterEmployee({
       firstName: 'QA',
       lastName: sharedLastName,
-      username: `sadupname1${suffix}`.slice(-20),
+      username: `sadupnamea${letters}`,
       password: 'QaAuto@12345',
-      mobileNumber: `9${String(suffix).slice(-9)}`,
+      mobileNumber: `9${String(Date.now()).slice(-9)}`,
     });
 
     await subAdminCreateEventPage.submitCounterEmployee({
       firstName: 'QA',
       lastName: sharedLastName,
-      username: `sadupname2${suffix}`.slice(-20),
+      username: `sadupnameb${letters}`,
       password: 'QaAuto@12345',
-      mobileNumber: `8${String(suffix).slice(-9)}`,
+      mobileNumber: `8${String(Date.now()).slice(-9)}`,
     });
     await subAdminCreateEventPage.expectDuplicateEmployeeNameError(`QA ${sharedLastName}`);
 
@@ -353,12 +368,14 @@ test.describe('Sub Admin create event wizard — negative: ticket category valid
   });
 });
 
-test.describe('Sub Admin create event wizard — known defects: missing character-class validation @sub-admin @regression', () => {
-  /**
-   * Known defect (DEF-004): confirms the SAME shared wizard component behaves identically for
-   * Sub Admin as for Super Admin.
-   */
-  test('DEF-004: Event Name/Venue/City accept special-characters-only text', async ({
+/**
+ * DEF-004/005/006 (see docs/qa-reports/super-admin/defects.json — the frozen QA snapshot, where
+ * all three are still Open): confirms the SAME shared wizard component now rejects
+ * special-characters-only text for Sub Admin too, same as Super Admin — see
+ * tests/super-admin/events.spec.ts for the full explanation of what changed on dev.
+ */
+test.describe('Sub Admin create event wizard — character-class validation (fixed on dev) @sub-admin @regression', () => {
+  test('DEF-004: Event Name/Venue/City now reject special-characters-only text', async ({
     page,
     subAdminCreateEventPage,
   }) => {
@@ -375,13 +392,14 @@ test.describe('Sub Admin create event wizard — known defects: missing characte
     });
     await subAdminCreateEventPage.nextButton.click();
 
-    await expect(page.getByRole('heading', { name: 'Add Counter Employees' })).toBeVisible();
+    await subAdminCreateEventPage.expectRequiresLettersErrors();
+    await expect(page).toHaveURL(/\/sub\/events\/new$/);
 
     await subAdminCreateEventPage.cancelButton.click();
     await expect(page).toHaveURL(/\/sub\/events$/);
   });
 
-  test('DEF-005: Employee First/Last Name and Username accept special-characters-only text', async ({
+  test('DEF-005: Employee First/Last Name now reject special-characters-only text', async ({
     page,
     subAdminCreateEventPage,
   }) => {
@@ -398,29 +416,27 @@ test.describe('Sub Admin create event wizard — known defects: missing characte
     });
     await subAdminCreateEventPage.goToNextStep();
 
-    await subAdminCreateEventPage.addCounterEmployee({
+    await subAdminCreateEventPage.submitCounterEmployee({
       firstName: '!@#$%',
       lastName: '&*()_+',
-      username: `sauser!@#${Date.now()}`.slice(-20),
+      username: `sauser${uniqueLetters()}`,
       password: 'QaAuto@12345',
       mobileNumber: `7${String(Date.now()).slice(-9)}`,
     });
+    await subAdminCreateEventPage.expectFieldRequiredError('First name is required');
+    await subAdminCreateEventPage.expectFieldRequiredError('Last name is required');
 
     await subAdminCreateEventPage.cancelButton.click();
     await expect(page).toHaveURL(/\/sub\/events$/);
   });
 
-  test('DEF-006: Ticket Category Name accepts special-characters-only text', async ({
+  test('DEF-006: Ticket Category Name now rejects special-characters-only text', async ({
     page,
-    browser,
     subAdminCreateEventPage,
-    eventDetailPage,
   }) => {
-    const eventName = `${env.TEST_DATA_PREFIX} SubAdmin Neg CharClass Category ${Date.now()}`;
-
     await subAdminCreateEventPage.goto();
     await subAdminCreateEventPage.fillEventDetails({
-      nameEnglish: eventName,
+      nameEnglish: `${env.TEST_DATA_PREFIX} SubAdmin Neg CharClass Category ${Date.now()}`,
       nameTamil: `${env.TEST_DATA_PREFIX} SubAdmin Neg CharClass Category TA ${Date.now()}`,
       venueEnglish: 'QA Test Hall',
       venueTamil: 'QA Test Hall TA',
@@ -440,10 +456,10 @@ test.describe('Sub Admin create event wizard — known defects: missing characte
     });
     await subAdminCreateEventPage.publish();
 
-    await expect(page).toHaveURL(/\/sub\/events\/[0-9a-f-]+$/);
-    await eventDetailPage.expectCreatedToast(eventName);
-
-    await deleteEventAsSuperAdmin(page, browser);
+    // Publish is rejected outright — step 3 has no Cancel button (only Back/Publish Event), and
+    // since nothing was ever created there's nothing to clean up afterward either.
+    await subAdminCreateEventPage.expectCategoryNeedsLettersError('!@#$%');
+    await expect(page).toHaveURL(/\/sub\/events\/new$/);
   });
 });
 
@@ -530,12 +546,17 @@ test.describe('Sub Admin create event wizard — complete flow @sub-admin @demo 
   }) => {
     const suffix = Date.now();
     const eventName = `${env.TEST_DATA_PREFIX} SubAdmin Event Complete ${suffix}`;
-    const counterUsername = `saautocounter${suffix}`.slice(-20);
-    const gateUsername = `saautogate${suffix}`.slice(-20);
+    // Confirmed live on dev: Username and Last Name both strip every digit as typed, so a
+    // digit-only suffix collapses to the same stripped value across runs and collides with a
+    // previous run's (deactivated but still-registered) employee — letters distinguish instead.
+    const counterLetters = uniqueLetters();
+    const gateLetters = uniqueLetters();
+    const counterUsername = `saautocounter${counterLetters}`;
+    const gateUsername = `saautogate${gateLetters}`;
     const counterMobile = `9${String(suffix).slice(-9)}`;
     const gateMobile = `8${String(suffix).slice(-9)}`;
-    const counterLastName = `SACounter${String(suffix).slice(-6)}`;
-    const gateLastName = `SAGate${String(suffix).slice(-6)}`;
+    const counterLastName = `SACounter${counterLetters}`;
+    const gateLastName = `SAGate${gateLetters}`;
 
     await subAdminCreateEventPage.goto();
     await subAdminCreateEventPage.fillEventDetails({

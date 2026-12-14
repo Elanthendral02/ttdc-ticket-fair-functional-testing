@@ -1,6 +1,16 @@
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
 
+/** Letters-only unique suffix — the Employee Username field strips every digit as typed
+ * (confirmed live on dev), so a numeric timestamp suffix can't tell two usernames apart there. */
+function uniqueLetters(): string {
+  return Math.random()
+    .toString(36)
+    .replace(/[^a-z]/g, '')
+    .padEnd(8, 'x')
+    .slice(0, 8);
+}
+
 /** Covers the Events list and the first step of the Create Event wizard. */
 test.describe('Events @super-admin @smoke', () => {
   test.beforeEach(async ({ eventsPage }) => {
@@ -208,11 +218,15 @@ test.describe('Create Event wizard — negative: employee uniqueness @super-admi
   }) => {
     const suffix = Date.now();
     const sharedMobile = `9${String(suffix).slice(-9)}`;
+    // Confirmed live on dev: the Username field strips every digit as typed — a numeric-only
+    // distinguishing suffix (e.g. "...1<ts>" vs "...2<ts>") collapses to the SAME stripped value
+    // for both employees, defeating the two usernames' uniqueness. Letters distinguish instead.
+    const letters = uniqueLetters();
 
     await createEventPage.addCounterEmployee({
       firstName: 'QA',
       lastName: `DupMobileA${String(suffix).slice(-6)}`,
-      username: `qadupmob1${suffix}`.slice(-20),
+      username: `qadupmoba${letters}`,
       password: 'QaAuto@12345',
       mobileNumber: sharedMobile,
     });
@@ -220,7 +234,7 @@ test.describe('Create Event wizard — negative: employee uniqueness @super-admi
     await createEventPage.submitCounterEmployee({
       firstName: 'QA',
       lastName: `DupMobileB${String(suffix).slice(-6)}`,
-      username: `qadupmob2${suffix}`.slice(-20),
+      username: `qadupmobb${letters}`,
       password: 'QaAuto@12345',
       mobileNumber: sharedMobile, // same mobile as the employee just added above
     });
@@ -236,12 +250,15 @@ test.describe('Create Event wizard — negative: employee uniqueness @super-admi
     createEventPage,
   }) => {
     const suffix = Date.now();
-    const sharedLastName = `DupName${String(suffix).slice(-6)}`;
+    // Confirmed live on dev: Last Name strips digits too (not just Username) — a letters-only
+    // suffix avoids the mismatch between what's typed and what's actually stored/shown.
+    const letters = uniqueLetters();
+    const sharedLastName = `DupName${letters}`;
 
     await createEventPage.addCounterEmployee({
       firstName: 'QA',
       lastName: sharedLastName,
-      username: `qadupname1${suffix}`.slice(-20),
+      username: `qadupnamea${letters}`,
       password: 'QaAuto@12345',
       mobileNumber: `9${String(suffix).slice(-9)}`,
     });
@@ -249,7 +266,7 @@ test.describe('Create Event wizard — negative: employee uniqueness @super-admi
     await createEventPage.submitCounterEmployee({
       firstName: 'QA', // same first + last name as the employee just added above
       lastName: sharedLastName,
-      username: `qadupname2${suffix}`.slice(-20),
+      username: `qadupnameb${letters}`,
       password: 'QaAuto@12345',
       mobileNumber: `8${String(suffix).slice(-9)}`, // different mobile — only the name collides
     });
@@ -352,15 +369,17 @@ test.describe('Create Event wizard — negative: ticket category validation @sup
 });
 
 /**
- * Known defects (DEF-004/005/006, see docs/qa-reports/super-admin/defects.json): none of these
- * text fields require at least one letter — special-characters-only or digits-only text is
- * silently accepted everywhere it was tried (confirmed live, not guessed). These tests lock in
- * the CURRENT (buggy) behaviour on purpose: if the app ever adds the missing character-class
- * validation, the matching test below will start failing — that's the signal to update/close the
- * linked defect, not a regression to "fix" by changing the assertion.
+ * DEF-004/005/006 (see docs/qa-reports/super-admin/defects.json — the frozen QA snapshot, where
+ * all three are still Open): on QA, none of these text fields required at least one letter —
+ * special-characters-only text was silently accepted everywhere. Confirmed live that this is
+ * FIXED on dev as of 2026-12-14: Event Name/Venue/City (English) and Ticket Category Name now
+ * reject symbols-only text with an explicit message; Employee First/Last Name reject it too,
+ * via the character-stripping filter (see ensureTamilScript's sibling behavior on English
+ * fields) reducing symbols-only input to empty, which then trips the ordinary required-field
+ * check. These tests now assert the fixed (dev) behavior rather than locking in the old bug.
  */
-test.describe('Create Event wizard — known defects: missing character-class validation @super-admin @regression', () => {
-  test('DEF-004: Event Name/Venue/City accept special-characters-only text', async ({
+test.describe('Create Event wizard — character-class validation (fixed on dev) @super-admin @regression', () => {
+  test('DEF-004: Event Name/Venue/City now reject special-characters-only text', async ({
     page,
     createEventPage,
   }) => {
@@ -377,14 +396,14 @@ test.describe('Create Event wizard — known defects: missing character-class va
     });
     await createEventPage.nextButton.click();
 
-    // No validation error — the wizard accepts it and advances straight to step 2.
-    await expect(page.getByRole('heading', { name: 'Add Counter Employees' })).toBeVisible();
+    await createEventPage.expectRequiresLettersErrors();
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
 
     await createEventPage.cancelButton.click();
     await expect(page).toHaveURL(/\/sa\/events$/);
   });
 
-  test('DEF-005: Employee First/Last Name and Username accept special-characters-only text', async ({
+  test('DEF-005: Employee First/Last Name now reject special-characters-only text', async ({
     page,
     createEventPage,
   }) => {
@@ -401,30 +420,33 @@ test.describe('Create Event wizard — known defects: missing character-class va
     });
     await createEventPage.goToNextStep();
 
-    // addCounterEmployee() waits for "Assigned Counter Employees (1)" — if this resolves, the
-    // employee was accepted with no rejection despite every name field being symbols only.
-    await createEventPage.addCounterEmployee({
+    // Symbols-only First/Last Name are stripped to empty by the character filter (confirmed
+    // live), which then trips the ordinary required-field check — a blunter mechanism than
+    // Event Name/Venue/City's dedicated message, but it does block the submission either way.
+    await createEventPage.submitCounterEmployee({
       firstName: '!@#$%',
       lastName: '&*()_+',
-      username: `user!@#${Date.now()}`.slice(-20),
+      username: `user${uniqueLetters()}`,
       password: 'QaAuto@12345',
       mobileNumber: `7${String(Date.now()).slice(-9)}`,
     });
+    // Only First/Last Name are symbols-only here — Username/Password/Mobile are valid, so the
+    // broader expectCounterEmployeeRequiredErrors() (which expects all 5 fields empty) doesn't
+    // apply; just the two fields this test actually targets.
+    await createEventPage.expectFieldRequiredError('First name is required');
+    await createEventPage.expectFieldRequiredError('Last name is required');
 
     await createEventPage.cancelButton.click();
     await expect(page).toHaveURL(/\/sa\/events$/);
   });
 
-  test('DEF-006: Ticket Category Name accepts special-characters-only text', async ({
+  test('DEF-006: Ticket Category Name now rejects special-characters-only text', async ({
     page,
     createEventPage,
-    eventDetailPage,
   }) => {
-    const eventName = `${env.TEST_DATA_PREFIX} Neg CharClass Category ${Date.now()}`;
-
     await createEventPage.goto();
     await createEventPage.fillEventDetails({
-      nameEnglish: eventName,
+      nameEnglish: `${env.TEST_DATA_PREFIX} Neg CharClass Category ${Date.now()}`,
       nameTamil: `${env.TEST_DATA_PREFIX} Neg CharClass Category TA ${Date.now()}`,
       venueEnglish: 'QA Test Hall',
       venueTamil: 'QA Test Hall TA',
@@ -444,12 +466,10 @@ test.describe('Create Event wizard — known defects: missing character-class va
     });
     await createEventPage.publish();
 
-    // No validation error — the event publishes with a symbols-only ticket category name.
-    await expect(page).toHaveURL(/\/sa\/events\/[0-9a-f-]+$/);
-    await eventDetailPage.expectCreatedToast(eventName);
-
-    await eventDetailPage.deleteEvent();
-    await expect(page).toHaveURL(/\/sa\/events$/);
+    // Publish is rejected outright — step 3 has no Cancel button (only Back/Publish Event), and
+    // since nothing was ever created there's nothing to clean up afterward either.
+    await createEventPage.expectCategoryNeedsLettersError('!@#$%');
+    await expect(page).toHaveURL(/\/sa\/events\/new$/);
   });
 });
 
@@ -545,22 +565,22 @@ test.describe('Create Event wizard — complete flow @super-admin @demo @write',
   }) => {
     const suffix = Date.now();
     const eventName = `${env.TEST_DATA_PREFIX} Event Complete ${suffix}`;
-    // Usernames are capped at 20 chars; slice from the end (not the start) so the full
-    // timestamp survives — Date.now()'s leading digits barely change run to run, so trimming
-    // off the tail instead would make usernames collide with earlier runs within the same ~15
-    // minutes (a real bug this test tripped over, not a hypothetical).
-    const counterUsername = `qaautocounter${suffix}`.slice(-20);
-    const gateUsername = `qaautogate${suffix}`.slice(-20);
+    // Confirmed live on dev: Username and Last Name both strip every digit as typed, so a
+    // digit-only suffix collapses to the same stripped value across runs and collides with a
+    // previous run's (deactivated but still-registered) employee — letters distinguish instead.
+    const counterLetters = uniqueLetters();
+    const gateLetters = uniqueLetters();
+    const counterUsername = `qaautocounter${counterLetters}`;
+    const gateUsername = `qaautogate${gateLetters}`;
     // Mobile numbers must be unique across every employee in the system (confirmed live:
     // a fixed number here collided with an already-existing employee and silently failed to
     // add) — derive two distinct 10-digit numbers from the timestamp instead of hardcoding one.
     const counterMobile = `9${String(suffix).slice(-9)}`;
     const gateMobile = `8${String(suffix).slice(-9)}`;
-    // The full (first + last) name must ALSO be unique across employees — and since employees
-    // can only be deactivated, never deleted, a fixed "QA Counter"/"QA Gate" collides with the
-    // previous run's (deactivated but still-registered) employee of the same name.
-    const counterLastName = `Counter${String(suffix).slice(-6)}`;
-    const gateLastName = `Gate${String(suffix).slice(-6)}`;
+    // The full (first + last) name must ALSO be unique across employees — see the Username note
+    // above for why a letters-only suffix, not digits.
+    const counterLastName = `Counter${counterLetters}`;
+    const gateLastName = `Gate${gateLetters}`;
 
     // Step 1 — Event Details
     await createEventPage.goto();

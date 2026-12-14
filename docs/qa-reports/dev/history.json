@@ -118,5 +118,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-14T18:59:47+05:30",
+    "commit": "2c4bab2",
+    "label": "Refresh dev QA report to today's date (14 Dec 2026)",
+    "total": 214,
+    "pass": 211,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 18
   }
 ]
