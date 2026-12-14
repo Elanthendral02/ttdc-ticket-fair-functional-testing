@@ -88,5 +88,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-14T15:30:23+05:30",
+    "commit": "29e4f64",
+    "label": "Add session & token handling tests; log JWT-in-localStorage as DEF-018",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 19
   }
 ]

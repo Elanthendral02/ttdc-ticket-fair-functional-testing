@@ -7,9 +7,9 @@ where that differs from what it **actually** does today, the row says so and lin
 confirmed live.
 
 > **Known app quirk — read first:** the **Name** and **Username** fields on the Create Counter
-> Employee, Create Gate Employee, and Add Sub Admin forms silently strip every digit (`0-9`) and
-> hyphen (`-`) as you type — confirmed with real keystrokes, not just automation. A name like
-> `QA-Test 123` becomes `QATest ` with no warning. So:
+> Employee, Create Gate Employee, and Add Sub Admin forms silently strip every digit (`0-9`),
+> hyphen (`-`), and the characters `< > = " _` as you type — confirmed with real keystrokes. A
+> name like `QA-Test 123` becomes `QATest ` with no warning. So:
 >
 > - All **Name**/**Username** values below are letters-only on purpose. Use the **Mobile** field
 >   (digits are unaffected there) to tell records apart instead of a numeric suffix.
@@ -18,6 +18,17 @@ confirmed live.
 >   produce an _empty_ field (checked: `"12345"` → `""`), which gives a misleading "required field"
 >   error instead of the real symptom. Use the **Event Name/Venue/City** fields instead — they are
 >   NOT affected by this stripping bug, so DEF-004 is reliably reproducible there.
+> - **This filter is keystroke-level only, not a real sanitizer.** Confirmed live
+>   (`tests/rbac/stored-xss.spec.ts`): setting the same field's value in one shot rather than
+>   typing it character-by-character — a pasted value, a password manager/autofill, or
+>   Playwright's own `fill()` — bypasses the filter completely, and there is no matching
+>   server-side validation to catch what gets through. A value like
+>   `<img src=q onerror="...">` entered this way is stored and returned byte-for-byte. The only
+>   reason this isn't exploitable as stored XSS is that every place it's rendered back
+>   (the creation toast, the Sub Admins list, the post-login welcome screen) correctly
+>   output-escapes it as inert text — confirmed live, nothing executes. Don't rely on this
+>   client-side filter as a security control when writing new tests; treat the field as
+>   accepting arbitrary text.
 
 ---
 

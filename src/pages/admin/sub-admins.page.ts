@@ -193,11 +193,18 @@ export class SubAdminsPage extends BasePage {
     }
   }
 
+  /** The one table row whose text contains `text` — exposed so specs can assert on a row's
+   * rendered content (e.g. confirming a stored value renders as inert text) without a raw
+   * `page.locator()` call. Combine with `searchFor()` first to narrow a 50+ row seeded list. */
+  rowContaining(text: string): Locator {
+    return this.table.locator('tbody tr').filter({ hasText: text });
+  }
+
   /** The row has 2 switches (Login OTP, then Active/Inactive) — `.last()` is always the active
    * one. Filtering via the search box first avoids needing to walk a paginated list (the seed
    * data has 50+ pre-existing sub admins). */
   private activeSwitchFor(name: string) {
-    const row = this.table.locator('tbody tr').filter({ hasText: name });
+    const row = this.rowContaining(name);
     return { row, activeSwitch: row.getByRole('switch').last() };
   }
 
