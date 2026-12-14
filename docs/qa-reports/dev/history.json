@@ -78,5 +78,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 17
+  },
+  {
+    "timestamp": "2026-12-14T13:23:51+05:30",
+    "commit": "2162bc9",
+    "label": "Add UI-level RBAC test suite (tests/rbac/)",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 18
   }
 ]
