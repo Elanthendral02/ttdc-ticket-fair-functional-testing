@@ -73,9 +73,8 @@ test.describe('Sub Admin Name field @rbac @regression @write', () => {
     // Checkpoint 1: the creation toast itself renders the saved name.
     await expectNoXssFired(page);
 
-    // Confirmed live: the Name field now stores input exactly as typed, payload included — no
-    // stripping of any kind (the digit/hyphen-stripping bug previously documented as DEF-004 no
-    // longer reproduces as of 2026-12-14). The raw payload is therefore what to search for.
+    // fill() bypasses the keystroke-level filter (see file header) — the raw payload is stored
+    // exactly as given, so that's what to search for.
     await subAdminsPage.goto();
     await subAdminsPage.searchFor(username);
     const row = subAdminsPage.rowContaining(username);
