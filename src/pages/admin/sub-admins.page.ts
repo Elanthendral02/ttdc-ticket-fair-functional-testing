@@ -193,17 +193,38 @@ export class SubAdminsPage extends BasePage {
     }
   }
 
+  /** The row has 2 switches (Login OTP, then Active/Inactive) — `.last()` is always the active
+   * one. Filtering via the search box first avoids needing to walk a paginated list (the seed
+   * data has 50+ pre-existing sub admins). */
+  private activeSwitchFor(name: string) {
+    const row = this.table.locator('tbody tr').filter({ hasText: name });
+    return { row, activeSwitch: row.getByRole('switch').last() };
+  }
+
+  async isActive(name: string): Promise<boolean> {
+    await this.searchFor(name);
+    const { row, activeSwitch } = this.activeSwitchFor(name);
+    await expect(row).toHaveCount(1);
+    return activeSwitch.isChecked();
+  }
+
   /**
    * Sub Admins have no delete action (Actions menu is View details / Edit / Access / Reset
    * Password only) — toggling the "Active/Inactive" switch is the only cleanup available.
-   * The row has 2 switches (Login OTP, then Active/Inactive); `.last()` is always the active one.
-   * Filtering via the search box first avoids needing to walk a paginated list (the seed data
-   * has 50+ pre-existing sub admins).
+   * Verified and retried rather than a single trusting click: confirmed live that the click can
+   * silently fail to persist (the same class of toast-interception flakiness already documented
+   * for Employee deactivation elsewhere in this project), which would otherwise leave an active
+   * stray account behind. Also idempotent — safe to call on an already-inactive account.
    */
   async deactivateSubAdmin(name: string): Promise<void> {
-    await this.searchFor(name);
-    const row = this.table.locator('tbody tr').filter({ hasText: name });
-    await expect(row).toHaveCount(1);
-    await row.getByRole('switch').last().click();
+    await expect(async () => {
+      await this.searchFor(name);
+      const { row, activeSwitch } = this.activeSwitchFor(name);
+      await expect(row).toHaveCount(1);
+      if (await activeSwitch.isChecked()) {
+        await activeSwitch.click();
+      }
+      await expect(activeSwitch).not.toBeChecked();
+    }).toPass({ timeout: 15_000 });
   }
 }
