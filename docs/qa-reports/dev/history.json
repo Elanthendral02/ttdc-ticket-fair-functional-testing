@@ -108,5 +108,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-14T17:02:06+05:30",
+    "commit": "ee063b2",
+    "label": "Add Audit Log and Super Admin Settlements coverage; fix tests for TEST_ENV=dev",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 18
   }
 ]
