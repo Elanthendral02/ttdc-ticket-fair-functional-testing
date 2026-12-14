@@ -13,7 +13,7 @@ test.describe('Events @super-admin @smoke', () => {
     await expect(eventsPage.allTab).toBeVisible();
     await expect(eventsPage.ongoingTab).toBeVisible();
     await expect(eventsPage.upcomingTab).toBeVisible();
-    await expect(eventsPage.overTab).toBeVisible();
+    await expect(eventsPage.completedTab).toBeVisible();
   });
 
   test('filters the list by search term @regression', async ({ eventsPage }) => {

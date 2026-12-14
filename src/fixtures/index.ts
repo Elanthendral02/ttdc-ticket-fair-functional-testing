@@ -8,6 +8,8 @@ import { DevicesPage } from '../pages/admin/devices.page';
 import { TaxSettingsPage } from '../pages/admin/tax-settings.page';
 import { ReportsPage } from '../pages/admin/reports.page';
 import { GateEntriesPage } from '../pages/admin/gate-entries.page';
+import { AuditLogPage } from '../pages/admin/audit-log.page';
+import { SettlementsPage as SuperAdminSettlementsPage } from '../pages/admin/settlements.page';
 import { SubAdminDashboardPage } from '../pages/sub-admin/dashboard.page';
 import { SubAdminEventsPage, SubAdminCreateEventPage } from '../pages/sub-admin/events.page';
 import { SubAdminEmployeesPage } from '../pages/sub-admin/employees.page';
@@ -34,6 +36,8 @@ interface PageObjectFixtures {
   taxSettingsPage: TaxSettingsPage;
   reportsPage: ReportsPage;
   gateEntriesPage: GateEntriesPage;
+  auditLogPage: AuditLogPage;
+  superAdminSettlementsPage: SuperAdminSettlementsPage;
   subAdminEventsPage: SubAdminEventsPage;
   subAdminCreateEventPage: SubAdminCreateEventPage;
   subAdminEmployeesPage: SubAdminEmployeesPage;
@@ -84,6 +88,12 @@ export const test = base.extend<PageObjectFixtures>({
   },
   gateEntriesPage: async ({ page }, use) => {
     await use(new GateEntriesPage(page));
+  },
+  auditLogPage: async ({ page }, use) => {
+    await use(new AuditLogPage(page));
+  },
+  superAdminSettlementsPage: async ({ page }, use) => {
+    await use(new SuperAdminSettlementsPage(page));
   },
   subAdminEventsPage: async ({ page }, use) => {
     await use(new SubAdminEventsPage(page));

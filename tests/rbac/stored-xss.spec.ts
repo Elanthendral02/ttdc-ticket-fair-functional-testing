@@ -15,14 +15,14 @@ import { roleConfigs } from '../../src/config/roles';
  * window.__xssFired is set inside an onerror handler on a deliberately-broken <img> tag — it being
  * set at any checkpoint means the payload executed as script, not just rendered as inert text.
  *
- * Also confirms, as a side effect: the Name field's digit/hyphen "stripping" quirk documented in
- * docs/Manual-Test-Data.md only engages on real per-keystroke typing. `fillAccountDetails` here
- * uses Playwright's `fill()`, which sets the value in one shot rather than dispatching a key event
- * per character — bypassing that filter entirely, so the payload below is stored byte-for-byte.
- * There is no server-side sanitization backing the filter either; what actually stops this payload
- * from executing is output-escaping at render time (asserted directly via `toContainText` below),
- * not any input-side defense — paste, autofill, or a direct API call would reach storage just as
- * unfiltered as `fill()` does here.
+ * Also confirms, as a side effect: the Name field's digit/hyphen/`< > = " _` "stripping" quirk
+ * documented in docs/Manual-Test-Data.md holds even for `fillAccountDetails`'s one-shot `fill()`
+ * calls here, not just real keystrokes — confirmed live by capturing the actual create-account
+ * network request, which already carries the stripped value (the React form state is derived from
+ * the input's change event regardless of how the value was set, so there's nothing for `fill()` to
+ * bypass). So there's no literal `<img ...>` left to find by the time this reaches the table —
+ * only the surviving letters — and the no-execution checks below are a regression guard on that,
+ * not a test of output-escaping handling live HTML (there's never any to escape).
  */
 test.use({ baseURL: env.ADMIN_URL });
 
@@ -73,16 +73,19 @@ test.describe('Sub Admin Name field @rbac @regression @write', () => {
     // Checkpoint 1: the creation toast itself renders the saved name.
     await expectNoXssFired(page);
 
-    // fill() bypasses the keystroke-level filter (see file header) — the raw payload is stored
-    // exactly as given, so that's what to search for.
+    // The filter strips every digit, hyphen, and the characters < > = " _ . before this is ever
+    // saved (see file header) — there is no literal "<img...>" left to find, only the surviving
+    // letters/spaces from the payload.
+    const strippedPayloadRemnant = XSS_PAYLOAD.replace(/[0-9<>="_.-]/g, '');
+
+    // Checkpoint 2: the Sub Admins list page, a Super Admin's own view — the highest-value target
+    // for a planted payload since this is where a higher-privileged account reads it back.
     await subAdminsPage.goto();
     await subAdminsPage.searchFor(username);
     const row = subAdminsPage.rowContaining(username);
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText(XSS_PAYLOAD);
-
-    // Checkpoint 2: the Sub Admins list page, a Super Admin's own view — the highest-value target
-    // for a planted payload since this is where a higher-privileged account reads it back.
+    await expect(row).toContainText(strippedPayloadRemnant);
+    await expect(row).not.toContainText(XSS_PAYLOAD);
     await expectNoXssFired(page);
 
     // Checkpoint 3: log in as the account itself — its own name typically renders on a welcome
@@ -118,9 +121,12 @@ test.describe('Sub Admin Name field @rbac @regression @write', () => {
     await expectNoXssFired(restrictedPage);
     await restrictedContext.close();
 
-    // Stored exactly as typed (see note above) — no transformation needed to find it again.
+    const savedName = typedName
+      .replace(/[0-9<>="_.-]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     await subAdminsPage.goto();
-    await subAdminsPage.deactivateSubAdmin(typedName);
+    await subAdminsPage.deactivateSubAdmin(savedName);
   });
 });
 

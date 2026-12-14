@@ -31,7 +31,9 @@ export class EventsPage extends BasePage {
   readonly allTab: Locator;
   readonly ongoingTab: Locator;
   readonly upcomingTab: Locator;
-  readonly overTab: Locator;
+  /** Was labeled "Over" — confirmed live this status tab is now labeled "Completed" (renamed in
+   * the 2026-12-14 deploy alongside the Audit Log/Settlements/Reports rollout). */
+  readonly completedTab: Locator;
   readonly table: Locator;
 
   constructor(page: Page) {
@@ -45,7 +47,7 @@ export class EventsPage extends BasePage {
     this.allTab = page.getByRole('tab', { name: /^All \(\d+\)$/ });
     this.ongoingTab = page.getByRole('tab', { name: /^Ongoing \(\d+\)$/ });
     this.upcomingTab = page.getByRole('tab', { name: /^Upcoming \(\d+\)$/ });
-    this.overTab = page.getByRole('tab', { name: /^Over \(\d+\)$/ });
+    this.completedTab = page.getByRole('tab', { name: /^Completed \(\d+\)$/ });
     this.table = page.getByRole('table');
   }
 

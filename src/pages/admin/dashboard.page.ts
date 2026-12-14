@@ -14,10 +14,14 @@ export class SuperAdminDashboardPage extends BasePage {
   readonly employeeFilter: Locator;
   readonly paymentModeFilter: Locator;
   readonly totalRevenueTile: Locator;
-  readonly cashUpiTile: Locator;
+  /** Was a single combined "Cash / UPI" tile — confirmed live this is now split into separate
+   * Cash and Online tiles (2026-12-14 deploy, alongside the Audit Log/Settlements rollout). The
+   * "Total Visitors" and "GST Collected" tiles from the old 5-tile layout are gone entirely. */
+  readonly cashTile: Locator;
+  readonly onlineTile: Locator;
   readonly ticketsIssuedTile: Locator;
-  readonly totalVisitorsTile: Locator;
-  readonly gstCollectedTile: Locator;
+  readonly revenueByHourHeading: Locator;
+  readonly revenueByCounterHeading: Locator;
   readonly transactionsTable: Locator;
 
   constructor(page: Page) {
@@ -31,10 +35,13 @@ export class SuperAdminDashboardPage extends BasePage {
     this.employeeFilter = page.getByRole('button', { name: /employee/i });
     this.paymentModeFilter = page.getByRole('button', { name: /payment modes/i });
     this.totalRevenueTile = page.getByText('Total Revenue').locator('..');
-    this.cashUpiTile = page.getByText('Cash / UPI').locator('..');
+    // The "Revenue by Counter" chart below also has a "Cash"/"Online" legend, but as plain text,
+    // not a heading — scoping to `heading` avoids a strict-mode clash with it (confirmed live).
+    this.cashTile = page.getByRole('heading', { name: 'Cash', exact: true }).locator('..');
+    this.onlineTile = page.getByRole('heading', { name: 'Online', exact: true }).locator('..');
     this.ticketsIssuedTile = page.getByText('Tickets Issued').locator('..');
-    this.totalVisitorsTile = page.getByText('Total Visitors').locator('..');
-    this.gstCollectedTile = page.getByText('GST Collected').locator('..');
+    this.revenueByHourHeading = page.getByRole('heading', { name: 'Revenue by Hour' });
+    this.revenueByCounterHeading = page.getByRole('heading', { name: 'Revenue by Counter' });
     this.transactionsTable = page.getByRole('table');
   }
 

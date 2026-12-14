@@ -98,5 +98,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 19
+  },
+  {
+    "timestamp": "2026-12-14T16:57:34+05:30",
+    "commit": "c0353b9",
+    "label": "Fix a leftover stale comment in stored-xss.spec.ts",
+    "total": 189,
+    "pass": 186,
+    "fail": 2,
+    "blocked": 1,
+    "defects": 18
   }
 ]

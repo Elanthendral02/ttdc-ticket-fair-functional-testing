@@ -10,11 +10,12 @@ import { roleConfigs } from '../../src/config/roles';
  * — this confirms the grid holds at both layers, not just the sidebar, by creating a Sub Admin
  * with Events access deliberately left unchecked and probing as that account.
  *
- * Note: the digit/hyphen-stripping quirk documented in docs/Manual-Test-Data.md only engages on
- * real per-keystroke typing — confirmed live that Playwright's `fill()` (used by
- * fillAccountDetails below) bypasses it entirely, storing the Name exactly as given, hyphen and
- * all. Suffixes here stay letters-only regardless, purely to keep this test's own string
- * manipulation simple, not to dodge the quirk.
+ * Known app quirk this test works around: the Sub Admin creation dialog's Name/Username fields
+ * silently strip every digit, hyphen and the characters `< > = " _` — confirmed live this holds
+ * even for `fillAccountDetails`'s one-shot `fill()` calls below, not just real keystrokes (see
+ * docs/Manual-Test-Data.md) — so unique suffixes here are letters-only, and "QA-AUTO" becomes
+ * "QAAUTO" once saved; every assertion below accounts for that rather than asserting the
+ * as-typed value.
  *
  * Freshly-created accounts are also forced through a one-time `/change-password` step before
  * reaching their dashboard — handled below as part of the login flow, not treated as a failure.
@@ -40,7 +41,9 @@ test.describe('Sub Admin without Events access @rbac @regression @write', () => 
     browser,
   }) => {
     const suffix = uniqueLetters();
+    // As typed; the app strips the hyphen before this is ever saved or shown.
     const typedName = `${env.TEST_DATA_PREFIX} RBAC NoEvents ${suffix}`;
+    const savedName = typedName.replace('QA-AUTO', 'QAAUTO');
     const username = `qarbacnoevents${suffix}`;
 
     await subAdminsPage.goto();
@@ -125,6 +128,6 @@ test.describe('Sub Admin without Events access @rbac @regression @write', () => 
     // SubAdminsPage.deactivateSubAdmin() verifies and retries internally, since the toggle click
     // can otherwise silently fail to persist and leave an active stray account behind.
     await subAdminsPage.goto();
-    await subAdminsPage.deactivateSubAdmin(typedName);
+    await subAdminsPage.deactivateSubAdmin(savedName);
   });
 });

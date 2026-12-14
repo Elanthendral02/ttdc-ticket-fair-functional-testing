@@ -8,7 +8,7 @@ confirmed live.
 
 > **Known app quirk — read first:** the **Name** and **Username** fields on the Create Counter
 > Employee, Create Gate Employee, and Add Sub Admin forms silently strip every digit (`0-9`),
-> hyphen (`-`), and the characters `< > = " _` as you type — confirmed with real keystrokes. A
+> hyphen (`-`), and the characters `< > = " _ .` as you type — confirmed with real keystrokes. A
 > name like `QA-Test 123` becomes `QATest ` with no warning. So:
 >
 > - All **Name**/**Username** values below are letters-only on purpose. Use the **Mobile** field
@@ -18,17 +18,15 @@ confirmed live.
 >   produce an _empty_ field (checked: `"12345"` → `""`), which gives a misleading "required field"
 >   error instead of the real symptom. Use the **Event Name/Venue/City** fields instead — they are
 >   NOT affected by this stripping bug, so DEF-004 is reliably reproducible there.
-> - **This filter is keystroke-level only, not a real sanitizer.** Confirmed live
->   (`tests/rbac/stored-xss.spec.ts`): setting the same field's value in one shot rather than
->   typing it character-by-character — a pasted value, a password manager/autofill, or
->   Playwright's own `fill()` — bypasses the filter completely, and there is no matching
->   server-side validation to catch what gets through. A value like
->   `<img src=q onerror="...">` entered this way is stored and returned byte-for-byte. The only
->   reason this isn't exploitable as stored XSS is that every place it's rendered back
->   (the creation toast, the Sub Admins list, the post-login welcome screen) correctly
->   output-escapes it as inert text — confirmed live, nothing executes. Don't rely on this
->   client-side filter as a security control when writing new tests; treat the field as
->   accepting arbitrary text.
+> - **Confirmed to hold even for non-keystroke input** (`tests/rbac/stored-xss.spec.ts`,
+>   on this dev environment): setting the field's value in one shot via Playwright's `fill()` —
+>   which dispatches a single `input` event rather than a key event per character — still strips
+>   it the same way, and the already-stripped value is what's sent in the create request (checked
+>   live by capturing the network call). A planted `<img src=q onerror="...">` is reduced to inert
+>   text before it's ever submitted, so there's nothing left to execute anywhere it's rendered
+>   back. (Note: an earlier version of this note claimed the filter was keystroke-only and
+>   bypassable via `fill()` — that was observed on the QA environment, a different build; it does
+>   not reproduce here on dev.)
 
 ---
 

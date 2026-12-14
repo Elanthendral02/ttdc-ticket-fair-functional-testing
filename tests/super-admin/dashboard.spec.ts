@@ -12,12 +12,16 @@ test.describe('Super Admin dashboard @super-admin @smoke', () => {
     await superAdminDashboardPage.sidebar.expectActiveSection('Dashboard');
   });
 
-  test('shows all five summary tiles @regression', async ({ superAdminDashboardPage }) => {
+  test('shows all four summary tiles and the revenue charts @regression', async ({
+    superAdminDashboardPage,
+  }) => {
     await expect(superAdminDashboardPage.totalRevenueTile).toBeVisible();
-    await expect(superAdminDashboardPage.cashUpiTile).toBeVisible();
+    await expect(superAdminDashboardPage.cashTile).toBeVisible();
+    await expect(superAdminDashboardPage.onlineTile).toBeVisible();
     await expect(superAdminDashboardPage.ticketsIssuedTile).toBeVisible();
-    await expect(superAdminDashboardPage.totalVisitorsTile).toBeVisible();
-    await expect(superAdminDashboardPage.gstCollectedTile).toBeVisible();
+    await expect(superAdminDashboardPage.revenueByHourHeading).toBeVisible();
+    await expect(superAdminDashboardPage.revenueByCounterHeading).toBeVisible();
+    await expect(superAdminDashboardPage.transactionsTable).toBeVisible();
   });
 
   test('exposes every sidebar navigation item @regression', async ({ superAdminDashboardPage }) => {
