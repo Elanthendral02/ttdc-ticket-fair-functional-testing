@@ -41,6 +41,8 @@ const MODULES = {
   'super-admin\\counter-ticket-issuance.spec.ts': { code: 'CTR', name: 'Counter (Web)' },
   'super-admin\\gate-entries.spec.ts': { code: 'GATE', name: 'Gate Entries' },
   'super-admin\\reports.spec.ts': { code: 'RPT', name: 'Reports' },
+  'super-admin\\settlements.spec.ts': { code: 'SET', name: 'Settlements' },
+  'super-admin\\audit-log.spec.ts': { code: 'AUDIT', name: 'Audit Log' },
   'super-admin\\sub-admins.spec.ts': { code: 'SUB', name: 'Sub Admins' },
   'super-admin\\tax-settings.spec.ts': { code: 'TAX', name: 'GST / Tax Settings' },
   'sub-admin\\dashboard.spec.ts': { code: 'SUBDASH', name: 'Dashboard (Sub Admin)' },
@@ -458,10 +460,64 @@ const META = {
     expected: 'Tab becomes selected; "Shift Reports" heading is shown.',
     priority: 'Medium', severity: 'Minor',
   },
+  'super-admin\\reports.spec.ts::switches to Employee Reports @regression': {
+    testData: 'Click "Employee Reports" tab',
+    expected: 'Tab becomes selected; "Employee Reports" heading is shown.',
+    priority: 'Medium', severity: 'Minor',
+  },
   'super-admin\\reports.spec.ts::exposes the shared date range and event filters on every tab @regression': {
-    testData: 'Switch across Counter/GST/Shift Reports tabs',
+    testData: 'Switch across Counter/Employee/GST/Shift Reports tabs',
     expected: 'Date range, Event filter, Reset and Apply Filters controls are visible on every tab.',
     priority: 'Low', severity: 'Minor',
+  },
+  'super-admin\\reports.spec.ts::Transactions-only filters (Sales, Gateway, Status) are visible @regression': {
+    testData: 'Load Transactions tab (default) as Super Admin',
+    expected: 'Sales, Gateway and Status filter dropdowns are visible — specific to this tab, not shared with Counter/Employee/GST/Shift Reports.',
+    priority: 'Low', severity: 'Minor',
+  },
+  'super-admin\\reports.spec.ts::DEF-019: search box does not narrow Transactions to a real, matching ticket number': {
+    testData: 'Publish a 1-category event, sell 1 Adult ticket via the Web Counter, then type that exact ticket number into Reports > Transactions search box',
+    expected: 'Table narrows to the 1 row matching the ticket number.',
+    priority: 'High', severity: 'Major',
+    actualOverride: 'FAILS — confirmed live: typing a real, currently-visible ticket number (or any correct substring of it) never narrows the table; it keeps showing every transaction for the day. Only a deliberately non-matching nonsense string correctly returns 0 rows. See DEF-019.',
+    defectId: 'DEF-019',
+  },
+  'super-admin\\reports.spec.ts::Event filter narrows Transactions to exactly one freshly-created sale, and Reset clears it': {
+    testData: 'Publish a 1-category event, sell 1 Adult ticket via the Web Counter, select that event in the Event filter + Apply Filters, then click Reset',
+    expected: 'Table and "Total Tickets Sold" tile narrow to exactly this 1 sale after Apply Filters; Reset reverts the Event filter to "All Events" and clears the search box.',
+    priority: 'High', severity: 'Minor',
+  },
+
+  'super-admin\\settlements.spec.ts::loads on Settlement reports with the fetch action and existing reports visible': {
+    testData: 'Navigate to /sa/settlements as Super Admin',
+    expected: '"Settlement reports" tab is selected by default; "Fetch from bank" button, Settlement date/Bank-Gateway/Has rows filters, and the reports table are all visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\settlements.spec.ts::switches to Unsettled payments with its filters and exports @regression': {
+    testData: 'Click "Unsettled payments" tab',
+    expected: 'Tab becomes selected; Sale date/Status/Source/Gateway filters, search box, Overdue-only toggle, and Excel/CSV export buttons are all visible; Status defaults to "Pending".',
+    priority: 'Medium', severity: 'Minor',
+  },
+
+  'super-admin\\audit-log.spec.ts::loads with its filters, export actions, and a populated table': {
+    testData: 'Navigate to /sa/audit-log as Super Admin',
+    expected: 'Date range, Action and User filters, search box, export action, and a non-empty table of audit entries are all visible.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\audit-log.spec.ts::the "Login" filter chip narrows both the table and the Action dropdown @regression': {
+    testData: 'Select "Login" from the Action filter',
+    expected: 'Table narrows to only Login entries; Action dropdown reflects "Login" as selected.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\audit-log.spec.ts::searching narrows the table to matching entries @regression': {
+    testData: 'Type a matching term into the Audit Log search box',
+    expected: 'A server-side request fires (confirmed via page.waitForResponse against an /audit GET) and the table narrows to matching entries only.',
+    priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\audit-log.spec.ts::opening an entry shows its full detail and the immutability notice @regression': {
+    testData: 'Click a row in the Audit Log table',
+    expected: 'A detail dialog opens showing the full entry and a notice that the audit trail is immutable.',
+    priority: 'Medium', severity: 'Minor',
   },
 
   'super-admin\\sub-admins.spec.ts::loads the list': {

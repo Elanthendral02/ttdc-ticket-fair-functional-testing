@@ -27,7 +27,7 @@ test.describe('Settlements @super-admin @smoke', () => {
     await expect(superAdminSettlementsPage.fetchFromBankButton).toBeEnabled();
     await expect(superAdminSettlementsPage.settlementDateFilter).toBeVisible();
     await expect(superAdminSettlementsPage.bankGatewayFilter).toBeVisible();
-    await expect(superAdminSettlementsPage.onlyProblemsToggle).toBeVisible();
+    await expect(superAdminSettlementsPage.hasRowsFilter).toBeVisible();
     await expect(superAdminSettlementsPage.table).toBeVisible();
   });
 

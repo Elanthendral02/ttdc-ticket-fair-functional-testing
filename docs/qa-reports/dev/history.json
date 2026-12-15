@@ -208,5 +208,15 @@
     "fail": 9,
     "blocked": 0,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-16T00:34:51+05:30",
+    "commit": "c48cb76",
+    "label": "Add Counter (Web) ticket-issuance coverage, closing a long-standing gap",
+    "total": 225,
+    "pass": 215,
+    "fail": 10,
+    "blocked": 0,
+    "defects": 19
   }
 ]

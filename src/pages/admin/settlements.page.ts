@@ -31,7 +31,9 @@ export class SettlementsPage extends BasePage {
   // Settlement reports tab filters.
   readonly settlementDateFilter: Locator;
   readonly bankGatewayFilter: Locator;
-  readonly onlyProblemsToggle: Locator;
+  /** Was a boolean "Only Problems" toggle — confirmed live 2026-12-16 this is now a "Has rows"
+   * dropdown (All / presumably Yes-No equivalents) instead. */
+  readonly hasRowsFilter: Locator;
 
   // Unsettled payments tab filters.
   readonly saleDateFilter: Locator;
@@ -47,9 +49,9 @@ export class SettlementsPage extends BasePage {
     super(page);
     this.sidebar = new SidebarComponent(page);
     this.heading = page.getByRole('heading', { name: 'Settlements', exact: true });
-    this.infoBanner = page.getByText(
-      /Fetch the settlement report from the bank or payment gateway/,
-    );
+    // Confirmed live 2026-12-16: the subtitle copy was rewritten (was "Fetch the settlement
+    // report from the bank or payment gateway...").
+    this.infoBanner = page.getByText(/Settlement reports from Paytm, SBI ePay and Razorpay/);
     this.settlementReportsTab = page.getByRole('tab', { name: 'Settlement reports' });
     this.unsettledPaymentsTab = page.getByRole('tab', { name: 'Unsettled payments' });
     this.fetchFromBankButton = page.getByRole('button', { name: 'Fetch from bank' });
@@ -59,7 +61,7 @@ export class SettlementsPage extends BasePage {
     // index is the only reliable handle, in on-screen left-to-right order.
     this.settlementDateFilter = page.getByPlaceholder('All dates');
     this.bankGatewayFilter = page.getByRole('combobox').nth(0);
-    this.onlyProblemsToggle = page.getByRole('switch').nth(0);
+    this.hasRowsFilter = page.getByRole('combobox').nth(1);
 
     this.saleDateFilter = page.getByPlaceholder('All dates');
     this.settlementStatusFilter = page.getByRole('combobox').nth(0);
