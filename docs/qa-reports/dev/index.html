@@ -666,6 +666,7 @@
   <button class="sheet-tab" data-target="testcases"><span class="tab-dot" style="background:var(--pass)"></span>Test Cases</button>
   <button class="sheet-tab" data-target="screenshots"><span class="tab-dot" style="background:var(--ink-faint)"></span>Screenshots</button>
   <button class="sheet-tab" data-target="defects"><span class="tab-dot" style="background:var(--major)"></span>Defect Log</button>
+  <button class="sheet-tab" data-href="https://claude.ai/artifact/D9A82n1Uji7uNet4xygcKz"><span class="tab-dot" style="background:#0F6B5A"></span>Security Dossier&nbsp;&#8599;</button>
 </div>
 
 <script id="testcases-data" type="application/json">[
@@ -4002,7 +4003,13 @@
     document.querySelectorAll('.sheet-tab').forEach(t => t.classList.toggle('active', t.dataset.target === name));
     window.scrollTo({ top: 0, behavior: opts && opts.noScroll ? 'instant' : 'smooth' });
   }
-  document.querySelectorAll('.sheet-tab').forEach(t => t.addEventListener('click', () => showSheet(t.dataset.target)));
+  document.querySelectorAll('.sheet-tab').forEach(t => {
+    if (t.dataset.href) {
+      t.addEventListener('click', () => window.open(t.dataset.href, '_blank', 'noopener'));
+    } else {
+      t.addEventListener('click', () => showSheet(t.dataset.target));
+    }
+  });
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
