@@ -126,12 +126,11 @@ test.describe('Sub Admins — negative: format and uniqueness @super-admin @regr
 });
 
 /**
- * Known defect (DEF-007, see docs/qa-reports/super-admin/defects.json): Name accepts
- * special-characters-only text with no validation — same character-class gap already confirmed
- * on Create Event's Event Name/Venue/City (DEF-004), Employee names (DEF-005) and Ticket
- * Category Name (DEF-006). This test locks in the CURRENT (buggy) behaviour on purpose: if the
- * app ever adds the missing validation, it will start failing — that's the signal to update/close
- * DEF-007, not a regression to "fix" by changing the assertion.
+ * DEF-007 (see docs/qa-reports/super-admin/defects.json — the frozen QA snapshot, where it's
+ * still Open): confirmed FIXED on dev 2026-12-15, same underlying character-class gap already
+ * closed on Create Event's Event Name/Venue/City (DEF-004), Employee names (DEF-005) and Ticket
+ * Category Name (DEF-006) — see DEF-009 (Employees) for the sibling fix on this dialog's
+ * counterpart.
  */
 test.describe('Sub Admins — character-class validation (fixed on dev) @super-admin @regression', () => {
   test('DEF-007: Name now rejects special-characters-only text', async ({
