@@ -1,6 +1,18 @@
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
 
+// Name and Username both silently strip every digit/hyphen as typed (docs/Manual-Test-Data.md) —
+// a Date.now()-based suffix here collapses to nothing, so the toast/list assertions below end up
+// waiting for text the app never actually shows. Letters-only keeps what's typed identical to
+// what's saved.
+function uniqueLetters(): string {
+  return Math.random()
+    .toString(36)
+    .replace(/[^a-z]/g, '')
+    .padEnd(8, 'x')
+    .slice(0, 8);
+}
+
 test.describe('Sub Admins @super-admin @smoke', () => {
   test.beforeEach(async ({ subAdminsPage }) => {
     await subAdminsPage.goto();
@@ -69,22 +81,25 @@ test.describe('Sub Admins — negative: format and uniqueness @super-admin @regr
   });
 
   test('rejects a duplicate username', async ({ subAdminsPage, page }) => {
-    const suffix = Date.now();
-    const username = `qadupusername${suffix}`;
+    const tag = uniqueLetters();
+    const username = `qadupusername${tag}`;
+    const nameA = `${env.TEST_DATA_PREFIX} Dup Username A ${tag}`;
 
     // Create the first one for real so the 2nd attempt has a genuine duplicate to collide with.
+    // Left on the dialog's own default Access template — confirmed live 2026-12-15 that creating
+    // with zero access is no longer allowed (see the rewritten "requires at least one Access
+    // permission" test below), so this no longer clears it first.
     await subAdminsPage.fillAccountDetails({
-      name: `${env.TEST_DATA_PREFIX} Dup Username A ${suffix}`,
+      name: nameA,
       username,
       password: 'QaAuto@12345',
     });
-    await subAdminsPage.clearAllAccess(); // keep this throwaway account at zero access
     await subAdminsPage.submitCreate();
     await subAdminsPage.expectCreatedToast();
 
     await subAdminsPage.openCreateDialog();
     await subAdminsPage.fillAccountDetails({
-      name: `${env.TEST_DATA_PREFIX} Dup Username B ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} Dup Username B ${tag}`,
       username, // same username as the one just created above
       password: 'QaAuto@12345',
     });
@@ -93,27 +108,26 @@ test.describe('Sub Admins — negative: format and uniqueness @super-admin @regr
     await subAdminsPage.cancelButton.click();
 
     // Clean up the one that DID get created.
-    await subAdminsPage.deactivateSubAdmin(`${env.TEST_DATA_PREFIX} Dup Username A ${suffix}`);
+    await subAdminsPage.deactivateSubAdmin(nameA);
     await expect(page).toHaveURL(/\/sa\/sub-admins$/);
   });
 
   test('rejects a duplicate full name', async ({ subAdminsPage, page }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} Dup Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} Dup Name ${tag}`;
 
     await subAdminsPage.fillAccountDetails({
       name,
-      username: `qadupname1${suffix}`,
+      username: `qadupnamea${tag}`,
       password: 'QaAuto@12345',
     });
-    await subAdminsPage.clearAllAccess();
     await subAdminsPage.submitCreate();
     await subAdminsPage.expectCreatedToast();
 
     await subAdminsPage.openCreateDialog();
     await subAdminsPage.fillAccountDetails({
       name, // same full name as the one just created above
-      username: `qadupname2${suffix}`,
+      username: `qadupnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminsPage.submitCreate();
@@ -216,14 +230,15 @@ test.describe('Sub Admins — positive @super-admin @regression @write', () => {
     subAdminsPage,
     page,
   }) => {
+    const tag = uniqueLetters();
     const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} Sub Admin Complete ${suffix}`;
+    const name = `${env.TEST_DATA_PREFIX} Sub Admin Complete ${tag}`;
 
     await subAdminsPage.goto();
     await subAdminsPage.openCreateDialog();
     await subAdminsPage.fillAccountDetails({
       name,
-      username: `qaautosubadmin${suffix}`.slice(-80),
+      username: `qaautosubadmin${tag}`.slice(-80),
       password: 'QaAuto@12345',
       mobile: `9${String(suffix).slice(-9)}`,
       email: `qa-auto-${suffix}@example.com`,
@@ -244,28 +259,26 @@ test.describe('Sub Admins — positive @super-admin @regression @write', () => {
     await expect(page).toHaveURL(/\/sa\/sub-admins$/);
   });
 
-  test('allows creating a sub admin with every Access permission cleared', async ({
+  test('requires at least one Access permission before creating', async ({
     subAdminsPage,
     page,
   }) => {
-    const name = `${env.TEST_DATA_PREFIX} Sub Admin Zero Access ${Date.now()}`;
+    const tag = uniqueLetters();
 
+    // Confirmed live 2026-12-15: creating with zero access is now BLOCKED — previously allowed
+    // (the dialog's own subtitle says access can be changed later via the "Access" button, which
+    // used to make a zero-permission starting point valid). Nothing gets created, so no cleanup.
     await subAdminsPage.goto();
     await subAdminsPage.openCreateDialog();
     await subAdminsPage.fillAccountDetails({
-      name,
-      username: `qaautozeroaccess${Date.now()}`,
+      name: `${env.TEST_DATA_PREFIX} Sub Admin Zero Access ${tag}`,
+      username: `qaautozeroaccess${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminsPage.clearAllAccess();
     await subAdminsPage.submitCreate();
 
-    // Confirmed live: this is allowed, not blocked — the dialog's own subtitle says access can
-    // be changed later via the "Access" button, so a zero-permission account is a valid starting
-    // point, not an error state.
-    await subAdminsPage.expectCreatedToast();
-
-    await subAdminsPage.deactivateSubAdmin(name);
-    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
+    await expect(page.getByText('Tick at least one screen this Sub Admin can open.')).toBeVisible();
+    await expect(subAdminsPage.dialogHeading).toBeVisible();
   });
 });

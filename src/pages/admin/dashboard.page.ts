@@ -21,7 +21,9 @@ export class SuperAdminDashboardPage extends BasePage {
   readonly onlineTile: Locator;
   readonly ticketsIssuedTile: Locator;
   readonly revenueByHourHeading: Locator;
-  readonly revenueByCounterHeading: Locator;
+  /** Was "Revenue by Counter" — confirmed live 2026-12-15 this chart is now "Revenue by Day"
+   * (a Cash vs Online per-day comparison), not a per-counter breakdown. */
+  readonly revenueByDayHeading: Locator;
   readonly transactionsTable: Locator;
 
   constructor(page: Page) {
@@ -41,7 +43,7 @@ export class SuperAdminDashboardPage extends BasePage {
     this.onlineTile = page.getByRole('heading', { name: 'Online', exact: true }).locator('..');
     this.ticketsIssuedTile = page.getByText('Tickets Issued').locator('..');
     this.revenueByHourHeading = page.getByRole('heading', { name: 'Revenue by Hour' });
-    this.revenueByCounterHeading = page.getByRole('heading', { name: 'Revenue by Counter' });
+    this.revenueByDayHeading = page.getByRole('heading', { name: 'Revenue by Day' });
     this.transactionsTable = page.getByRole('table');
   }
 

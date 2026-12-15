@@ -13,6 +13,18 @@ function uniqueLetters(): string {
     .slice(0, 8);
 }
 
+/** DDMMYYYY, N days from today — for any test that deletes the event afterward. A fixed
+ * calendar date (e.g. "15122026") eventually becomes today and then the past, turning the
+ * created event Ongoing/Completed, which can never be deleted (DEF-013/014, by design) — this
+ * keeps the event safely Upcoming (and therefore deletable) regardless of when the suite runs. */
+function futureDate(daysFromNow: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}${mm}${d.getFullYear()}`;
+}
+
 /**
  * Sub Admin's own `/sub/events` + `/sub/events/new` wizard — identical components to Super
  * Admin's own `/sa/events` + `/sa/events/new`. This account's Access grid grants Events/Counter
@@ -442,8 +454,8 @@ test.describe('Sub Admin create event wizard — character-class validation (fix
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
     await subAdminCreateEventPage.goToNextStep();
     await subAdminCreateEventPage.goToNextStep();
@@ -456,15 +468,18 @@ test.describe('Sub Admin create event wizard — character-class validation (fix
     });
     await subAdminCreateEventPage.publish();
 
-    // Publish is rejected outright — step 3 has no Cancel button (only Back/Publish Event), and
-    // since nothing was ever created there's nothing to clean up afterward either.
-    await subAdminCreateEventPage.expectCategoryNeedsLettersError('!@#$%');
+    // Confirmed live 2026-12-15: a symbols-only category name is now stripped to empty by the
+    // same character filter as Name fields elsewhere (Employees, Sub Admins), which then trips
+    // the ordinary "required" check — a blunter mechanism than the dedicated message this test
+    // originally asserted, but it still blocks publishing either way. Step 3 has no Cancel button
+    // (only Back/Publish Event), and since nothing was ever created there's nothing to clean up.
+    await subAdminCreateEventPage.expectTicketCategoryNameRequiredError();
     await expect(page).toHaveURL(/\/sub\/events\/new$/);
   });
 });
 
 test.describe('Sub Admin create event wizard — positive @sub-admin @regression @write', () => {
-  test('creates an event with only the required fields (no employees, no ticket categories)', async ({
+  test('creates an event with only the required fields (no ticket categories)', async ({
     page,
     browser,
     subAdminCreateEventPage,
@@ -480,10 +495,12 @@ test.describe('Sub Admin create event wizard — positive @sub-admin @regression
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
 
+    // Employees are mandatory to leave this step — goToNextStep() auto-fills a throwaway
+    // Counter + Gate employee behind the scenes when needed.
     await subAdminCreateEventPage.goToNextStep();
     await subAdminCreateEventPage.goToNextStep();
     await subAdminCreateEventPage.publish();
@@ -512,8 +529,8 @@ test.describe('Sub Admin create event wizard — positive @sub-admin @regression
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
 
     await subAdminCreateEventPage.goToNextStep();
@@ -566,8 +583,8 @@ test.describe('Sub Admin create event wizard — complete flow @sub-admin @demo 
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
     await subAdminCreateEventPage.goToNextStep();
 

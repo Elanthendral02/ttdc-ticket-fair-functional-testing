@@ -122,14 +122,18 @@ test.describe('GST / Tax Settings — live save @super-admin @write', () => {
     await expect(taxSettingsPage.gstRateInput).toHaveValue('100');
   });
 
-  test('Split Type change persists after save and reload', async ({ taxSettingsPage }) => {
-    const changedSplit = snapshot.splitType === 'IGST' ? 'CGST + SGST (intra-state)' : 'IGST';
-    await taxSettingsPage.selectSplitType(changedSplit);
-    await taxSettingsPage.submitSave();
-    await taxSettingsPage.expectSavedToast();
-
-    await taxSettingsPage.goto();
-    await expect(taxSettingsPage.splitTypeSelect).toHaveText(changedSplit);
+  test('Split Type has only one option (CGST + SGST), no way to switch to IGST', async ({
+    page,
+    taxSettingsPage,
+  }) => {
+    // Confirmed live 2026-12-15: "IGST" is no longer offered at all — opening the dropdown shows
+    // only "CGST + SGST (intra-state)", so there's nothing to change or persist here anymore.
+    // Previously both options existed and this test toggled between them; same class of change as
+    // the removed "Pricing Mode" selector (see this file's other notes).
+    await taxSettingsPage.splitTypeSelect.click();
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await expect(page.getByRole('option', { name: 'CGST + SGST (intra-state)' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'IGST' })).toHaveCount(0);
   });
 });
 

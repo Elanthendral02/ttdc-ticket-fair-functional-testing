@@ -20,11 +20,13 @@ test.describe('Super Admin dashboard @super-admin @smoke', () => {
     await expect(superAdminDashboardPage.onlineTile).toBeVisible();
     await expect(superAdminDashboardPage.ticketsIssuedTile).toBeVisible();
     await expect(superAdminDashboardPage.revenueByHourHeading).toBeVisible();
-    await expect(superAdminDashboardPage.revenueByCounterHeading).toBeVisible();
+    await expect(superAdminDashboardPage.revenueByDayHeading).toBeVisible();
     await expect(superAdminDashboardPage.transactionsTable).toBeVisible();
   });
 
   test('exposes every sidebar navigation item @regression', async ({ superAdminDashboardPage }) => {
+    // Confirmed live 2026-12-15: Payment Lookup is Sub-Admin-only (Super Admin never had it —
+    // see tests/rbac/cross-role-navigation.spec.ts), and "Support Log" is a new Super Admin item.
     const { sidebar } = superAdminDashboardPage;
     for (const link of [
       sidebar.dashboardLink,
@@ -35,9 +37,9 @@ test.describe('Super Admin dashboard @super-admin @smoke', () => {
       sidebar.taxSettingsLink,
       sidebar.reportsLink,
       sidebar.gateEntriesLink,
-      sidebar.paymentLookupLink,
       sidebar.settlementsLink,
       sidebar.auditLogLink,
+      sidebar.supportLogLink,
       sidebar.generalSettingsLink,
     ]) {
       await expect(link).toBeVisible();

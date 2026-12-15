@@ -104,14 +104,14 @@ const META = {
     expected: "Dashboard heading is visible; From/To date filters are pre-filled with today's date.",
     priority: 'High', severity: 'Major',
   },
-  'super-admin\\dashboard.spec.ts::shows all five summary tiles @regression': {
+  'super-admin\\dashboard.spec.ts::shows all four summary tiles and the revenue charts @regression': {
     testData: 'Dashboard default view',
-    expected: 'Total Revenue, Cash/UPI, Tickets Issued, Total Visitors and GST Collected tiles are all visible.',
+    expected: 'Total Revenue, Cash, Online and Tickets Issued tiles, plus the Revenue by Hour and Revenue by Counter charts and the transactions table, are all visible.',
     priority: 'Medium', severity: 'Minor',
   },
   'super-admin\\dashboard.spec.ts::exposes every sidebar navigation item @regression': {
     testData: 'Dashboard default view',
-    expected: 'All 12 sidebar links (Dashboard, Events, Sub Admins, Employees, Devices, GST/Tax Settings, Reports, Gate Entries, Payment Lookup, Settlements, Audit Log, General Settings) are visible.',
+    expected: 'All 12 sidebar links (Dashboard, Events, Sub Admins, Employees, Devices, GST/Tax Settings, Reports, Gate Entries, Settlements, Audit Log, Support Log, General Settings) are visible.',
     priority: 'Medium', severity: 'Minor',
   },
   'super-admin\\dashboard.spec.ts::navigates to Events via the sidebar @regression': {
@@ -369,34 +369,28 @@ const META = {
     expected: '"Adult is added twice." shown; publish blocked.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\events.spec.ts::DEF-004: Event Name/Venue/City accept special-characters-only text': {
+  'super-admin\\events.spec.ts::DEF-004: Event Name/Venue/City now reject special-characters-only text': {
     testData: 'Event Name/Venue/City (EN+TA) = "!@#$%^&*()", valid dates, click Next',
     expected: 'Should require at least one letter — special-characters-only text is not a meaningful name/venue/city.',
-    actualOverride: 'No validation error — the wizard accepts it as-is and advances to step 2.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-004',
   },
-  'super-admin\\events.spec.ts::DEF-005: Employee First/Last Name and Username accept special-characters-only text': {
+  'super-admin\\events.spec.ts::DEF-005: Employee First/Last Name now reject special-characters-only text': {
     testData: 'Counter Employee: First Name "!@#$%", Last Name "&*()_+", Username "user!@#name", valid Password/Mobile',
-    expected: 'Should require at least one letter in First/Last Name; Username should be alphanumeric-only.',
-    actualOverride: 'Employee is added successfully with no validation error on any of the three fields.',
+    expected: 'Should require at least one letter in First/Last Name — confirmed live via the same character-stripping mechanism as the standalone Employees page (DEF-009), not a dedicated message.',
     priority: 'Low', severity: 'Minor',
-    defectId: 'DEF-005',
   },
-  'super-admin\\events.spec.ts::DEF-006: Ticket Category Name accepts special-characters-only text': {
+  'super-admin\\events.spec.ts::DEF-006: Ticket Category Name now rejects special-characters-only text': {
     testData: 'Ticket Category Name (English) = "!@#$%", valid prices, click Publish Event',
     expected: 'Should require at least one letter — special-characters-only text is not a meaningful category name.',
-    actualOverride: 'Event publishes successfully with the symbols-only category name, no validation error.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-006',
   },
-  'super-admin\\events.spec.ts::creates an event with only the required fields (no employees, no ticket categories)': {
-    testData: 'Event: "QA-AUTO Event Minimal <timestamp>" · Venue/City: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees and Ticket Pricing steps left empty (both optional)',
+  'super-admin\\events.spec.ts::creates an event with only the required fields (no ticket categories)': {
+    testData: 'Event: "QA-AUTO Event Minimal <timestamp>" · Venue/City: QA Test Hall, Chennai · Dates: today+10 to today+15 (computed, not a fixed calendar date — keeps the event Upcoming/deletable regardless of when the suite runs) · Employees left empty (auto-filled — now mandatory to leave step 2) · Ticket Pricing left empty (optional)',
     expected: 'Wizard publishes the event, redirects to its detail page, shows a "created with" success toast; event is deleted immediately afterward to clean up.',
     priority: 'High', severity: 'Major',
   },
   'super-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
-    testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees step: left empty (optional) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
+    testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: today+10 to today+15 (computed) · Employees left empty (auto-filled — now mandatory) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
     expected: 'Wizard publishes the event, redirects to its detail page (/sa/events/{id}), shows a "created with 1 ticket categories and 0 staff" success toast and the event name as the page heading.',
     priority: 'High', severity: 'Critical',
   },
@@ -528,9 +522,9 @@ const META = {
     expected: 'Account is created; success toast shown; account appears in the list with the customized Access selections saved.',
     priority: 'High', severity: 'Major',
   },
-  'super-admin\\sub-admins.spec.ts::allows creating a sub admin with every Access permission cleared': {
+  'super-admin\\sub-admins.spec.ts::requires at least one Access permission before creating': {
     testData: 'Name/Username/Password valid; every Access checkbox cleared before submitting',
-    expected: 'Account is created successfully — a zero-permission account is a valid starting point (the dialog\'s own subtitle says access can be changed later), not an error state.',
+    expected: '"Tick at least one screen this Sub Admin can open." is shown and the dialog stays open — confirmed live 2026-12-15 this is now blocked (previously allowed: a zero-permission account used to be a valid starting point, since access can be changed later via the Access button).',
     priority: 'Medium', severity: 'Minor',
   },
 
@@ -569,9 +563,9 @@ const META = {
     expected: '100 is a valid boundary value (inclusive) and saves successfully, confirmed after reload. Restored afterward.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\tax-settings.spec.ts::Split Type change persists after save and reload': {
-    testData: 'Change Split Type to the other option (CGST+SGST <-> IGST), Save, reload the page',
-    expected: 'The new selection is still shown after reload. Restored afterward via afterEach.',
+  'super-admin\\tax-settings.spec.ts::Split Type has only one option (CGST + SGST), no way to switch to IGST': {
+    testData: 'Open the Split Type dropdown and inspect its options',
+    expected: 'Confirmed live 2026-12-15: only "CGST + SGST (intra-state)" is offered — "IGST" is no longer available at all. Previously both options existed and could be toggled between (and persisted after save/reload); there is nothing left to change or persist now.',
     priority: 'Medium', severity: 'Minor',
   },
   'super-admin\\tax-settings.spec.ts::DEF-010: HSN/SAC Code now filters to digits-only and validates the length': {
@@ -857,34 +851,28 @@ const META = {
     expected: '"Adult is added twice." shown; publish blocked.',
     priority: 'Medium', severity: 'Minor',
   },
-  'sub-admin\\events.spec.ts::DEF-004: Event Name/Venue/City accept special-characters-only text': {
+  'sub-admin\\events.spec.ts::DEF-004: Event Name/Venue/City now reject special-characters-only text': {
     testData: 'Event Name/Venue/City (EN+TA) = "!@#$%^&*()", valid dates, click Next',
     expected: 'Should require at least one letter — special-characters-only text is not a meaningful name/venue/city.',
-    actualOverride: 'No validation error — the wizard accepts it as-is and advances to step 2.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-004',
   },
-  'sub-admin\\events.spec.ts::DEF-005: Employee First/Last Name and Username accept special-characters-only text': {
+  'sub-admin\\events.spec.ts::DEF-005: Employee First/Last Name now reject special-characters-only text': {
     testData: 'Counter Employee: First Name "!@#$%", Last Name "&*()_+", Username "user!@#name", valid Password/Mobile',
-    expected: 'Should require at least one letter in First/Last Name; Username should be alphanumeric-only.',
-    actualOverride: 'Employee is added successfully with no validation error on any of the three fields.',
+    expected: 'Should require at least one letter in First/Last Name — confirmed live via the same character-stripping mechanism as the standalone Employees page (DEF-009), not a dedicated message.',
     priority: 'Low', severity: 'Minor',
-    defectId: 'DEF-005',
   },
-  'sub-admin\\events.spec.ts::DEF-006: Ticket Category Name accepts special-characters-only text': {
+  'sub-admin\\events.spec.ts::DEF-006: Ticket Category Name now rejects special-characters-only text': {
     testData: 'Ticket Category Name (English) = "!@#$%", valid prices, click Publish Event',
     expected: 'Should require at least one letter — special-characters-only text is not a meaningful category name.',
-    actualOverride: 'Event publishes successfully with the symbols-only category name, no validation error.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-006',
   },
-  'sub-admin\\events.spec.ts::creates an event with only the required fields (no employees, no ticket categories)': {
-    testData: 'Event: "QA-AUTO Event Minimal <timestamp>" · Venue/City: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees and Ticket Pricing steps left empty (both optional)',
+  'sub-admin\\events.spec.ts::creates an event with only the required fields (no ticket categories)': {
+    testData: 'Event: "QA-AUTO Event Minimal <timestamp>" · Venue/City: QA Test Hall, Chennai · Dates: today+10 to today+15 (computed, not a fixed calendar date — keeps the event Upcoming/deletable regardless of when the suite runs) · Employees left empty (auto-filled — now mandatory to leave step 2) · Ticket Pricing left empty (optional)',
     expected: 'Wizard publishes the event, redirects to its detail page, shows a "created with" success toast; event is deleted immediately afterward via a Super Admin session to clean up (Sub Admin has no Delete button of its own on this page).',
     priority: 'High', severity: 'Major',
   },
   'sub-admin\\events.spec.ts::creates an event with a ticket category end-to-end': {
-    testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: 15–20 Dec 2026 · Employees step: left empty (optional) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
+    testData: 'Event: "QA-AUTO Event Create <timestamp>" · Venue: QA Test Hall, Chennai · Dates: today+10 to today+15 (computed) · Employees left empty (auto-filled — now mandatory) · Ticket Category: Adult, ₹100 (Mon–Fri) / ₹150 (Sat–Sun)',
     expected: 'Wizard publishes the event, redirects to its detail page (/sub/events/{id}), shows a "created with 1 ticket categories and 0 staff" success toast and the event name as the page heading.',
     priority: 'High', severity: 'Critical',
   },
@@ -966,9 +954,9 @@ const META = {
     priority: 'Low', severity: 'Minor',
   },
 
-  'sub-admin\\settlements.spec.ts::loads read-only on the Settlement files tab': {
+  'sub-admin\\settlements.spec.ts::loads read-only on the Settlement reports tab': {
     testData: 'Navigate to /sub/settlements as Sub Admin',
-    expected: 'Settlement files tab selected by default; "View only" notice is visible (Sub Admin cannot upload bank files).',
+    expected: 'Settlement reports tab selected by default; "View only" notice is visible (Sub Admin cannot fetch bank settlements). Confirmed live 2026-12-15: this tab was previously labeled "Settlement files".',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\settlements.spec.ts::switches to the Unsettled payments tab @regression': {

@@ -351,8 +351,16 @@ export class CreateEventPage extends BasePage {
    * also wrongly fire while simply arriving at step 2 from step 1).
    */
   async goToNextStep(): Promise<void> {
+    // A plain `.isVisible()` snapshot here is a real race: confirmed live it can still read false
+    // immediately after the PREVIOUS goToNextStep() call's click resolves, because that call
+    // returns the instant its own click fires with no further settling wait, so the Employees
+    // step's own content may not have finished rendering yet by the time this check runs —
+    // silently skipping the auto-fill below and leaving the click that follows stuck on step 2.
+    // Waiting (briefly) for the section to actually appear rides out that render instead of
+    // trusting whatever's already painted at this exact instant.
     const leavingEmployeesStep = await this.employeeSection('Counter')
-      .isVisible()
+      .waitFor({ state: 'visible', timeout: 2000 })
+      .then(() => true)
       .catch(() => false);
     await this.nextButton.click();
     // Wait for the step-3-only "Add Ticket Category" button as the success signal (deterministic,

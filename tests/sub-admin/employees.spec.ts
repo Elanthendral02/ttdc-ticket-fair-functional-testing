@@ -1,6 +1,18 @@
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
 
+// Name and Username both silently strip every digit/hyphen as typed (docs/Manual-Test-Data.md) —
+// a Date.now()-based suffix here collapses to nothing, so the toast/list assertions below end up
+// waiting for text the app never actually shows. Letters-only keeps what's typed identical to
+// what's saved.
+function uniqueLetters(): string {
+  return Math.random()
+    .toString(36)
+    .replace(/[^a-z]/g, '')
+    .padEnd(8, 'x')
+    .slice(0, 8);
+}
+
 /**
  * Sub Admin's own `/sub/employees` — identical component to Super Admin's own `/sa/employees`.
  * This account's Access grid grants Counter Employees and Gate staff View+Add+Edit, so this
@@ -77,23 +89,21 @@ test.describe('Sub Admin employees — negative: format and uniqueness @sub-admi
   });
 
   test('rejects a duplicate username', async ({ subAdminEmployeesPage }) => {
-    const suffix = Date.now();
-    const username = `sadupusername${suffix}`;
+    const tag = uniqueLetters();
+    const username = `sadupusername${tag}`;
+    const nameA = `${env.TEST_DATA_PREFIX} SubAdmin Dup Username A ${tag}`;
 
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Dup Username A ${suffix}`,
+      name: nameA,
       username,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
-    await subAdminEmployeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} SubAdmin Dup Username A ${suffix}`,
-    );
+    await subAdminEmployeesPage.expectCreatedToast('Counter', nameA);
 
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Dup Username B ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} SubAdmin Dup Username B ${tag}`,
       username,
       password: 'QaAuto@12345',
     });
@@ -105,12 +115,12 @@ test.describe('Sub Admin employees — negative: format and uniqueness @sub-admi
   });
 
   test('rejects a duplicate full name', async ({ subAdminEmployeesPage }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} SubAdmin Dup Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin Dup Name ${tag}`;
 
     await subAdminEmployeesPage.fillCreateForm({
       name,
-      username: `sadupname1${suffix}`,
+      username: `sadupnamea${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
@@ -119,36 +129,34 @@ test.describe('Sub Admin employees — negative: format and uniqueness @sub-admi
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
       name,
-      username: `sadupname2${suffix}`,
+      username: `sadupnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
     await subAdminEmployeesPage.expectDuplicateNameError(name);
     await subAdminEmployeesPage.cancelButton.click();
 
-    await subAdminEmployeesPage.deactivateEmployee(`sadupname1${suffix}`);
+    await subAdminEmployeesPage.deactivateEmployee(`sadupnamea${tag}`);
   });
 
   test('rejects a duplicate mobile number', async ({ subAdminEmployeesPage }) => {
-    const suffix = Date.now();
-    const mobile = `9${String(suffix).slice(-9)}`;
+    const tag = uniqueLetters();
+    const mobile = `9${String(Date.now()).slice(-9)}`;
+    const nameA = `${env.TEST_DATA_PREFIX} SubAdmin Dup Mobile A ${tag}`;
 
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Dup Mobile A ${suffix}`,
-      username: `sadupmobile1${suffix}`,
+      name: nameA,
+      username: `sadupmobilea${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
     await subAdminEmployeesPage.submitCreate();
-    await subAdminEmployeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} SubAdmin Dup Mobile A ${suffix}`,
-    );
+    await subAdminEmployeesPage.expectCreatedToast('Counter', nameA);
 
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Dup Mobile B ${suffix}`,
-      username: `sadupmobile2${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} SubAdmin Dup Mobile B ${tag}`,
+      username: `sadupmobileb${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
@@ -156,7 +164,7 @@ test.describe('Sub Admin employees — negative: format and uniqueness @sub-admi
     await subAdminEmployeesPage.expectDuplicateMobileError(mobile);
     await subAdminEmployeesPage.cancelButton.click();
 
-    await subAdminEmployeesPage.deactivateEmployee(`sadupmobile1${suffix}`);
+    await subAdminEmployeesPage.deactivateEmployee(`sadupmobilea${tag}`);
   });
 });
 
@@ -192,23 +200,21 @@ test.describe('Sub Admin employees — negative: Gate format and uniqueness @sub
   });
 
   test('rejects a duplicate username (Gate)', async ({ subAdminEmployeesPage }) => {
-    const suffix = Date.now();
-    const username = `sagatedupusername${suffix}`;
+    const tag = uniqueLetters();
+    const username = `sagatedupusername${tag}`;
+    const nameA = `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Username A ${tag}`;
 
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Username A ${suffix}`,
+      name: nameA,
       username,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
-    await subAdminEmployeesPage.expectCreatedToast(
-      'Gate',
-      `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Username A ${suffix}`,
-    );
+    await subAdminEmployeesPage.expectCreatedToast('Gate', nameA);
 
     await subAdminEmployeesPage.createGateEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Username B ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Username B ${tag}`,
       username,
       password: 'QaAuto@12345',
     });
@@ -220,12 +226,12 @@ test.describe('Sub Admin employees — negative: Gate format and uniqueness @sub
   });
 
   test('rejects a duplicate full name (Gate)', async ({ subAdminEmployeesPage }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Name ${tag}`;
 
     await subAdminEmployeesPage.fillCreateForm({
       name,
-      username: `sagatedupname1${suffix}`,
+      username: `sagatedupnamea${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
@@ -234,36 +240,34 @@ test.describe('Sub Admin employees — negative: Gate format and uniqueness @sub
     await subAdminEmployeesPage.createGateEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
       name,
-      username: `sagatedupname2${suffix}`,
+      username: `sagatedupnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
     await subAdminEmployeesPage.expectDuplicateNameError(name);
     await subAdminEmployeesPage.cancelButton.click();
 
-    await subAdminEmployeesPage.deactivateEmployee(`sagatedupname1${suffix}`);
+    await subAdminEmployeesPage.deactivateEmployee(`sagatedupnamea${tag}`);
   });
 
   test('rejects a duplicate mobile number (Gate)', async ({ subAdminEmployeesPage }) => {
-    const suffix = Date.now();
-    const mobile = `8${String(suffix).slice(-9)}`;
+    const tag = uniqueLetters();
+    const mobile = `8${String(Date.now()).slice(-9)}`;
+    const nameA = `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Mobile A ${tag}`;
 
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Mobile A ${suffix}`,
-      username: `sagatedupmobile1${suffix}`,
+      name: nameA,
+      username: `sagatedupmobilea${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
     await subAdminEmployeesPage.submitCreate();
-    await subAdminEmployeesPage.expectCreatedToast(
-      'Gate',
-      `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Mobile A ${suffix}`,
-    );
+    await subAdminEmployeesPage.expectCreatedToast('Gate', nameA);
 
     await subAdminEmployeesPage.createGateEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Mobile B ${suffix}`,
-      username: `sagatedupmobile2${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} SubAdmin Gate Dup Mobile B ${tag}`,
+      username: `sagatedupmobileb${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
@@ -271,7 +275,7 @@ test.describe('Sub Admin employees — negative: Gate format and uniqueness @sub
     await subAdminEmployeesPage.expectDuplicateMobileError(mobile);
     await subAdminEmployeesPage.cancelButton.click();
 
-    await subAdminEmployeesPage.deactivateEmployee(`sagatedupmobile1${suffix}`);
+    await subAdminEmployeesPage.deactivateEmployee(`sagatedupmobilea${tag}`);
   });
 });
 
@@ -279,26 +283,24 @@ test.describe('Sub Admin employees — negative: cross-tab uniqueness @sub-admin
   test('rejects a Gate Employee username already used by a Counter Employee', async ({
     subAdminEmployeesPage,
   }) => {
-    const suffix = Date.now();
-    const username = `sacrosstabuser${suffix}`;
+    const tag = uniqueLetters();
+    const username = `sacrosstabuser${tag}`;
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Username ${tag}`;
 
     await subAdminEmployeesPage.goto();
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Username ${suffix}`,
+      name,
       username,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
-    await subAdminEmployeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Username ${suffix}`,
-    );
+    await subAdminEmployeesPage.expectCreatedToast('Counter', name);
 
     await subAdminEmployeesPage.gateEmployeesTab.click();
     await subAdminEmployeesPage.createGateEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Username Gate ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Username Gate ${tag}`,
       username,
       password: 'QaAuto@12345',
     });
@@ -313,14 +315,14 @@ test.describe('Sub Admin employees — negative: cross-tab uniqueness @sub-admin
   test('rejects a Gate Employee full name already used by a Counter Employee', async ({
     subAdminEmployeesPage,
   }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Name ${tag}`;
 
     await subAdminEmployeesPage.goto();
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
       name,
-      username: `sacrosstabname1${suffix}`,
+      username: `sacrosstabnamea${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
@@ -330,7 +332,7 @@ test.describe('Sub Admin employees — negative: cross-tab uniqueness @sub-admin
     await subAdminEmployeesPage.createGateEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
       name,
-      username: `sacrosstabname2${suffix}`,
+      username: `sacrosstabnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await subAdminEmployeesPage.submitCreate();
@@ -338,34 +340,32 @@ test.describe('Sub Admin employees — negative: cross-tab uniqueness @sub-admin
     await subAdminEmployeesPage.cancelButton.click();
 
     await subAdminEmployeesPage.counterEmployeesTab.click();
-    await subAdminEmployeesPage.deactivateEmployee(`sacrosstabname1${suffix}`);
+    await subAdminEmployeesPage.deactivateEmployee(`sacrosstabnamea${tag}`);
   });
 
   test('rejects a Gate Employee mobile number already used by a Counter Employee', async ({
     subAdminEmployeesPage,
   }) => {
-    const suffix = Date.now();
-    const mobile = `9${String(suffix).slice(-9)}`;
+    const tag = uniqueLetters();
+    const mobile = `9${String(Date.now()).slice(-9)}`;
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Mobile ${tag}`;
 
     await subAdminEmployeesPage.goto();
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Mobile ${suffix}`,
-      username: `sacrosstabmobile1${suffix}`,
+      name,
+      username: `sacrosstabmobilea${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
     await subAdminEmployeesPage.submitCreate();
-    await subAdminEmployeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Mobile ${suffix}`,
-    );
+    await subAdminEmployeesPage.expectCreatedToast('Counter', name);
 
     await subAdminEmployeesPage.gateEmployeesTab.click();
     await subAdminEmployeesPage.createGateEmployeeButton.click();
     await subAdminEmployeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Mobile Gate ${suffix}`,
-      username: `sacrosstabmobile2${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} SubAdmin CrossTab Mobile Gate ${tag}`,
+      username: `sacrosstabmobileb${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
@@ -374,7 +374,7 @@ test.describe('Sub Admin employees — negative: cross-tab uniqueness @sub-admin
     await subAdminEmployeesPage.cancelButton.click();
 
     await subAdminEmployeesPage.counterEmployeesTab.click();
-    await subAdminEmployeesPage.deactivateEmployee(`sacrosstabmobile1${suffix}`);
+    await subAdminEmployeesPage.deactivateEmployee(`sacrosstabmobilea${tag}`);
   });
 });
 
@@ -418,9 +418,10 @@ test.describe('Sub Admin employees — character-class validation (fixed on dev)
 
 test.describe('Sub Admin employees — positive @sub-admin @regression @write', () => {
   test('creates a Counter Employee end-to-end', async ({ subAdminEmployeesPage }) => {
+    const tag = uniqueLetters();
     const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} SubAdmin Counter Positive ${suffix}`;
-    const username = `saautocounterpos${suffix}`;
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin Counter Positive ${tag}`;
+    const username = `saautocounterpos${tag}`;
 
     await subAdminEmployeesPage.goto();
     await subAdminEmployeesPage.createCounterEmployeeButton.click();
@@ -439,9 +440,10 @@ test.describe('Sub Admin employees — positive @sub-admin @regression @write', 
   });
 
   test('creates a Gate Employee end-to-end', async ({ subAdminEmployeesPage }) => {
+    const tag = uniqueLetters();
     const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} SubAdmin Gate Positive ${suffix}`;
-    const username = `saautogatepos${suffix}`;
+    const name = `${env.TEST_DATA_PREFIX} SubAdmin Gate Positive ${tag}`;
+    const username = `saautogatepos${tag}`;
 
     await subAdminEmployeesPage.goto();
     await subAdminEmployeesPage.gateEmployeesTab.click();

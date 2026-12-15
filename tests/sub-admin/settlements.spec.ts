@@ -7,11 +7,11 @@ test.describe('Sub Admin settlements @sub-admin @smoke', () => {
     await settlementsPage.goto();
   });
 
-  test('loads read-only on the Settlement files tab', async ({ settlementsPage }) => {
+  test('loads read-only on the Settlement reports tab', async ({ settlementsPage }) => {
     await settlementsPage.expectLoaded();
     await settlementsPage.sidebar.expectActiveSection('Settlements');
     await expect(settlementsPage.viewOnlyNotice).toBeVisible();
-    await expect(settlementsPage.settlementFilesTab).toHaveAttribute('aria-selected', 'true');
+    await expect(settlementsPage.settlementReportsTab).toHaveAttribute('aria-selected', 'true');
   });
 
   test('switches to the Unsettled payments tab @regression', async ({ settlementsPage }) => {

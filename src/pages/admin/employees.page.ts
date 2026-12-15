@@ -25,6 +25,7 @@ export class EmployeesPage extends BasePage {
   readonly gateEmployeesTab: Locator;
   readonly createCounterEmployeeButton: Locator;
   readonly createGateEmployeeButton: Locator;
+  readonly searchInput: Locator;
   readonly table: Locator;
 
   // Create employee dialog (shared shape for Counter and Gate)
@@ -46,6 +47,7 @@ export class EmployeesPage extends BasePage {
       name: 'Create Counter Employee',
     });
     this.createGateEmployeeButton = page.getByRole('button', { name: 'Create Gate Employee' });
+    this.searchInput = page.getByPlaceholder('Search by name, username or mobile');
     this.table = page.getByRole('table');
 
     // requiredLabel() everywhere — confirmed on the Sub Admins page that a QA-AUTO test name
@@ -141,28 +143,22 @@ export class EmployeesPage extends BasePage {
    * (e.g. via the Create Event wizard's Employees step). Call on whichever tab the employee is
    * actually on.
    *
-   * The list is paginated (10/page) and sorted in a way that does NOT put a just-created
-   * employee reliably on page 1 (confirmed live — a brand-new employee can land several pages
-   * in), so this walks pages forward until the row is found or there's no next page.
+   * Searches instead of walking pagination — confirmed live the list is shared/global (400+
+   * entries from accumulated test runs) and re-sorts as other employees are created/deactivated
+   * elsewhere, which could shift a just-found row to a different page between locating it and
+   * clicking its switch. The search box narrows to (normally) a single row regardless of where it
+   * would otherwise land, sidestepping that race the same way deactivateSubAdmin() does.
    */
   async deactivateEmployee(username: string): Promise<void> {
-    const nextPageButton = this.page.getByRole('button', { name: 'Go to next page' });
-    const firstRow = this.table.locator('tbody tr').first();
-    for (;;) {
-      const row = this.page.locator('tr').filter({ hasText: username });
-      if (await row.count()) {
-        await row.getByRole('switch').click();
-        return;
+    await expect(async () => {
+      await this.searchInput.fill(username);
+      const row = this.table.locator('tbody tr').filter({ hasText: username });
+      await expect(row).toHaveCount(1);
+      const activeSwitch = row.getByRole('switch');
+      if (await activeSwitch.isChecked()) {
+        await activeSwitch.click();
       }
-      if (await nextPageButton.isDisabled()) {
-        throw new Error(`deactivateEmployee: "${username}" not found on any page of the list.`);
-      }
-      const previousFirstRowText = await firstRow.innerText();
-      await nextPageButton.click();
-      // Pagination re-fetches client-side with no loading indicator to wait on; waiting for the
-      // first row's own text to change is a concrete signal instead of `networkidle` or a fixed
-      // timeout, both disallowed project-wide.
-      await expect(firstRow).not.toHaveText(previousFirstRowText);
-    }
+      await expect(activeSwitch).not.toBeChecked();
+    }).toPass({ timeout: 20_000 });
   }
 }

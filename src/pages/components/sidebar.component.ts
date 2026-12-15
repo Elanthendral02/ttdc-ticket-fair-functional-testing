@@ -14,6 +14,7 @@ export class SidebarComponent {
   readonly paymentLookupLink: Locator;
   readonly settlementsLink: Locator;
   readonly auditLogLink: Locator;
+  readonly supportLogLink: Locator;
   readonly generalSettingsLink: Locator;
   readonly logoutButton: Locator;
   readonly confirmSignOutButton: Locator;
@@ -30,6 +31,7 @@ export class SidebarComponent {
     this.paymentLookupLink = page.getByRole('link', { name: 'Payment Lookup' });
     this.settlementsLink = page.getByRole('link', { name: 'Settlements' });
     this.auditLogLink = page.getByRole('link', { name: 'Audit Log' });
+    this.supportLogLink = page.getByRole('link', { name: 'Support Log' });
     this.generalSettingsLink = page.getByRole('link', { name: 'General Settings' });
     this.logoutButton = page.getByRole('button', { name: 'Logout' });
     this.confirmSignOutButton = page.getByRole('button', { name: 'Sign Out' });

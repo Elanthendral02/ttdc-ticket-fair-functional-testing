@@ -138,5 +138,65 @@
     "fail": 39,
     "blocked": 2,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T17:25:46+05:30",
+    "commit": "554d90b",
+    "label": "Link the standalone Security Dossier from the main dev report, refresh security evidence",
+    "total": 214,
+    "pass": 173,
+    "fail": 39,
+    "blocked": 2,
+    "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T17:37:49+05:30",
+    "commit": "554d90b",
+    "label": "Link the standalone Security Dossier from the main dev report, refresh security evidence",
+    "total": 214,
+    "pass": 174,
+    "fail": 38,
+    "blocked": 2,
+    "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T17:41:05+05:30",
+    "commit": "554d90b",
+    "label": "Link the standalone Security Dossier from the main dev report, refresh security evidence",
+    "total": 214,
+    "pass": 180,
+    "fail": 32,
+    "blocked": 2,
+    "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T18:03:30+05:30",
+    "commit": "554d90b",
+    "label": "Link the standalone Security Dossier from the main dev report, refresh security evidence",
+    "total": 214,
+    "pass": 205,
+    "fail": 7,
+    "blocked": 2,
+    "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T18:47:24+05:30",
+    "commit": "554d90b",
+    "label": "Link the standalone Security Dossier from the main dev report, refresh security evidence",
+    "total": 214,
+    "pass": 189,
+    "fail": 23,
+    "blocked": 2,
+    "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T20:45:24+05:30",
+    "commit": "554d90b",
+    "label": "Link the standalone Security Dossier from the main dev report, refresh security evidence",
+    "total": 214,
+    "pass": 205,
+    "fail": 9,
+    "blocked": 0,
+    "defects": 18
   }
 ]

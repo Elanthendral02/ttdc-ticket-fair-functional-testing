@@ -11,6 +11,18 @@ function uniqueLetters(): string {
     .slice(0, 8);
 }
 
+/** DDMMYYYY, N days from today — for any test that deletes the event afterward. A fixed
+ * calendar date (e.g. "15122026") eventually becomes today and then the past, turning the
+ * created event Ongoing/Completed, which can never be deleted (DEF-013/014, by design) — this
+ * keeps the event safely Upcoming (and therefore deletable) regardless of when the suite runs. */
+function futureDate(daysFromNow: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}${mm}${d.getFullYear()}`;
+}
+
 /** Covers the Events list and the first step of the Create Event wizard. */
 test.describe('Events @super-admin @smoke', () => {
   test.beforeEach(async ({ eventsPage }) => {
@@ -452,8 +464,8 @@ test.describe('Create Event wizard — character-class validation (fixed on dev)
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
     await createEventPage.goToNextStep();
     await createEventPage.goToNextStep();
@@ -466,9 +478,12 @@ test.describe('Create Event wizard — character-class validation (fixed on dev)
     });
     await createEventPage.publish();
 
-    // Publish is rejected outright — step 3 has no Cancel button (only Back/Publish Event), and
-    // since nothing was ever created there's nothing to clean up afterward either.
-    await createEventPage.expectCategoryNeedsLettersError('!@#$%');
+    // Confirmed live 2026-12-15: a symbols-only category name is now stripped to empty by the
+    // same character filter as Name fields elsewhere (Employees, Sub Admins), which then trips
+    // the ordinary "required" check — a blunter mechanism than the dedicated message this test
+    // originally asserted, but it still blocks publishing either way. Step 3 has no Cancel button
+    // (only Back/Publish Event), and since nothing was ever created there's nothing to clean up.
+    await createEventPage.expectTicketCategoryNameRequiredError();
     await expect(page).toHaveURL(/\/sa\/events\/new$/);
   });
 });
@@ -478,7 +493,7 @@ test.describe('Create Event wizard — character-class validation (fixed on dev)
  * immediately after asserting success, so the QA environment doesn't accumulate test data.
  */
 test.describe('Create Event wizard — positive @super-admin @regression @write', () => {
-  test('creates an event with only the required fields (no employees, no ticket categories)', async ({
+  test('creates an event with only the required fields (no ticket categories)', async ({
     page,
     createEventPage,
     eventDetailPage,
@@ -493,11 +508,13 @@ test.describe('Create Event wizard — positive @super-admin @regression @write'
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
 
-    await createEventPage.goToNextStep(); // Event Details -> Employees (left empty, optional)
+    // Employees are mandatory to leave this step — goToNextStep() auto-fills a throwaway Counter
+    // + Gate employee behind the scenes when needed, so this event won't end up truly staff-less.
+    await createEventPage.goToNextStep(); // Event Details -> Employees
     await createEventPage.goToNextStep(); // Employees -> Ticket Pricing (left empty, optional)
     await createEventPage.publish();
 
@@ -524,11 +541,11 @@ test.describe('Create Event wizard — positive @super-admin @regression @write'
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
 
-    await createEventPage.goToNextStep(); // Event Details -> Employees (left empty, optional)
+    await createEventPage.goToNextStep(); // Event Details -> Employees (auto-filled, mandatory)
     await createEventPage.goToNextStep(); // Employees -> Ticket Pricing
 
     await createEventPage.addTicketCategory({
@@ -591,8 +608,8 @@ test.describe('Create Event wizard — complete flow @super-admin @demo @write',
       venueTamil: 'QA Test Hall TA',
       cityEnglish: 'Chennai',
       cityTamil: 'Chennai TA',
-      startDate: '15122026',
-      endDate: '20122026',
+      startDate: futureDate(10),
+      endDate: futureDate(15),
     });
     await createEventPage.goToNextStep();
 

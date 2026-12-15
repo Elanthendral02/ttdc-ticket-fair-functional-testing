@@ -286,20 +286,20 @@
   },
   {
     "id": "DEF-017",
-    "title": "Counter POS receipt charges CGST + SGST each at the full GST rate, doubling the tax actually collected",
+    "title": "Counter POS receipt's CGST+SGST split is correct — originally misreported against the wrong configured GST Rate",
     "module": "Counter Sales (POS receipt)",
     "linkedTests": [],
     "severity": "Major",
     "priority": "High",
-    "status": "Open",
+    "status": "Not a Bug",
     "steps": [
       "At a Counter device, sell 1 Adult ticket priced at ₹150.00 for an event (confirmed on a real printed receipt: Ticket No TTF-E14-C01-20261211-0001, 11-Dec-2026, Counter C01, chennai trade, Paid By Cash)",
-      "Compare the receipt's Taxable Value/CGST/SGST/TOTAL lines against the configured GST Rate in Super Admin's GST/Tax Settings (confirmed live: GST Rate 9%, Split Type \"CGST + SGST (intra-state)\")"
+      "Compare the receipt's Taxable Value/CGST/SGST/TOTAL lines against the configured GST Rate in Super Admin's GST/Tax Settings (confirmed live 2026-12-15: GST Rate 18%, Split Type \"CGST + SGST (intra-state)\")"
     ],
-    "expected": "A 9% GST rate split as CGST + SGST (intra-state) should halve the rate between the two: CGST 4.5% + SGST 4.5% = 9% total. For a ₹150.00 taxable value that's CGST ₹6.75 + SGST ₹6.75 = ₹13.50 total tax, for a grand total of ₹163.50 — matching exactly how the public booking wizard's own Review & Pay step computes it for the same 9%/intra-state configuration (confirmed live, see DEF-016).",
-    "actual": "The printed receipt shows CGST: Rs. 13.50 AND SGST: Rs. 13.50 (each independently equal to the full 9% rate, not half of it) on a ₹150.00 taxable value, for a TOTAL of Rs. 177.00 — effectively charging 18% GST instead of 9%. The Counter device appears to apply the full configured GST Rate to both CGST and SGST independently instead of splitting it in half between them.",
-    "impact": "Every cash sale at a Counter device overcharges the customer by a full extra 9 percentage points of GST versus the configured rate (here, ₹13.50 extra on a single ₹150 ticket) and the business is collecting/reporting double the correct tax on every counter sale — a real financial overcharge and a GST compliance risk, not just a display issue. Counter is not yet wired into this automation suite (no real device credentials provided — see HANDOFF.md), so this is reported from direct evidence (the printed receipt) rather than an automated test; it should be prioritized for manual verification against the live POS device.",
-    "devNote": "NOT retested 2026-12-15 — Counter still has no automated coverage (no device credentials provided), so this can only be re-verified manually against a live POS device/printed receipt, same as when it was originally found."
+    "expected": "An 18% GST rate split as CGST + SGST (intra-state) halves the rate between the two: CGST 9% + SGST 9% = 18% total. For a ₹150.00 taxable value that's CGST ₹13.50 + SGST ₹13.50 = ₹27.00 total tax, for a grand total of ₹177.00.",
+    "actual": "The printed receipt shows CGST: Rs. 13.50 and SGST: Rs. 13.50, for a TOTAL of Rs. 177.00 on a ₹150.00 taxable value — this exactly matches the corrected expected result above. The original filing assumed the configured GST Rate was 9% (so expected CGST/SGST of ₹6.75 each) and read the receipt's actual ₹13.50/₹13.50 as double the expected tax; the configured rate is actually 18%, not 9%, so ₹13.50 + ₹13.50 is the correct 9%+9% split, not a doubling.",
+    "impact": "No real-world impact — re-verified 2026-12-15 against a live screenshot of Super Admin's GST/Tax Settings screen (GST Rate: 18%, Split Type: CGST + SGST (intra-state), confirmed by the user directly) and the receipt's math is correct for that configuration. No overcharge, no GST compliance issue.",
+    "devNote": "Corrected 2026-12-15: the previous steps/expected cited the configured GST Rate as 9%, which was wrong — the live /sa/tax-settings screen shows 18%. Recomputing the original receipt evidence (CGST ₹13.50 + SGST ₹13.50 = ₹27.00 tax on ₹150.00) against the correct 18% rate shows it matches exactly (9%+9%=18%). Reclassified Open → Not a Bug. Counter still has no automated coverage (no device credentials — see HANDOFF.md), so this remains evidence-based rather than script-verified."
   },
   {
     "id": "DEF-018",

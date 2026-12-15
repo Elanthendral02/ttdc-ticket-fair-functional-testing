@@ -1,6 +1,18 @@
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
 
+// Name and Username both silently strip every digit/hyphen as typed (docs/Manual-Test-Data.md) —
+// a Date.now()-based suffix here collapses to nothing, so the toast/list assertions below end up
+// waiting for text the app never actually shows. Letters-only keeps what's typed identical to
+// what's saved.
+function uniqueLetters(): string {
+  return Math.random()
+    .toString(36)
+    .replace(/[^a-z]/g, '')
+    .padEnd(8, 'x')
+    .slice(0, 8);
+}
+
 test.describe('Employees @super-admin @smoke', () => {
   test.beforeEach(async ({ employeesPage }) => {
     await employeesPage.goto();
@@ -75,23 +87,21 @@ test.describe('Employees — negative: format and uniqueness @super-admin @regre
   });
 
   test('rejects a duplicate username', async ({ employeesPage }) => {
-    const suffix = Date.now();
-    const username = `qadupusername${suffix}`;
+    const tag = uniqueLetters();
+    const username = `qadupusername${tag}`;
+    const nameA = `${env.TEST_DATA_PREFIX} Dup Username A ${tag}`;
 
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Dup Username A ${suffix}`,
+      name: nameA,
       username,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
-    await employeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} Dup Username A ${suffix}`,
-    );
+    await employeesPage.expectCreatedToast('Counter', nameA);
 
     await employeesPage.createCounterEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Dup Username B ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} Dup Username B ${tag}`,
       username, // same username as the one just created above
       password: 'QaAuto@12345',
     });
@@ -103,12 +113,12 @@ test.describe('Employees — negative: format and uniqueness @super-admin @regre
   });
 
   test('rejects a duplicate full name', async ({ employeesPage }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} Dup Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} Dup Name ${tag}`;
 
     await employeesPage.fillCreateForm({
       name,
-      username: `qadupname1${suffix}`,
+      username: `qadupnamea${tag}`,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
@@ -117,36 +127,34 @@ test.describe('Employees — negative: format and uniqueness @super-admin @regre
     await employeesPage.createCounterEmployeeButton.click();
     await employeesPage.fillCreateForm({
       name, // same full name as the one just created above
-      username: `qadupname2${suffix}`,
+      username: `qadupnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
     await employeesPage.expectDuplicateNameError(name);
     await employeesPage.cancelButton.click();
 
-    await employeesPage.deactivateEmployee(`qadupname1${suffix}`);
+    await employeesPage.deactivateEmployee(`qadupnamea${tag}`);
   });
 
   test('rejects a duplicate mobile number', async ({ employeesPage }) => {
-    const suffix = Date.now();
-    const mobile = `9${String(suffix).slice(-9)}`;
+    const tag = uniqueLetters();
+    const mobile = `9${String(Date.now()).slice(-9)}`;
+    const nameA = `${env.TEST_DATA_PREFIX} Dup Mobile A ${tag}`;
 
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Dup Mobile A ${suffix}`,
-      username: `qadupmobile1${suffix}`,
+      name: nameA,
+      username: `qadupmobilea${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
     await employeesPage.submitCreate();
-    await employeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} Dup Mobile A ${suffix}`,
-    );
+    await employeesPage.expectCreatedToast('Counter', nameA);
 
     await employeesPage.createCounterEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Dup Mobile B ${suffix}`,
-      username: `qadupmobile2${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} Dup Mobile B ${tag}`,
+      username: `qadupmobileb${tag}`,
       password: 'QaAuto@12345',
       mobile, // same mobile as the one just created above
     });
@@ -154,7 +162,7 @@ test.describe('Employees — negative: format and uniqueness @super-admin @regre
     await employeesPage.expectDuplicateMobileError(mobile);
     await employeesPage.cancelButton.click();
 
-    await employeesPage.deactivateEmployee(`qadupmobile1${suffix}`);
+    await employeesPage.deactivateEmployee(`qadupmobilea${tag}`);
   });
 });
 
@@ -196,23 +204,21 @@ test.describe('Employees — negative: Gate format and uniqueness @super-admin @
   });
 
   test('rejects a duplicate username (Gate)', async ({ employeesPage }) => {
-    const suffix = Date.now();
-    const username = `qagatedupusername${suffix}`;
+    const tag = uniqueLetters();
+    const username = `qagatedupusername${tag}`;
+    const nameA = `${env.TEST_DATA_PREFIX} Gate Dup Username A ${tag}`;
 
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Gate Dup Username A ${suffix}`,
+      name: nameA,
       username,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
-    await employeesPage.expectCreatedToast(
-      'Gate',
-      `${env.TEST_DATA_PREFIX} Gate Dup Username A ${suffix}`,
-    );
+    await employeesPage.expectCreatedToast('Gate', nameA);
 
     await employeesPage.createGateEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Gate Dup Username B ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} Gate Dup Username B ${tag}`,
       username, // same username as the one just created above
       password: 'QaAuto@12345',
     });
@@ -224,12 +230,12 @@ test.describe('Employees — negative: Gate format and uniqueness @super-admin @
   });
 
   test('rejects a duplicate full name (Gate)', async ({ employeesPage }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} Gate Dup Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} Gate Dup Name ${tag}`;
 
     await employeesPage.fillCreateForm({
       name,
-      username: `qagatedupname1${suffix}`,
+      username: `qagatedupnamea${tag}`,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
@@ -238,36 +244,34 @@ test.describe('Employees — negative: Gate format and uniqueness @super-admin @
     await employeesPage.createGateEmployeeButton.click();
     await employeesPage.fillCreateForm({
       name, // same full name as the one just created above
-      username: `qagatedupname2${suffix}`,
+      username: `qagatedupnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
     await employeesPage.expectDuplicateNameError(name);
     await employeesPage.cancelButton.click();
 
-    await employeesPage.deactivateEmployee(`qagatedupname1${suffix}`);
+    await employeesPage.deactivateEmployee(`qagatedupnamea${tag}`);
   });
 
   test('rejects a duplicate mobile number (Gate)', async ({ employeesPage }) => {
-    const suffix = Date.now();
-    const mobile = `8${String(suffix).slice(-9)}`;
+    const tag = uniqueLetters();
+    const mobile = `8${String(Date.now()).slice(-9)}`;
+    const nameA = `${env.TEST_DATA_PREFIX} Gate Dup Mobile A ${tag}`;
 
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Gate Dup Mobile A ${suffix}`,
-      username: `qagatedupmobile1${suffix}`,
+      name: nameA,
+      username: `qagatedupmobilea${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
     await employeesPage.submitCreate();
-    await employeesPage.expectCreatedToast(
-      'Gate',
-      `${env.TEST_DATA_PREFIX} Gate Dup Mobile A ${suffix}`,
-    );
+    await employeesPage.expectCreatedToast('Gate', nameA);
 
     await employeesPage.createGateEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} Gate Dup Mobile B ${suffix}`,
-      username: `qagatedupmobile2${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} Gate Dup Mobile B ${tag}`,
+      username: `qagatedupmobileb${tag}`,
       password: 'QaAuto@12345',
       mobile, // same mobile as the one just created above
     });
@@ -275,7 +279,7 @@ test.describe('Employees — negative: Gate format and uniqueness @super-admin @
     await employeesPage.expectDuplicateMobileError(mobile);
     await employeesPage.cancelButton.click();
 
-    await employeesPage.deactivateEmployee(`qagatedupmobile1${suffix}`);
+    await employeesPage.deactivateEmployee(`qagatedupmobilea${tag}`);
   });
 });
 
@@ -290,26 +294,24 @@ test.describe('Employees — negative: cross-tab uniqueness @super-admin @regres
   test('rejects a Gate Employee username already used by a Counter Employee', async ({
     employeesPage,
   }) => {
-    const suffix = Date.now();
-    const username = `qacrosstabuser${suffix}`;
+    const tag = uniqueLetters();
+    const username = `qacrosstabuser${tag}`;
+    const name = `${env.TEST_DATA_PREFIX} CrossTab Username ${tag}`;
 
     await employeesPage.goto();
     await employeesPage.createCounterEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} CrossTab Username ${suffix}`,
+      name,
       username,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
-    await employeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} CrossTab Username ${suffix}`,
-    );
+    await employeesPage.expectCreatedToast('Counter', name);
 
     await employeesPage.gateEmployeesTab.click();
     await employeesPage.createGateEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} CrossTab Username Gate ${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} CrossTab Username Gate ${tag}`,
       username, // same username as the Counter employee just created
       password: 'QaAuto@12345',
     });
@@ -325,14 +327,14 @@ test.describe('Employees — negative: cross-tab uniqueness @super-admin @regres
   test('rejects a Gate Employee full name already used by a Counter Employee', async ({
     employeesPage,
   }) => {
-    const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} CrossTab Name ${suffix}`;
+    const tag = uniqueLetters();
+    const name = `${env.TEST_DATA_PREFIX} CrossTab Name ${tag}`;
 
     await employeesPage.goto();
     await employeesPage.createCounterEmployeeButton.click();
     await employeesPage.fillCreateForm({
       name,
-      username: `qacrosstabname1${suffix}`,
+      username: `qacrosstabnamea${tag}`,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
@@ -342,7 +344,7 @@ test.describe('Employees — negative: cross-tab uniqueness @super-admin @regres
     await employeesPage.createGateEmployeeButton.click();
     await employeesPage.fillCreateForm({
       name, // same full name as the Counter employee just created
-      username: `qacrosstabname2${suffix}`,
+      username: `qacrosstabnameb${tag}`,
       password: 'QaAuto@12345',
     });
     await employeesPage.submitCreate();
@@ -350,34 +352,32 @@ test.describe('Employees — negative: cross-tab uniqueness @super-admin @regres
     await employeesPage.cancelButton.click();
 
     await employeesPage.counterEmployeesTab.click();
-    await employeesPage.deactivateEmployee(`qacrosstabname1${suffix}`);
+    await employeesPage.deactivateEmployee(`qacrosstabnamea${tag}`);
   });
 
   test('rejects a Gate Employee mobile number already used by a Counter Employee', async ({
     employeesPage,
   }) => {
-    const suffix = Date.now();
-    const mobile = `9${String(suffix).slice(-9)}`;
+    const tag = uniqueLetters();
+    const mobile = `9${String(Date.now()).slice(-9)}`;
+    const name = `${env.TEST_DATA_PREFIX} CrossTab Mobile ${tag}`;
 
     await employeesPage.goto();
     await employeesPage.createCounterEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} CrossTab Mobile ${suffix}`,
-      username: `qacrosstabmobile1${suffix}`,
+      name,
+      username: `qacrosstabmobilea${tag}`,
       password: 'QaAuto@12345',
       mobile,
     });
     await employeesPage.submitCreate();
-    await employeesPage.expectCreatedToast(
-      'Counter',
-      `${env.TEST_DATA_PREFIX} CrossTab Mobile ${suffix}`,
-    );
+    await employeesPage.expectCreatedToast('Counter', name);
 
     await employeesPage.gateEmployeesTab.click();
     await employeesPage.createGateEmployeeButton.click();
     await employeesPage.fillCreateForm({
-      name: `${env.TEST_DATA_PREFIX} CrossTab Mobile Gate ${suffix}`,
-      username: `qacrosstabmobile2${suffix}`,
+      name: `${env.TEST_DATA_PREFIX} CrossTab Mobile Gate ${tag}`,
+      username: `qacrosstabmobileb${tag}`,
       password: 'QaAuto@12345',
       mobile, // same mobile as the Counter employee just created
     });
@@ -386,7 +386,7 @@ test.describe('Employees — negative: cross-tab uniqueness @super-admin @regres
     await employeesPage.cancelButton.click();
 
     await employeesPage.counterEmployeesTab.click();
-    await employeesPage.deactivateEmployee(`qacrosstabmobile1${suffix}`);
+    await employeesPage.deactivateEmployee(`qacrosstabmobilea${tag}`);
   });
 });
 
@@ -438,9 +438,10 @@ test.describe('Employees — character-class validation (fixed on dev) @super-ad
  */
 test.describe('Employees — positive @super-admin @regression @write', () => {
   test('creates a Counter Employee end-to-end', async ({ employeesPage }) => {
+    const tag = uniqueLetters();
     const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} Counter Positive ${suffix}`;
-    const username = `qaautocounterpos${suffix}`;
+    const name = `${env.TEST_DATA_PREFIX} Counter Positive ${tag}`;
+    const username = `qaautocounterpos${tag}`;
 
     await employeesPage.goto();
     await employeesPage.createCounterEmployeeButton.click();
@@ -459,9 +460,10 @@ test.describe('Employees — positive @super-admin @regression @write', () => {
   });
 
   test('creates a Gate Employee end-to-end', async ({ employeesPage }) => {
+    const tag = uniqueLetters();
     const suffix = Date.now();
-    const name = `${env.TEST_DATA_PREFIX} Gate Positive ${suffix}`;
-    const username = `qaautogatepos${suffix}`;
+    const name = `${env.TEST_DATA_PREFIX} Gate Positive ${tag}`;
+    const username = `qaautogatepos${tag}`;
 
     await employeesPage.goto();
     await employeesPage.gateEmployeesTab.click();
