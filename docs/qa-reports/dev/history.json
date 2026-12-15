@@ -128,5 +128,15 @@
     "fail": 2,
     "blocked": 1,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T14:03:46+05:30",
+    "commit": "f3bc276",
+    "label": "Add the security test suite to the dev report; fix the Create Event wizard",
+    "total": 214,
+    "pass": 173,
+    "fail": 39,
+    "blocked": 2,
+    "defects": 18
   }
 ]

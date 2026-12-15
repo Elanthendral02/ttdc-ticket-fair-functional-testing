@@ -391,20 +391,18 @@ test.describe('Employees — negative: cross-tab uniqueness @super-admin @regres
 });
 
 /**
- * Known defect (DEF-009, see docs/qa-reports/super-admin/defects.json): Name accepts
- * special-characters-only text with no validation — same character-class gap already confirmed
- * on Create Event's Event Name/Venue/City (DEF-004), Employee names via the wizard (DEF-005),
- * Ticket Category Name (DEF-006) and Sub Admin Name (DEF-007). This test locks in the CURRENT
- * (buggy) behaviour on purpose: if the app ever adds the missing validation, it will start
- * failing — that's the signal to update/close DEF-009, not a regression to "fix" by changing the
- * assertion.
+ * DEF-009 (see docs/qa-reports/super-admin/defects.json — the frozen QA snapshot, where it's
+ * still Open): confirmed FIXED on dev 2026-12-15. A symbols-only Name is stripped to empty by
+ * the same character filter already documented for Sub Admin Name (DEF-007) and the Create Event
+ * wizard's own employee form (DEF-005), which then trips the ordinary "Name is required" check —
+ * blocking the submission on both the Counter and Gate dialogs.
  */
-test.describe('Employees — known defects @super-admin @regression', () => {
-  test('DEF-009: Name accepts special-characters-only text', async ({ employeesPage }) => {
-    // Full-name uniqueness is enforced (see above), so a fixed string would permanently collide
-    // with itself across runs — mix in digits (zero letters still, so the defect is proven the
-    // same way) to keep it unique per run.
-    const name = `!@#$%^&*()_${Date.now()}`;
+test.describe('Employees — character-class validation (fixed on dev) @super-admin @regression', () => {
+  test('DEF-009: Name now rejects special-characters-only text', async ({
+    page,
+    employeesPage,
+  }) => {
+    const name = '!@#$%^&*()_';
     const username = `qacharclass${Date.now()}`;
 
     await employeesPage.goto();
@@ -412,16 +410,14 @@ test.describe('Employees — known defects @super-admin @regression', () => {
     await employeesPage.fillCreateForm({ name, username, password: 'QaAuto@12345' });
     await employeesPage.submitCreate();
 
-    // No validation error — the dialog accepts it and the employee is created as-is.
-    await employeesPage.expectCreatedToast('Counter', name);
-
-    await employeesPage.deactivateEmployee(username);
+    await expect(page.getByText('Name is required', { exact: true })).toBeVisible();
   });
 
-  test('DEF-009: Name accepts special-characters-only text (Gate dialog)', async ({
+  test('DEF-009: Name now rejects special-characters-only text (Gate dialog)', async ({
+    page,
     employeesPage,
   }) => {
-    const name = `!@#$%^&*()_${Date.now()}`;
+    const name = '!@#$%^&*()_';
     const username = `qagatecharclass${Date.now()}`;
 
     await employeesPage.goto();
@@ -430,10 +426,8 @@ test.describe('Employees — known defects @super-admin @regression', () => {
     await employeesPage.fillCreateForm({ name, username, password: 'QaAuto@12345' });
     await employeesPage.submitCreate();
 
-    // Same gap reproduces on the Gate dialog — confirmed live, not assumed from the Counter result.
-    await employeesPage.expectCreatedToast('Gate', name);
-
-    await employeesPage.deactivateEmployee(username);
+    // Same fix reproduces on the Gate dialog — confirmed live, not assumed from the Counter result.
+    await expect(page.getByText('Name is required', { exact: true })).toBeVisible();
   });
 });
 

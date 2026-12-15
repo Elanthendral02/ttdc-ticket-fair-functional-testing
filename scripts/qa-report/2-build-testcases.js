@@ -88,18 +88,10 @@ const META = {
     expected: 'Password field type toggles from password to text and back.',
     priority: 'Low', severity: 'Minor',
   },
-  'auth\\login.spec.ts::"Keep me signed in" is checked by default @regression': {
-    testData: 'Fresh /login page load',
-    expected: '"Keep me signed in" checkbox is checked by default.',
-    priority: 'Low', severity: 'Minor',
-  },
   'auth\\login.spec.ts::forgot password link navigates to the reset screen @regression': {
     testData: 'Click "Forgot password?" link (href=/forgot-password)',
     expected: 'User is navigated to the /forgot-password screen.',
-    actualOverride: 'Link click does not navigate. Page stays on /login and instead triggers the empty-field validation messages ("Username is required" / "Password is required").',
     priority: 'Medium', severity: 'Major',
-    defectId: 'DEF-001',
-    statusOverride: 'Blocked',
   },
   'auth\\login.spec.ts::switches the UI language to Tamil @regression': {
     testData: 'Click the "தமிழ்" language toggle',
@@ -236,19 +228,15 @@ const META = {
     expected: '"Mobile number <number> is already used by another user." shown — confirms the shared uniqueness pool.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text': {
-    testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+  'super-admin\\employees.spec.ts::DEF-009: Name now rejects special-characters-only text': {
+    testData: 'Name: "!@#$%^&*()_" (zero letters), valid Username/Password',
     expected: 'Should require at least one letter in Name.',
-    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-009',
   },
-  'super-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text (Gate dialog)': {
-    testData: 'Create Gate Employee: Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
-    expected: 'Should require at least one letter in Name.',
-    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error — confirmed independently on the Gate dialog too, same gap as the Counter dialog.',
+  'super-admin\\employees.spec.ts::DEF-009: Name now rejects special-characters-only text (Gate dialog)': {
+    testData: 'Create Gate Employee: Name: "!@#$%^&*()_" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name — confirmed independently on the Gate dialog too, same fix as the Counter dialog.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-009',
   },
   'super-admin\\employees.spec.ts::creates a Counter Employee end-to-end': {
     testData: 'Name/Username/Password/Mobile/Email all valid, e.g. "QA-AUTO Counter Positive <timestamp>"',
@@ -435,17 +423,13 @@ const META = {
   },
   'super-admin\\gate-entries.spec.ts::switches to the Yesterday quick range @regression': {
     testData: 'Click "Yesterday" quick-range button',
-    expected: "From/To date fields update to yesterday's date and the button shows a pressed/selected state.",
-    actualOverride: 'From/To dates correctly update to yesterday and the data refreshes, but the button\'s aria-pressed attribute stays "false" even though it is visually selected.',
+    expected: "From/To date fields update to yesterday's date and the button shows a pressed/selected state (aria-pressed=true).",
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-003',
   },
   'super-admin\\gate-entries.spec.ts::switches to the This Week quick range @regression': {
     testData: 'Click "This Week" quick-range button',
-    expected: "From/To date fields update to this week's range and the button shows a pressed/selected state.",
-    actualOverride: 'From/To dates correctly update, but aria-pressed stays "false" on the selected button (same root cause as DEF-003).',
+    expected: "From/To date fields update to this week's range and the button shows a pressed/selected state (aria-pressed=true); the previously-selected button's aria-pressed returns to false.",
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-003',
   },
   'super-admin\\gate-entries.spec.ts::exposes the event filter @regression': {
     testData: 'Gate Entries default view',
@@ -519,12 +503,10 @@ const META = {
     expected: '"A user named \'<name>\' already exists. Use a different name." shown; 2nd account is not created.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\sub-admins.spec.ts::DEF-007: Name accepts special-characters-only text': {
-    testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+  'super-admin\\sub-admins.spec.ts::DEF-007: Name now rejects special-characters-only text': {
+    testData: 'Name: "!@#$%^&*()_" (zero letters), valid Username/Password',
     expected: 'Should require at least one letter in Name.',
-    actualOverride: 'Account is created successfully with the symbols-only Name, no validation error.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-007',
   },
   'super-admin\\sub-admins.spec.ts::unchecking View also clears Add and Edit on that screen': {
     testData: 'Access grid, Events row (default: View+Add+Edit all checked) — uncheck View',
@@ -535,6 +517,11 @@ const META = {
     testData: 'Access grid, Events row with View/Add/Edit all off — check Add',
     expected: 'View also becomes checked — the dependency is enforced in both directions.',
     priority: 'Medium', severity: 'Minor',
+  },
+  'super-admin\\sub-admins.spec.ts::DEF-008: "Select all" bulk-toggles every permission in the grid': {
+    testData: 'Create Sub Admin dialog\'s Access grid (opens with every checkbox already ticked from the default template)',
+    expected: 'A bulk "Select all" control should exist to quickly grant or revoke every permission at once.',
+    priority: 'Low', severity: 'Minor',
   },
   'super-admin\\sub-admins.spec.ts::creates a sub admin with custom access and zero access alike': {
     testData: 'Name/Username/Password/Mobile/Email all valid; Ticket Categories View unchecked; Gate staff Add/Edit unchecked (View kept)',
@@ -587,12 +574,10 @@ const META = {
     expected: 'The new selection is still shown after reload. Restored afterward via afterEach.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\tax-settings.spec.ts::DEF-010: HSN/SAC Code accepts and saves any text with no format validation': {
-    testData: 'HSN / SAC Code = "!!!" (symbols only), Save',
-    expected: 'Should reject non-numeric/invalid HSN-SAC format, same as GSTIN does.',
-    actualOverride: 'Saves successfully with no validation error at all — confirmed via reload the symbols-only value genuinely persists.',
+  'super-admin\\tax-settings.spec.ts::DEF-010: HSN/SAC Code now filters to digits-only and validates the length': {
+    testData: 'HSN / SAC Code = "!!!" then "abc123" then "123456"',
+    expected: 'Non-digit characters should be filtered, and the final value should be validated for a plausible numeric format (4, 6 or 8 digits), same as GSTIN is validated.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-010',
   },
   'super-admin\\tax-settings.spec.ts::Taxable + CGST + SGST + IGST + Round-off equals Total, and CGST+SGST matches the configured rate': {
     testData: 'Read-only: Reports > GST Reports tab, current live settings (GST Rate 18%, CGST+SGST split, Round-off on)',
@@ -615,12 +600,10 @@ const META = {
     expected: 'URL is /sub/dashboard and the Total Revenue tile is visible.',
     priority: 'High', severity: 'Major',
   },
-  'sub-admin\\dashboard.spec.ts::DEF-011: dashboard heading wrongly reads "Super Admin Dashboard"': {
+  'sub-admin\\dashboard.spec.ts::DEF-011: dashboard heading now correctly reads "Sub Admin Dashboard"': {
     testData: 'Log in as Sub Admin, view the dashboard heading',
     expected: 'Heading should identify this as the Sub Admin\'s own dashboard, e.g. "Sub Admin Dashboard".',
-    actualOverride: 'Heading reads "Super Admin Dashboard" — copy-pasted from the Super Admin portal.',
     priority: 'Low', severity: 'Minor',
-    defectId: 'DEF-011',
   },
   'sub-admin\\dashboard.spec.ts::sidebar hides Super-Admin-only sections': {
     testData: 'Log in as Sub Admin, inspect the sidebar',
@@ -734,19 +717,15 @@ const META = {
     expected: '"Mobile number <number> is already used by another user." shown — confirms the shared uniqueness pool.',
     priority: 'Medium', severity: 'Minor',
   },
-  'sub-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text': {
-    testData: 'Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
+  'sub-admin\\employees.spec.ts::DEF-009: Name now rejects special-characters-only text': {
+    testData: 'Name: "!@#$%^&*()_" (zero letters), valid Username/Password',
     expected: 'Should require at least one letter in Name.',
-    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-009',
   },
-  'sub-admin\\employees.spec.ts::DEF-009: Name accepts special-characters-only text (Gate dialog)': {
-    testData: 'Create Gate Employee: Name: "!@#$%^&*()_<timestamp>" (zero letters), valid Username/Password',
-    expected: 'Should require at least one letter in Name.',
-    actualOverride: 'Employee is created successfully with the symbols-only Name, no validation error — confirmed independently on the Gate dialog too, same gap as the Counter dialog.',
+  'sub-admin\\employees.spec.ts::DEF-009: Name now rejects special-characters-only text (Gate dialog)': {
+    testData: 'Create Gate Employee: Name: "!@#$%^&*()_" (zero letters), valid Username/Password',
+    expected: 'Should require at least one letter in Name — confirmed independently on the Gate dialog too, same fix as the Counter dialog.',
     priority: 'Medium', severity: 'Minor',
-    defectId: 'DEF-009',
   },
   'sub-admin\\employees.spec.ts::creates a Counter Employee end-to-end': {
     testData: 'Name/Username/Password/Mobile/Email all valid, e.g. "QA-AUTO Counter Positive <timestamp>"',
@@ -1008,17 +987,15 @@ const META = {
     expected: 'Split Type selector is visible; GST Enabled switch is checked.',
     priority: 'Medium', severity: 'Minor',
   },
-  'sub-admin\\tax-settings.spec.ts::GST Enabled off disables GST Rate and Split Type': {
-    testData: 'Click the GST Enabled switch off (client-side only, nothing saved)',
-    expected: 'GST Rate and Split Type fields become disabled.',
+  'sub-admin\\tax-settings.spec.ts::GST Enabled switch is disabled, consistent with the rest of the page': {
+    testData: 'Navigate to /sub/tax-settings as Sub Admin',
+    expected: 'The GST Enabled switch, GST Rate and Split Type fields should all be consistently disabled for a read-only page.',
     priority: 'Medium', severity: 'Minor',
   },
-  'sub-admin\\tax-settings.spec.ts::DEF-012: Access grid grants Edit but no Save control exists': {
+  'sub-admin\\tax-settings.spec.ts::DEF-012: no Save control exists, and the fields are now properly disabled': {
     testData: 'Navigate to /sub/tax-settings as Sub Admin (Access grid shows GST/Tax Settings: Edit granted)',
-    expected: 'A Sub Admin granted Edit access should be able to save changes to tax settings.',
-    actualOverride: 'No Save Settings button exists anywhere on the page for Sub Admin — an alert reads "Only the Super Admin can change GST / tax settings." Fields remain interactively editable in the DOM (not disabled), but there is no way to ever submit a change — the Access grid\'s Edit checkbox for this module has no actual effect.',
+    expected: 'Either a Sub Admin granted Edit access should be able to save changes, or — if the module stays Super-Admin-only by design — the fields should be disabled rather than editable-looking with no way to submit.',
     priority: 'Low', severity: 'Minor',
-    defectId: 'DEF-012',
   },
 
   'public\\shop.spec.ts::loads with the events listing and search box': {
@@ -1197,10 +1174,10 @@ const META = {
     actualOverride: 'Confirmed live on dev: the Name field strips every non-letter character (including this payload\'s digits, hyphen and `< > = " _ .`) before it\'s ever saved — even for a one-shot `fill()`, not just real keystrokes — so there\'s no literal HTML left to execute in the first place. No execution observed at any of the 3 checkpoints.',
     priority: 'High', severity: 'Critical',
   },
-  'rbac\\stored-xss.spec.ts::a script-executing payload is truncated by the field length limit before it can run': {
+  'rbac\\stored-xss.spec.ts::a script-executing payload is neutralized before it can run': {
     testData: 'Tax Settings HSN/SAC Code = `<img src=q onerror="window.__xssFired=true">` (Super-Admin-only input)',
     expected: 'The payload never executes as script after being saved and the page reloaded.',
-    actualOverride: 'Confirmed live: this field has a plain maxlength=20 attribute, truncating the payload to `<img src=q onerror="` well before the executable onerror portion is ever stored — not a deliberate sanitizer, but it has the same practical effect. No execution observed after save or reload.',
+    actualOverride: 'Confirmed live: this field now filters to digits-only as typed (DEF-010 fix) — a payload with no digits in it at all is reduced to an empty string well before anything executable would ever be stored. No execution observed after save or reload.',
     priority: 'Medium', severity: 'Minor',
   },
 };
@@ -1273,14 +1250,29 @@ if (blocked) {
 const outPath = path.join(REPORT_DIR, 'testcases.json');
 
 // MERGE_WITH_EXISTING=1: append this run's rows to the existing testcases.json instead of
-// overwriting it — for regenerating just a subset (e.g. one new spec folder) without re-running
-// the entire suite. Any existing row whose id collides with a newly-generated one is replaced
-// (so re-running this is idempotent), everything else is left untouched.
+// overwriting it — for regenerating just a subset without re-running the entire suite.
+//
+// REPLACE_MODULES=CODE1,CODE2: for each listed module code, drop EVERY existing row with that
+// prefix (TC-SA-<CODE>-*) and replace with this run's rows for that module, which must be a
+// COMPLETE run of every test in that module's source file(s), not a --grep subset. IDs are
+// freshly sequential per module within a single run, so matching by id alone (the plain
+// MERGE_WITH_EXISTING behavior below) silently collides with unrelated old rows that happen to
+// reuse the same low numbers from a DIFFERENT run — replacing the whole module's range sidesteps
+// that. Only pass a module code here when you've just run every test in its file(s) in full.
 let finalOut = out;
 if (process.env.MERGE_WITH_EXISTING === '1' && fs.existsSync(outPath)) {
   const existing = JSON.parse(fs.readFileSync(outPath, 'utf8'));
-  const newIds = new Set(out.map((t) => t.id));
-  finalOut = [...existing.filter((t) => !newIds.has(t.id)), ...out];
+  const replaceModules = (process.env.REPLACE_MODULES || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (replaceModules.length) {
+    const prefixes = replaceModules.map((m) => `TC-SA-${m}-`);
+    finalOut = [...existing.filter((t) => !prefixes.some((p) => t.id.startsWith(p))), ...out];
+  } else {
+    const newIds = new Set(out.map((t) => t.id));
+    finalOut = [...existing.filter((t) => !newIds.has(t.id)), ...out];
+  }
 }
 
 fs.writeFileSync(outPath, JSON.stringify(finalOut, null, 2));

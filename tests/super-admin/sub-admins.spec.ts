@@ -133,12 +133,16 @@ test.describe('Sub Admins — negative: format and uniqueness @super-admin @regr
  * app ever adds the missing validation, it will start failing — that's the signal to update/close
  * DEF-007, not a regression to "fix" by changing the assertion.
  */
-test.describe('Sub Admins — known defects @super-admin @regression', () => {
-  test('DEF-007: Name accepts special-characters-only text', async ({ subAdminsPage, page }) => {
-    // Full-name uniqueness is enforced (see the uniqueness describe block above), so a fixed
-    // string here would permanently collide with itself across runs — mix in digits (zero
-    // letters still, so the defect is proven the same way) to keep it unique per run.
-    const name = `!@#$%^&*()_${Date.now()}`;
+test.describe('Sub Admins — character-class validation (fixed on dev) @super-admin @regression', () => {
+  test('DEF-007: Name now rejects special-characters-only text', async ({
+    subAdminsPage,
+    page,
+  }) => {
+    // Confirmed live on dev 2026-12-15: a symbols-only Name is stripped to empty by the same
+    // character filter documented in docs/Manual-Test-Data.md, which then trips the ordinary
+    // "Name is required" check — blocking the submission (a blunter mechanism than a dedicated
+    // message, but it does block it). Previously silently accepted as-is (still true on QA).
+    const name = '!@#$%^&*()_';
     await subAdminsPage.goto();
     await subAdminsPage.openCreateDialog();
     await subAdminsPage.fillAccountDetails({
@@ -149,11 +153,7 @@ test.describe('Sub Admins — known defects @super-admin @regression', () => {
     await subAdminsPage.clearAllAccess();
     await subAdminsPage.submitCreate();
 
-    // No validation error — the dialog accepts it and the account is created as-is.
-    await subAdminsPage.expectCreatedToast();
-
-    await subAdminsPage.deactivateSubAdmin(name);
-    await expect(page).toHaveURL(/\/sa\/sub-admins$/);
+    await expect(page.getByText('Name is required', { exact: true })).toBeVisible();
   });
 });
 
@@ -188,6 +188,22 @@ test.describe('Sub Admins — Access grid dependency @super-admin @regression', 
 
     expect(await subAdminsPage.isAccessChecked('Events', 'View')).toBe(true);
     expect(await subAdminsPage.isAccessChecked('Events', 'Add')).toBe(true);
+  });
+
+  test('DEF-008: "Select all" bulk-toggles every permission in the grid', async ({
+    subAdminsPage,
+  }) => {
+    // Confirmed fixed on dev 2026-12-15 — a bulk control now exists (dialog opens with every
+    // checkbox already ticked from the default template, so the first click clears all 19).
+    await expect(subAdminsPage.selectAllAccessCheckbox).toBeChecked();
+    await subAdminsPage.selectAllAccessCheckbox.click();
+    expect(await subAdminsPage.isAccessChecked('Events', 'View')).toBe(false);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Edit')).toBe(false);
+
+    await subAdminsPage.selectAllAccessCheckbox.click();
+    await expect(subAdminsPage.selectAllAccessCheckbox).toBeChecked();
+    expect(await subAdminsPage.isAccessChecked('Events', 'View')).toBe(true);
+    expect(await subAdminsPage.isAccessChecked('Events', 'Edit')).toBe(true);
   });
 });
 

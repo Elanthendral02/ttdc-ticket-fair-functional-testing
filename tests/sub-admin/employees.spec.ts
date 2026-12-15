@@ -379,12 +379,16 @@ test.describe('Sub Admin employees — negative: cross-tab uniqueness @sub-admin
 });
 
 /**
- * Known defect (DEF-009): confirms the SAME shared dialog behaves identically for Sub Admin as
- * for Super Admin, on both Counter and Gate.
+ * DEF-009: confirmed FIXED on dev 2026-12-15, the SAME shared dialog as Super Admin (see
+ * tests/super-admin/employees.spec.ts) — Name is stripped to empty and the required check blocks
+ * submission, on both Counter and Gate.
  */
-test.describe('Sub Admin employees — known defects @sub-admin @regression', () => {
-  test('DEF-009: Name accepts special-characters-only text', async ({ subAdminEmployeesPage }) => {
-    const name = `!@#$%^&*()_${Date.now()}`;
+test.describe('Sub Admin employees — character-class validation (fixed on dev) @sub-admin @regression', () => {
+  test('DEF-009: Name now rejects special-characters-only text', async ({
+    page,
+    subAdminEmployeesPage,
+  }) => {
+    const name = '!@#$%^&*()_';
     const username = `sacharclass${Date.now()}`;
 
     await subAdminEmployeesPage.goto();
@@ -392,15 +396,14 @@ test.describe('Sub Admin employees — known defects @sub-admin @regression', ()
     await subAdminEmployeesPage.fillCreateForm({ name, username, password: 'QaAuto@12345' });
     await subAdminEmployeesPage.submitCreate();
 
-    await subAdminEmployeesPage.expectCreatedToast('Counter', name);
-
-    await subAdminEmployeesPage.deactivateEmployee(username);
+    await expect(page.getByText('Name is required', { exact: true })).toBeVisible();
   });
 
-  test('DEF-009: Name accepts special-characters-only text (Gate dialog)', async ({
+  test('DEF-009: Name now rejects special-characters-only text (Gate dialog)', async ({
+    page,
     subAdminEmployeesPage,
   }) => {
-    const name = `!@#$%^&*()_${Date.now()}`;
+    const name = '!@#$%^&*()_';
     const username = `sagatecharclass${Date.now()}`;
 
     await subAdminEmployeesPage.goto();
@@ -409,9 +412,7 @@ test.describe('Sub Admin employees — known defects @sub-admin @regression', ()
     await subAdminEmployeesPage.fillCreateForm({ name, username, password: 'QaAuto@12345' });
     await subAdminEmployeesPage.submitCreate();
 
-    await subAdminEmployeesPage.expectCreatedToast('Gate', name);
-
-    await subAdminEmployeesPage.deactivateEmployee(username);
+    await expect(page.getByText('Name is required', { exact: true })).toBeVisible();
   });
 });
 

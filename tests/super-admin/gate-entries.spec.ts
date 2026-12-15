@@ -27,12 +27,18 @@ test.describe('Gate Entries @super-admin @smoke', () => {
     const todayDate = await gateEntriesPage.fromDateGroup.innerText();
     await gateEntriesPage.yesterdayButton.click();
     await expect(gateEntriesPage.fromDateGroup).not.toHaveText(todayDate);
+    // DEF-003 confirmed fixed on dev 2026-12-15 — the button now correctly exposes its selected
+    // state via aria-pressed.
+    await expect(gateEntriesPage.yesterdayButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('switches to the This Week quick range @regression', async ({ gateEntriesPage }) => {
     const todayDate = await gateEntriesPage.fromDateGroup.innerText();
     await gateEntriesPage.thisWeekButton.click();
     await expect(gateEntriesPage.fromDateGroup).not.toHaveText(todayDate);
+    await expect(gateEntriesPage.thisWeekButton).toHaveAttribute('aria-pressed', 'true');
+    // Selecting This Week also correctly clears Yesterday's own pressed state.
+    await expect(gateEntriesPage.yesterdayButton).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('exposes the event filter @regression', async ({ gateEntriesPage }) => {

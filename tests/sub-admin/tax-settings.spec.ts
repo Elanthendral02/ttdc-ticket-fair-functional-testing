@@ -26,20 +26,26 @@ test.describe('Sub Admin GST / Tax Settings @sub-admin @smoke', () => {
     await expect(subAdminTaxSettingsPage.gstEnabledSwitch).toBeChecked();
   });
 
-  test('GST Enabled off disables GST Rate and Split Type', async ({ subAdminTaxSettingsPage }) => {
-    await subAdminTaxSettingsPage.gstEnabledSwitch.click(); // client-side only — nothing to save
+  /**
+   * Was "GST Enabled off disables GST Rate and Split Type" (toggling the switch client-side to
+   * confirm the dependency) — confirmed live 2026-12-15 that the GST Enabled switch itself is
+   * now disabled too, alongside every other field on this page (see DEF-012). Nothing left to
+   * toggle, so this just confirms the switch is part of the same now-fully-disabled page.
+   */
+  test('GST Enabled switch is disabled, consistent with the rest of the page', async ({
+    subAdminTaxSettingsPage,
+  }) => {
+    await expect(subAdminTaxSettingsPage.gstEnabledSwitch).toBeDisabled();
     await expect(subAdminTaxSettingsPage.gstRateInput).toBeDisabled();
     await expect(subAdminTaxSettingsPage.splitTypeSelect).toBeDisabled();
   });
 
   /**
-   * Known defect (DEF-012): the Create Sub Admin Access grid lets a Super Admin check
-   * GST/Tax Settings' "Edit" box for this account (confirmed live, see sub-admins.page.ts usage
-   * in HANDOFF.md), but the page itself never exposes a Save control for Sub Admin — every field
-   * stays interactively editable in the DOM (not disabled), but there's no way to ever submit a
-   * change. Locks in the CURRENT (inconsistent) behavior on purpose.
+   * DEF-012 confirmed FIXED on dev 2026-12-15 — previously every field stayed interactively
+   * editable in the DOM despite there being no Save control for Sub Admin at all (a confusing
+   * inconsistency); now the fields are properly disabled too, matching the "view only" messaging.
    */
-  test('DEF-012: Access grid grants Edit but no Save control exists', async ({
+  test('DEF-012: no Save control exists, and the fields are now properly disabled', async ({
     page,
     subAdminTaxSettingsPage,
   }) => {
@@ -47,7 +53,7 @@ test.describe('Sub Admin GST / Tax Settings @sub-admin @smoke', () => {
     await expect(
       page.getByText('Only the Super Admin can change GST / tax settings.'),
     ).toBeVisible();
-    await expect(subAdminTaxSettingsPage.gstRateInput).toBeEditable();
-    await expect(subAdminTaxSettingsPage.gstinInput).toBeEditable();
+    await expect(subAdminTaxSettingsPage.gstRateInput).toBeDisabled();
+    await expect(subAdminTaxSettingsPage.gstinInput).toBeDisabled();
   });
 });

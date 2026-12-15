@@ -10,6 +10,7 @@ import { SidebarComponent } from '../components/sidebar.component';
  */
 export class SubAdminDashboardPage extends BasePage {
   readonly sidebar: SidebarComponent;
+  readonly heading: Locator;
   readonly welcomeBanner: Locator;
   readonly totalRevenueTile: Locator;
   readonly ticketsIssuedTile: Locator;
@@ -17,6 +18,9 @@ export class SubAdminDashboardPage extends BasePage {
   constructor(page: Page) {
     super(page);
     this.sidebar = new SidebarComponent(page);
+    // DEF-011 confirmed fixed on dev 2026-12-15 — this used to read "Super Admin Dashboard"
+    // (copy-pasted from the Super Admin portal); now correctly reads its own name.
+    this.heading = page.getByRole('heading', { name: 'Sub Admin Dashboard' });
     this.welcomeBanner = page.getByRole('alert').filter({ hasText: 'Welcome back' });
     this.totalRevenueTile = page.getByText('Total Revenue').locator('..');
     this.ticketsIssuedTile = page.getByText('Tickets Issued').locator('..');
@@ -26,20 +30,9 @@ export class SubAdminDashboardPage extends BasePage {
     await super.goto('/sub/dashboard');
   }
 
-  /** Asserted via URL, not heading text — see `expectKnownWrongHeading()` for why. */
   async expectLoaded(): Promise<void> {
     await expect(this.page).toHaveURL(/\/sub\/dashboard$/);
+    await expect(this.heading).toBeVisible();
     await expect(this.totalRevenueTile).toBeVisible();
-  }
-
-  /**
-   * Known defect (DEF-011, see docs/qa-reports/super-admin/defects.json): this page's own
-   * heading reads "Super Admin Dashboard" — copy-pasted from the Super Admin portal instead of a
-   * Sub-Admin-specific title. Locks in the CURRENT (wrong) text on purpose: if the app ever fixes
-   * this, the test using this method will start failing — that's the signal to update/close
-   * DEF-011, not a regression to "fix" by changing the assertion.
-   */
-  async expectKnownWrongHeading(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Super Admin Dashboard' })).toBeVisible();
   }
 }

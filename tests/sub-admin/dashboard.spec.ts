@@ -18,15 +18,14 @@ test.describe('Sub Admin dashboard @sub-admin @smoke', () => {
   });
 
   /**
-   * Known defect (DEF-011, see docs/qa-reports/super-admin/defects.json): the Sub Admin
-   * dashboard's own heading reads "Super Admin Dashboard" — copy-pasted from the Super Admin
-   * portal. This test locks in the CURRENT (wrong) text on purpose: if the app ever fixes this,
-   * it will start failing — that's the signal to update/close DEF-011, not a regression.
+   * DEF-011 confirmed FIXED on dev 2026-12-15 — the heading used to read "Super Admin Dashboard"
+   * (copy-pasted from the Super Admin portal); now correctly reads its own name. Already asserted
+   * as part of expectLoaded() above; this just names the defect for cross-reference.
    */
-  test('DEF-011: dashboard heading wrongly reads "Super Admin Dashboard"', async ({
+  test('DEF-011: dashboard heading now correctly reads "Sub Admin Dashboard"', async ({
     subAdminDashboardPage,
   }) => {
-    await subAdminDashboardPage.expectKnownWrongHeading();
+    await expect(subAdminDashboardPage.heading).toBeVisible();
   });
 
   test('sidebar hides Super-Admin-only sections', async ({ subAdminDashboardPage }) => {

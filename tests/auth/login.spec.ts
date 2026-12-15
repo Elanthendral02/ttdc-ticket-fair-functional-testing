@@ -44,23 +44,16 @@ test.describe('Admin portal login @auth @smoke', () => {
     await expect(loginPage.passwordInput).toHaveAttribute('type', 'text');
   });
 
-  test('"Keep me signed in" is checked by default @regression', async ({ loginPage }) => {
-    await loginPage.goto();
-    await expect(loginPage.keepSignedInCheckbox).toBeChecked();
-  });
-
   test('forgot password link navigates to the reset screen @regression', async ({
     page,
     loginPage,
   }) => {
-    test.fixme(
-      true,
-      'Bug: the "Forgot password?" link (href=/forgot-password) does not navigate — clicking it ' +
-        'stays on /login and triggers the empty-field validation instead. Re-enable once fixed.',
-    );
+    // DEF-001 confirmed fixed on dev 2026-12-15 — the link now correctly navigates to a real
+    // "Forgot password?" screen (Username or Phone Number -> Continue), re-enabled.
     await loginPage.goto();
     await loginPage.forgotPasswordLink.click();
     await expect(page).toHaveURL(/\/forgot-password$/);
+    await expect(page.getByText('Forgot password?', { exact: true })).toBeVisible();
   });
 
   test('switches the UI language to Tamil @regression', async ({ page, loginPage }) => {

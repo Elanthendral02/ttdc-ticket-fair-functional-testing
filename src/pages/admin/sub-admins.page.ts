@@ -179,9 +179,9 @@ export class SubAdminsPage extends BasePage {
   /**
    * Unchecks every permission across every screen in the Access grid — confirmed live that the
    * dialog opens with a broad default template already ticked (not a blank slate), so a genuine
-   * "zero access" test has to explicitly clear it first. There is no bulk "clear all" control in
-   * the UI itself (see DEF-008) — this walks every individual checkbox, same as a real user would
-   * have to.
+   * "zero access" test has to explicitly clear it first. A bulk "Select all" control now exists
+   * (DEF-008, confirmed fixed on dev 2026-12-15 — see `selectAllCheckbox`), but this keeps walking
+   * each checkbox individually rather than relying on it, since that's unaffected either way.
    */
   async clearAllAccess(): Promise<void> {
     const checkboxes = this.page.getByRole('dialog').getByRole('checkbox');
@@ -191,6 +191,12 @@ export class SubAdminsPage extends BasePage {
         await checkboxes.nth(i).click();
       }
     }
+  }
+
+  /** Bulk toggle for the whole Access grid (DEF-008, confirmed fixed on dev 2026-12-15) — checks
+   * or unchecks every one of the up to 19 individual permission checkboxes in one click. */
+  get selectAllAccessCheckbox(): Locator {
+    return this.page.getByRole('dialog').getByRole('checkbox', { name: 'Select all' });
   }
 
   /** The one table row whose text contains `text` — exposed so specs can assert on a row's

@@ -10,7 +10,6 @@ export class LoginPage extends BasePage {
   readonly usernameInput: Locator;
   readonly passwordInput: Locator;
   readonly togglePasswordVisibilityButton: Locator;
-  readonly keepSignedInCheckbox: Locator;
   readonly forgotPasswordLink: Locator;
   readonly signInButton: Locator;
   readonly darkModeToggle: Locator;
@@ -22,7 +21,6 @@ export class LoginPage extends BasePage {
     this.togglePasswordVisibilityButton = page.getByRole('button', {
       name: 'toggle password visibility',
     });
-    this.keepSignedInCheckbox = page.getByRole('checkbox', { name: 'Keep me signed in' });
     this.forgotPasswordLink = page.getByRole('link', { name: 'Forgot password?' });
     this.signInButton = page.getByRole('button', { name: 'Sign In' });
     this.darkModeToggle = page.getByRole('button', { name: /switch to (dark|light) mode/i });

@@ -134,13 +134,13 @@ test.describe('GST / Tax Settings — live save @super-admin @write', () => {
 });
 
 /**
- * Known defect (DEF-010, see docs/qa-reports/super-admin/defects.json): HSN/SAC Code has NO
- * format validation at all — unlike GSTIN, which correctly rejects a bad format, this field
- * silently accepts and SAVES literally any text, confirmed live with a symbols-only value. This
- * test locks in the CURRENT (buggy) behaviour on purpose — restored via the same afterEach
- * pattern as the live-save block above, since it genuinely does save the bad value.
+ * DEF-010 (see docs/qa-reports/super-admin/defects.json — the frozen QA snapshot, where it's
+ * still Open): confirmed FIXED on dev 2026-12-15. The field now filters to digits-only as typed
+ * (a symbols-only value collapses to empty, mixed letters+digits keep only the digits) and has a
+ * maxlength of 8, matching real HSN/SAC code format — confirmed via direct live testing, not
+ * guessed. Restored via the same afterEach pattern as the live-save block above.
  */
-test.describe('GST / Tax Settings — known defects @super-admin @write', () => {
+test.describe('GST / Tax Settings — character-class validation (fixed on dev) @super-admin @write', () => {
   let snapshot: TaxSettingsSnapshot;
 
   test.beforeEach(async ({ taxSettingsPage }) => {
@@ -153,16 +153,28 @@ test.describe('GST / Tax Settings — known defects @super-admin @write', () => 
     await taxSettingsPage.restoreSnapshot(snapshot);
   });
 
-  test('DEF-010: HSN/SAC Code accepts and saves any text with no format validation', async ({
+  test('DEF-010: HSN/SAC Code now filters to digits-only and validates the length', async ({
+    page,
     taxSettingsPage,
   }) => {
     await taxSettingsPage.hsnCodeInput.fill('!!!');
-    await taxSettingsPage.submitSave();
+    await expect(taxSettingsPage.hsnCodeInput).toHaveValue('');
 
-    // No validation error — the dialog accepts it and saves for real.
+    await taxSettingsPage.hsnCodeInput.fill('abc123');
+    await expect(taxSettingsPage.hsnCodeInput).toHaveValue('123');
+
+    // A real format check too, not just character filtering: anything other than exactly 4, 6
+    // or 8 digits is rejected on Save with a specific message (confirmed live).
+    await taxSettingsPage.submitSave();
+    await expect(
+      page.getByText('Enter a valid HSN / SAC code: 4, 6 or 8 digits, e.g. 999692'),
+    ).toBeVisible();
+
+    await taxSettingsPage.hsnCodeInput.fill('123456');
+    await taxSettingsPage.submitSave();
     await taxSettingsPage.expectSavedToast();
     await taxSettingsPage.goto();
-    await expect(taxSettingsPage.hsnCodeInput).toHaveValue('!!!');
+    await expect(taxSettingsPage.hsnCodeInput).toHaveValue('123456');
   });
 });
 

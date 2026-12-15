@@ -31,12 +31,15 @@ test.describe('Sub Admin gate entries @sub-admin @smoke', () => {
     const todayDate = await subAdminGateEntriesPage.fromDateGroup.innerText();
     await subAdminGateEntriesPage.yesterdayButton.click();
     await expect(subAdminGateEntriesPage.fromDateGroup).not.toHaveText(todayDate);
+    // DEF-003 confirmed fixed on dev 2026-12-15 — see tests/super-admin/gate-entries.spec.ts.
+    await expect(subAdminGateEntriesPage.yesterdayButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('switches to the This Week quick range @regression', async ({ subAdminGateEntriesPage }) => {
     const todayDate = await subAdminGateEntriesPage.fromDateGroup.innerText();
     await subAdminGateEntriesPage.thisWeekButton.click();
     await expect(subAdminGateEntriesPage.fromDateGroup).not.toHaveText(todayDate);
+    await expect(subAdminGateEntriesPage.thisWeekButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('exposes the event filter @regression', async ({ subAdminGateEntriesPage }) => {

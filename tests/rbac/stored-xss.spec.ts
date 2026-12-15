@@ -133,7 +133,7 @@ test.describe('Sub Admin Name field @rbac @regression @write', () => {
 test.describe('Tax Settings HSN/SAC Code field @rbac @regression @write', () => {
   test.use({ storageState: roleConfigs['super-admin'].storageStatePath ?? undefined });
 
-  test('a script-executing payload is truncated by the field length limit before it can run', async ({
+  test('a script-executing payload is neutralized before it can run', async ({
     page,
     taxSettingsPage,
   }) => {
@@ -151,10 +151,13 @@ test.describe('Tax Settings HSN/SAC Code field @rbac @regression @write', () => 
     await expect(taxSettingsPage.hsnCodeInput).toBeVisible();
     await expectNoXssFired(page);
 
-    // maxlength=20 on this field (confirmed live) truncates the payload well before the
-    // onerror/script portion is even stored — not a deliberate sanitizer, but it has the same
-    // practical effect here. Restore the pre-test settings so this doesn't leave the live,
-    // shared GST config changed for every other test.
+    // Confirmed fixed on dev 2026-12-15 (DEF-010): the field now filters to digits-only as
+    // typed — a payload with no digits in it at all is reduced to an empty string well before
+    // anything executable would ever be stored (previously just a maxlength=20 truncation, with
+    // no character filtering at all — see DEF-010's history in defects.json). Restore the
+    // pre-test settings so this doesn't leave the live, shared GST config changed for every
+    // other test.
+    await expect(taxSettingsPage.hsnCodeInput).toHaveValue('');
     await taxSettingsPage.restoreSnapshot(snapshot);
   });
 });
