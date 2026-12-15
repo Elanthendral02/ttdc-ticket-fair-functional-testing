@@ -2994,5 +2994,19 @@
     "durationMs": 13023,
     "screenshot": null,
     "defectId": null
+  },
+  {
+    "id": "TC-SA-CTR-001",
+    "module": "Counter (Web)",
+    "title": "complete flow: event -> 5 ticket categories -> Counter sale -> Reports/GST/Audit Log/Employees/Devices all agree @demo @write",
+    "testData": "Publish an event (today, 10 AM-11:59 PM, 2 staff, 5 ticket categories: Adult/Child/Student/Senior/Foreigner); log in as the new Counter employee at /counter/issue (same /login page as every role — no separate device URL needed for the web variant); start shift with ₹0 opening cash; sell 2 Adult + 1 Child for Cash (₹250.00, CGST ₹19.07 + SGST ₹19.07 at the configured 18% rate)",
+    "expected": "Ticket is issued (TTF-... number shown), appears in the Counter's own Ticket History for ₹250.00/Cash, and the same sale is independently visible from Super Admin in all of: the event's live stats, Reports > Transactions, the GST breakdown on that row, and the Audit Log's permanent \"Ticket Sold\" entry. The Counter employee is deactivated afterward to clean up.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Critical",
+    "durationMs": 17468,
+    "screenshot": "TC-SA-CTR-001.png",
+    "defectId": null
   }
 ]

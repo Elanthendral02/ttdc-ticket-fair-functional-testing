@@ -38,6 +38,7 @@ const MODULES = {
   'super-admin\\devices.spec.ts': { code: 'DEV', name: 'Devices' },
   'super-admin\\employees.spec.ts': { code: 'EMP', name: 'Employees' },
   'super-admin\\events.spec.ts': { code: 'EVT', name: 'Events' },
+  'super-admin\\counter-ticket-issuance.spec.ts': { code: 'CTR', name: 'Counter (Web)' },
   'super-admin\\gate-entries.spec.ts': { code: 'GATE', name: 'Gate Entries' },
   'super-admin\\reports.spec.ts': { code: 'RPT', name: 'Reports' },
   'super-admin\\sub-admins.spec.ts': { code: 'SUB', name: 'Sub Admins' },
@@ -403,6 +404,12 @@ const META = {
     testData: 'One continuous wizard session: step 1 submitted empty, then with a reversed date range, corrected and advanced; step 2 submitted with an empty employee; step 3 ticket category with no name, attempt Publish',
     expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point — nothing is ever created.',
     priority: 'High', severity: 'Major',
+  },
+
+  'super-admin\\counter-ticket-issuance.spec.ts::complete flow: event -> 5 ticket categories -> Counter sale -> Reports/GST/Audit Log/Employees/Devices all agree @demo @write': {
+    testData: 'Publish an event (today, 10 AM-11:59 PM, 2 staff, 5 ticket categories: Adult/Child/Student/Senior/Foreigner); log in as the new Counter employee at /counter/issue (same /login page as every role — no separate device URL needed for the web variant); start shift with ₹0 opening cash; sell 2 Adult + 1 Child for Cash (₹250.00, CGST ₹19.07 + SGST ₹19.07 at the configured 18% rate)',
+    expected: 'Ticket is issued (TTF-... number shown), appears in the Counter\'s own Ticket History for ₹250.00/Cash, and the same sale is independently visible from Super Admin in all of: the event\'s live stats, Reports > Transactions, the GST breakdown on that row, and the Audit Log\'s permanent "Ticket Sold" entry. The Counter employee is deactivated afterward to clean up.',
+    priority: 'High', severity: 'Critical',
   },
 
   'super-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {

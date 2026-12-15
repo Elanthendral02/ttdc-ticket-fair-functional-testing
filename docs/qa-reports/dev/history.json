@@ -198,5 +198,15 @@
     "fail": 9,
     "blocked": 0,
     "defects": 18
+  },
+  {
+    "timestamp": "2026-12-15T23:41:24+05:30",
+    "commit": "b0daba2",
+    "label": "Fix a race condition in the Create Event wizard and clean up stale test data",
+    "total": 215,
+    "pass": 206,
+    "fail": 9,
+    "blocked": 0,
+    "defects": 18
   }
 ]

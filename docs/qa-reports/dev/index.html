@@ -192,6 +192,41 @@
   .panel h3 { font-size: 13px; letter-spacing: 0.03em; margin-bottom: 14px; color: var(--ink); }
   .panel h3 .count { color: var(--ink-faint); font-weight: 400; }
 
+  .defect-open-stat {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .defect-open-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 15px;
+    background: var(--major-soft);
+    color: var(--major);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0;
+    margin-left: auto;
+  }
+  .link-btn:hover { color: var(--ink); }
+
   .bar-row { display: grid; grid-template-columns: 148px 1fr 38px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12.5px; }
   .bar-row .mod-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar-track { height: 9px; background: var(--surface-sunken); border-radius: 5px; overflow: hidden; display: flex; }
@@ -628,6 +663,11 @@
       Closed, or Not a Bug) &mdash; filter to <b>Fixed</b> to see what's ready for the test team to retest. Edits
       only live in this browser tab until you download and hand back the updated file (see below) &mdash; this is a
       plain local file with no server, so that's the only way a change here reaches anyone else.</p>
+      <div class="defect-open-stat">
+        <span class="defect-open-num" id="defect-open-count">0</span>
+        <span>Open right now &mdash; showing only these below. Resolved findings aren't gone, just tucked out of the way.</span>
+        <button type="button" id="defect-history-toggle" class="link-btn">View history (resolved)</button>
+      </div>
     </div>
     <div class="toolbar">
       <input type="text" id="defect-search" placeholder="Search defect ID, title, module...">
@@ -3665,6 +3705,20 @@
     "durationMs": 13023,
     "screenshot": null,
     "defectId": null
+  },
+  {
+    "id": "TC-SA-CTR-001",
+    "module": "Counter (Web)",
+    "title": "complete flow: event -> 5 ticket categories -> Counter sale -> Reports/GST/Audit Log/Employees/Devices all agree @demo @write",
+    "testData": "Publish an event (today, 10 AM-11:59 PM, 2 staff, 5 ticket categories: Adult/Child/Student/Senior/Foreigner); log in as the new Counter employee at /counter/issue (same /login page as every role — no separate device URL needed for the web variant); start shift with ₹0 opening cash; sell 2 Adult + 1 Child for Cash (₹250.00, CGST ₹19.07 + SGST ₹19.07 at the configured 18% rate)",
+    "expected": "Ticket is issued (TTF-... number shown), appears in the Counter's own Ticket History for ₹250.00/Cash, and the same sale is independently visible from Super Admin in all of: the event's live stats, Reports > Transactions, the GST breakdown on that row, and the Audit Log's permanent \"Ticket Sold\" entry. The Counter employee is deactivated afterward to clean up.",
+    "actual": "Matches expected result.",
+    "status": "Pass",
+    "priority": "High",
+    "severity": "Critical",
+    "durationMs": 17468,
+    "screenshot": "TC-SA-CTR-001.png",
+    "defectId": null
   }
 ]</script>
 <script id="defects-data" type="application/json">[
@@ -3990,7 +4044,7 @@
 ]
 </script>
 
-<script id="history-data" type="application/json">[{"timestamp":"2026-12-11T00:05:14+05:30","commit":"d6898eb","label":"Add a separate QA report for the dev environment","total":103,"pass":100,"fail":2,"blocked":1,"defects":11},{"timestamp":"2026-12-11T00:44:28+05:30","commit":"7f7f165","label":"Add full Sub Admin module coverage, fold into dev report","total":142,"pass":139,"fail":2,"blocked":1,"defects":12},{"timestamp":"2026-12-11T01:17:44+05:30","commit":"923ccfa","label":"Expand Sub Admin Events/Employees to full test-count parity","total":181,"pass":178,"fail":2,"blocked":1,"defects":12},{"timestamp":"2026-12-11T09:10:09+05:30","commit":"c896f47","label":"Add public customer booking site coverage; find 3 new event-lifecycle defects","total":189,"pass":186,"fail":2,"blocked":1,"defects":15},{"timestamp":"2026-12-11T10:28:43+05:30","commit":"759fbb3","label":"Regenerate dev QA report from a fresh full-suite run","total":189,"pass":186,"fail":2,"blocked":1,"defects":15},{"timestamp":"2026-12-11T12:56:02+05:30","commit":"5fd17a7","label":"Log GST split-calculation bugs on the Counter POS device and public booking UI","total":189,"pass":186,"fail":2,"blocked":1,"defects":17},{"timestamp":"2026-12-11T17:17:40+05:30","commit":"16651a6","label":"Make defect Status and Dev Note editable in-browser, with export buttons","total":189,"pass":186,"fail":2,"blocked":1,"defects":17},{"timestamp":"2026-12-11T18:28:25+05:30","commit":"57d6c56","label":"Add a Today vs Yesterday comparison card to the Summary sheet","total":189,"pass":186,"fail":2,"blocked":1,"defects":17},{"timestamp":"2026-12-14T13:23:51+05:30","commit":"2162bc9","label":"Add UI-level RBAC test suite (tests/rbac/)","total":189,"pass":186,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-14T15:30:23+05:30","commit":"29e4f64","label":"Add session & token handling tests; log JWT-in-localStorage as DEF-018","total":189,"pass":186,"fail":2,"blocked":1,"defects":19},{"timestamp":"2026-12-14T16:57:34+05:30","commit":"c0353b9","label":"Fix a leftover stale comment in stored-xss.spec.ts","total":189,"pass":186,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-14T17:02:06+05:30","commit":"ee063b2","label":"Add Audit Log and Super Admin Settlements coverage; fix tests for TEST_ENV=dev","total":189,"pass":186,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-14T18:59:47+05:30","commit":"2c4bab2","label":"Refresh dev QA report to today's date (14 Dec 2026)","total":214,"pass":211,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-15T14:03:46+05:30","commit":"f3bc276","label":"Add the security test suite to the dev report; fix the Create Event wizard","total":214,"pass":173,"fail":39,"blocked":2,"defects":18},{"timestamp":"2026-12-15T17:25:46+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":173,"fail":39,"blocked":2,"defects":18},{"timestamp":"2026-12-15T17:37:49+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":174,"fail":38,"blocked":2,"defects":18},{"timestamp":"2026-12-15T17:41:05+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":180,"fail":32,"blocked":2,"defects":18},{"timestamp":"2026-12-15T18:03:30+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":205,"fail":7,"blocked":2,"defects":18},{"timestamp":"2026-12-15T18:47:24+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":189,"fail":23,"blocked":2,"defects":18},{"timestamp":"2026-12-15T20:45:24+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":205,"fail":9,"blocked":0,"defects":18}]</script>
+<script id="history-data" type="application/json">[{"timestamp":"2026-12-11T00:05:14+05:30","commit":"d6898eb","label":"Add a separate QA report for the dev environment","total":103,"pass":100,"fail":2,"blocked":1,"defects":11},{"timestamp":"2026-12-11T00:44:28+05:30","commit":"7f7f165","label":"Add full Sub Admin module coverage, fold into dev report","total":142,"pass":139,"fail":2,"blocked":1,"defects":12},{"timestamp":"2026-12-11T01:17:44+05:30","commit":"923ccfa","label":"Expand Sub Admin Events/Employees to full test-count parity","total":181,"pass":178,"fail":2,"blocked":1,"defects":12},{"timestamp":"2026-12-11T09:10:09+05:30","commit":"c896f47","label":"Add public customer booking site coverage; find 3 new event-lifecycle defects","total":189,"pass":186,"fail":2,"blocked":1,"defects":15},{"timestamp":"2026-12-11T10:28:43+05:30","commit":"759fbb3","label":"Regenerate dev QA report from a fresh full-suite run","total":189,"pass":186,"fail":2,"blocked":1,"defects":15},{"timestamp":"2026-12-11T12:56:02+05:30","commit":"5fd17a7","label":"Log GST split-calculation bugs on the Counter POS device and public booking UI","total":189,"pass":186,"fail":2,"blocked":1,"defects":17},{"timestamp":"2026-12-11T17:17:40+05:30","commit":"16651a6","label":"Make defect Status and Dev Note editable in-browser, with export buttons","total":189,"pass":186,"fail":2,"blocked":1,"defects":17},{"timestamp":"2026-12-11T18:28:25+05:30","commit":"57d6c56","label":"Add a Today vs Yesterday comparison card to the Summary sheet","total":189,"pass":186,"fail":2,"blocked":1,"defects":17},{"timestamp":"2026-12-14T13:23:51+05:30","commit":"2162bc9","label":"Add UI-level RBAC test suite (tests/rbac/)","total":189,"pass":186,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-14T15:30:23+05:30","commit":"29e4f64","label":"Add session & token handling tests; log JWT-in-localStorage as DEF-018","total":189,"pass":186,"fail":2,"blocked":1,"defects":19},{"timestamp":"2026-12-14T16:57:34+05:30","commit":"c0353b9","label":"Fix a leftover stale comment in stored-xss.spec.ts","total":189,"pass":186,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-14T17:02:06+05:30","commit":"ee063b2","label":"Add Audit Log and Super Admin Settlements coverage; fix tests for TEST_ENV=dev","total":189,"pass":186,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-14T18:59:47+05:30","commit":"2c4bab2","label":"Refresh dev QA report to today's date (14 Dec 2026)","total":214,"pass":211,"fail":2,"blocked":1,"defects":18},{"timestamp":"2026-12-15T14:03:46+05:30","commit":"f3bc276","label":"Add the security test suite to the dev report; fix the Create Event wizard","total":214,"pass":173,"fail":39,"blocked":2,"defects":18},{"timestamp":"2026-12-15T17:25:46+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":173,"fail":39,"blocked":2,"defects":18},{"timestamp":"2026-12-15T17:37:49+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":174,"fail":38,"blocked":2,"defects":18},{"timestamp":"2026-12-15T17:41:05+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":180,"fail":32,"blocked":2,"defects":18},{"timestamp":"2026-12-15T18:03:30+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":205,"fail":7,"blocked":2,"defects":18},{"timestamp":"2026-12-15T18:47:24+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":189,"fail":23,"blocked":2,"defects":18},{"timestamp":"2026-12-15T20:45:24+05:30","commit":"554d90b","label":"Link the standalone Security Dossier from the main dev report, refresh security evidence","total":214,"pass":205,"fail":9,"blocked":0,"defects":18},{"timestamp":"2026-12-15T23:41:24+05:30","commit":"b0daba2","label":"Fix a race condition in the Create Event wizard and clean up stale test data","total":215,"pass":206,"fail":9,"blocked":0,"defects":18}]</script>
 
 <script>
 (function () {
@@ -4317,14 +4371,41 @@
         ${defectsByRole[role].map(d => defectCardHtml(d)).join('')}
       </div>
     `).join('');
+    updateOpenCount();
 
     const statusSel = document.getElementById('defect-status-filter');
     // Lists every possible status, not just ones currently in use — editing can introduce a
-    // status (e.g. "In Progress") that no defect had when the page first loaded.
-    statusSel.innerHTML = '<option value="">All statuses</option>' + DEFECT_STATUS_ORDER.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    // status (e.g. "In Progress") that no defect had when the page first loaded. "__resolved__"
+    // is a synthetic entry (not a real status) meaning "anything but Open" — the history view.
+    statusSel.innerHTML = '<option value="">All statuses</option>'
+      + '<option value="__resolved__">History (resolved)</option>'
+      + DEFECT_STATUS_ORDER.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    // Defaults to Open-only on every load — resolved findings are one click away via "View
+    // history" below, not deleted or hidden for good.
+    statusSel.value = 'Open';
+    updateHistoryToggleLabel();
     applyDefectFilters();
     wireDefectEditors();
   }
+
+  function updateOpenCount() {
+    const openCount = DEFECTS.filter(d => d.status === 'Open').length;
+    document.getElementById('defect-open-count').textContent = openCount;
+  }
+
+  function updateHistoryToggleLabel() {
+    const inHistory = document.getElementById('defect-status-filter').value === '__resolved__';
+    document.getElementById('defect-history-toggle').textContent = inHistory
+      ? 'Back to Open only'
+      : 'View history (resolved)';
+  }
+
+  document.getElementById('defect-history-toggle').addEventListener('click', () => {
+    const statusSel = document.getElementById('defect-status-filter');
+    statusSel.value = statusSel.value === '__resolved__' ? 'Open' : '__resolved__';
+    updateHistoryToggleLabel();
+    applyDefectFilters();
+  });
 
   function applyDefectFilters() {
     const q = document.getElementById('defect-search').value.trim().toLowerCase();
@@ -4332,7 +4413,11 @@
     let shown = 0;
     document.querySelectorAll('.defect-card').forEach(card => {
       const matchesQ = !q || card.dataset.search.includes(q);
-      const matchesStatus = !status || card.dataset.status === status;
+      const matchesStatus = !status
+        ? true
+        : status === '__resolved__'
+          ? card.dataset.status !== 'Open'
+          : card.dataset.status === status;
       const visible = matchesQ && matchesStatus;
       card.style.display = visible ? '' : 'none';
       if (visible) shown++;
@@ -4373,6 +4458,7 @@
         }
         EDITED_IDS.add(d.id);
         updateEditBar();
+        updateOpenCount();
         applyDefectFilters();
         renderDefectStatusBreakdown();
       });
