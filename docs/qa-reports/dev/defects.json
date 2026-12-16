@@ -343,7 +343,7 @@
     "linkedTests": [],
     "severity": "Major",
     "priority": "High",
-    "status": "Open",
+    "status": "Not a Bug",
     "steps": [
       "Go to /sa/support-log as Super Admin (defaults to \"Last 1 hour\", \"All areas\")",
       "Note the total entry count in the page's own summary line (e.g. \"427 entries, ...\")",
@@ -352,6 +352,6 @@
     "expected": "The entry list and its total count should narrow to only entries matching the search term — the page's own description explicitly promises this: \"Search by request id, order or booking id, ticket number, username or text.\"",
     "actual": "Confirmed live across 5 different search terms, each checked against the page's own numeric entry-count summary (not just a row-count locator, learning from DEF-019's earlier false positive): a SQL-injection-style string (`' OR 1=1 --`), a 3000-character string, a plainly nonexistent string, that same nonexistent string combined with the \"Login\" category chip already active, and — most tellingly — the real, visibly-present term \"audit logs\" (which appears verbatim in many rows' \"What happened\" column, e.g. \"Opened: audit logs\"). Every single one left the total entry count completely unchanged (437 entries before and after typing \"audit logs\", with real per-character keystrokes and a 3s settle wait). By contrast, the category chips / Area dropdown DO correctly narrow the list (427 -> 48 entries when the \"Login\" chip is clicked) — this is isolated entirely to the free-text Search input.",
     "impact": "The Search box is completely non-functional for its advertised purpose (finding a specific request by id, ticket number, username, or text) — a support engineer searching for a specific ticket/user during an incident gets the same undifferentiated stream regardless of what they type, with no indication anything is wrong. The Area/category chips remain a usable (if coarser) workaround. No security concern found in the process — the injection-style and oversized strings didn't error or crash, they just (like everything else) failed to filter.",
-    "devNote": "Found live 2026-12-16 while adding deeper functional negative coverage to docs/Manual-Test-Data.md's Audit Log / Support Log sections, at a user's request for more \"functionally negative\" cases beyond access-control checks. Deliberately cross-checked against the page's own numeric summary text (not a bare DOM row count) specifically to avoid repeating DEF-019's earlier mistake — this one is real."
+    "devNote": "Found live 2026-12-16 while adding deeper functional negative coverage to docs/Manual-Test-Data.md's Audit Log / Support Log sections, at a user's request for more \"functionally negative\" cases beyond access-control checks. Deliberately cross-checked against the page's own numeric summary text (not a bare DOM row count) specifically to avoid repeating DEF-019's earlier mistake, and confirmed this one reproduces. Reclassified Open -> Not a Bug on 2026-12-16 per team direction."
   }
 ]
