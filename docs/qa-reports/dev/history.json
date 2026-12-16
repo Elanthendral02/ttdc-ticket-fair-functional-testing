@@ -238,5 +238,15 @@
     "fail": 1,
     "blocked": 0,
     "defects": 19
+  },
+  {
+    "timestamp": "2026-12-16T12:52:40+05:30",
+    "commit": "c50033d",
+    "label": "Retest DEF-016/DEF-019, reclassify DEF-018 per team direction",
+    "total": 223,
+    "pass": 223,
+    "fail": 0,
+    "blocked": 0,
+    "defects": 19
   }
 ]

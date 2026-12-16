@@ -479,12 +479,10 @@ const META = {
     expected: 'Sales, Gateway and Status filter dropdowns are visible — specific to this tab, not shared with Counter/Employee/GST/Shift Reports.',
     priority: 'Low', severity: 'Minor',
   },
-  'super-admin\\reports.spec.ts::DEF-019: search box does not narrow Transactions to a real, matching ticket number': {
+  'super-admin\\reports.spec.ts::search narrows Transactions to the one matching ticket': {
     testData: 'Publish a 1-category event, sell 1 Adult ticket via the Web Counter, then type that exact ticket number into Reports > Transactions search box',
     expected: 'Table narrows to the 1 row matching the ticket number.',
     priority: 'High', severity: 'Major',
-    actualOverride: 'FAILS — confirmed live: typing a real, currently-visible ticket number (or any correct substring of it) never narrows the table; it keeps showing every transaction for the day. Only a deliberately non-matching nonsense string correctly returns 0 rows. See DEF-019.',
-    defectId: 'DEF-019',
   },
   'super-admin\\reports.spec.ts::Event filter narrows Transactions to exactly one freshly-created sale, and Reset clears it': {
     testData: 'Publish a 1-category event, sell 1 Adult ticket via the Web Counter, select that event in the Event filter + Apply Filters, then click Reset',

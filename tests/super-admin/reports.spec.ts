@@ -92,9 +92,8 @@ test.describe('Reports @super-admin @smoke', () => {
  * above only confirm these controls are visible, not that they actually narrow anything. Each
  * test creates its OWN minimal event + sale (today, so it falls inside the Date range filter's
  * own default of "today" with no calendar interaction needed) and cleans up its counter employee
- * in a try/finally, so the search test's assertion — which locks in a confirmed-live defect and
- * is EXPECTED to fail — can't orphan a live employee or block the independent Event-filter test
- * from running.
+ * in a try/finally, so one test's failure can't orphan a live employee or block the other from
+ * running.
  */
 test.describe('Reports — functional search and filters @super-admin @regression @write', () => {
   async function publishOneTicketEvent(
@@ -173,7 +172,7 @@ test.describe('Reports — functional search and filters @super-admin @regressio
     return ticketNumber;
   }
 
-  test('DEF-019: search box does not narrow Transactions to a real, matching ticket number', async ({
+  test('search narrows Transactions to the one matching ticket', async ({
     page,
     browser,
     createEventPage,
@@ -192,11 +191,11 @@ test.describe('Reports — functional search and filters @super-admin @regressio
     try {
       const ticketNumber = await sellOneAdultTicket(browser, counterUsername, password);
 
-      // Confirmed live 2026-12-16 (DEF-019): typing a real, currently-visible ticket number (or
-      // any correct substring of it) into Search never narrows the table — it keeps showing every
-      // row for today, identically to no search at all. Only a deliberately non-matching string
-      // correctly empties the table. This assertion intentionally asserts the CORRECT behavior
-      // (narrow to exactly this one sale) so the report shows Fail+DEF-019 until it's fixed.
+      // Originally misread as a defect (DEF-019, retracted 2026-12-16): the Transactions table's
+      // own "Page total" footer is rendered as a `tbody tr` too, so a search that correctly
+      // narrows to 1 real match still left what looked like "2 unfiltered rows" to a locator that
+      // didn't know to exclude it — see ReportsPage.tableRows(). With that excluded, search works
+      // correctly: typing a real ticket number narrows the table to exactly that one sale.
       await reportsPage.goto();
       await reportsPage.searchInput.fill(ticketNumber);
       await expect(page.getByText(ticketNumber)).toBeVisible();

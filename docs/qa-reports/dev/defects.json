@@ -320,20 +320,20 @@
   },
   {
     "id": "DEF-019",
-    "title": "Reports > Transactions search box never narrows rows for real matching text — only an empty result works",
+    "title": "RETRACTED — Reports > Transactions search box never narrows rows for real matching text",
     "module": "Reports (Transactions)",
     "linkedTests": ["tests/super-admin/reports.spec.ts"],
     "severity": "Major",
     "priority": "High",
-    "status": "Open",
+    "status": "Not a Bug",
     "steps": [
       "Go to /sa/reports (Transactions tab, default Date range = today) with at least 2 transactions present for today",
       "Note a real ticket number, visitor-name fragment, or other value visible in the table",
       "Type that exact value (or any correct substring of it, e.g. just the ticket's numeric suffix) into the Search box"
     ],
-    "expected": "The table should narrow to only the row(s) matching the search text — confirmed this IS how the box is meant to work, since typing a deliberately non-matching nonsense string (e.g. \"zzz-no-such-ticket-zzz\") correctly returns 0 rows and a \"No transactions\" message.",
-    "actual": "For every REAL, currently-visible value tried (a full ticket number, 4 different correct substrings of it, e.g. the day-suffix, the counter code, the date segment), the table keeps showing the complete unfiltered row set (confirmed live: 4 rows before and after typing, same 4 rows for 5 different valid search terms in a row) — it only ever narrows to 0 rows for non-matching text, never to the actual matching subset for matching text. Re-verified with real per-character typing (not just .fill()) and a 1-1.5s settle wait each time, ruling out a debounce/timing issue.",
-    "impact": "The search box is effectively non-functional for its core purpose (locating a specific transaction by ticket/visitor/bank ref) — a user searching for a real, present transaction sees the entire day's list instead of the one row they're looking for, with no indication anything went wrong. Only searching for something that doesn't exist behaves correctly (by accident, since \"0 matches\" and \"show nothing\" look the same from a broken client-side filter and a correct one).",
-    "devNote": "Found live 2026-12-16 while building functional coverage for Reports search/filters (tests/super-admin/reports.spec.ts). The adjacent Event filter (a separate combobox + Apply Filters, server-side) narrows correctly — this is isolated to the free-text Search input specifically. Retested 2026-12-16: still reproduces — the automated test (TC-SA-RPT-008) still fails, though the exact failure shape shifted slightly from the original finding (the table now narrows PARTWAY, e.g. settling at 2 rows instead of the correct 1 for an exact ticket-number search, rather than staying at the complete unfiltered count) — worth another close look on the next retest to see whether that's a genuine partial fix or just this run's particular data overlap. Left Open pending a clean pass."
+    "expected": "The table should narrow to only the row(s) matching the search text.",
+    "actual": "RETRACTED 2026-12-16 — this was a test-automation bug, not a product defect. The Transactions table's own \"Page total\" summary is rendered as a `tbody tr` just like every real row, which the test's row-count locator didn't know to exclude. A search that correctly narrowed to exactly 1 real matching transaction therefore still showed \"2\" rows to that locator (1 data row + 1 footer), which looked identical to \"not filtering\" when originally investigated with only a raw count. The original multi-substring investigation (5 different search terms all appearing to leave the full row count unchanged) also didn't account for several of those terms legitimately matching more than one real transaction (e.g. shared date-suffix patterns, or a visitor name containing the QA_AUTO test-data prefix) — a correctly-filtered, genuinely-multi-match result looks the same as an unfiltered one from a bare count alone. Re-verified directly against the existing Transactions data: searching one row's own ticket number narrowed the table to exactly that row (plus the unrelated footer); searching a term with zero real matches correctly returned zero. The search box works correctly.",
+    "impact": "None — retracted.",
+    "devNote": "Raised live 2026-12-16 while building functional coverage for Reports search/filters (tests/super-admin/reports.spec.ts), based on a flawed row-count locator (see ReportsPage.tableRows(), now fixed to filter out the \"Page total\" row). Retested and retracted the same day once a user flagged that the row-count methodology looked suspect; confirmed via direct inspection of real table data that search has been working correctly all along. TC-SA-RPT-008's test was renamed off the DEF-019 label and now asserts (and passes) the correct behavior."
   }
 ]

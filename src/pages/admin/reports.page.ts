@@ -72,11 +72,15 @@ export class ReportsPage extends BasePage {
     await expect(this.page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
 
-  /** Table body rows currently rendered — the only reliable signal that a filter/search actually
-   * narrowed anything, since the summary tiles and the "X of Y" count above the table don't
-   * reflect the free-text search box (confirmed live). */
+  /** Real transaction rows currently rendered — the only reliable signal that a filter/search
+   * actually narrowed anything, since the summary tiles and the "X of Y" count above the table
+   * don't reflect the free-text search box (confirmed live). Excludes the Transactions tab's own
+   * "Page total" row, which is also a `tbody tr` (confirmed live via its cell text) but is a
+   * running-total footer, not a transaction — counting it as a row was the root cause of an
+   * earlier false "search never narrows" finding (DEF-019, later retracted): a search correctly
+   * narrowed to 1 real match still left 2 `tbody tr` elements (1 data + 1 footer). */
   tableRows(): Locator {
-    return this.table.locator('tbody tr');
+    return this.table.locator('tbody tr').filter({ hasNotText: 'Page total' });
   }
 
   /** The "Total Tickets Sold" summary tile's container, for reading its value text. */
