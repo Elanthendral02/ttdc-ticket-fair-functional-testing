@@ -247,6 +247,127 @@ function titleBlock(ws, colSpan, title, subtitle) {
     5,
   );
 
+  // ============================================================
+  // SHEET 6 — Audit Log
+  // ============================================================
+  const audit = wb.addWorksheet('Audit Log', { views: [{ showGridLines: false }] });
+  const AUDIT_COLS = 3;
+  audit.columns = [{ width: 46 }, { width: 50 }, { width: 50 }];
+  titleBlock(audit, AUDIT_COLS, 'Audit Log — Manual Test Data', 'App: TTDC Fair Super Admin · /sa/audit-log (Super Admin only)');
+
+  addSectionRow(audit, 'POSITIVE', AUDIT_COLS);
+  styleHeaderRow(audit.addRow(['Steps', 'Expected', '']));
+  addDataRows(audit, [
+    ['Go to /sa/audit-log', 'Table is populated; filters, Export CSV/Excel are visible', ''],
+    ['Click the "Login" Action chip', 'Table narrows to Login entries only; Action dropdown shows "Login" as selected', ''],
+    ['Type a real ticket number into Search', 'Table narrows to entries referencing that ticket (e.g. "Ticket Sold")', ''],
+    ['Click any row', 'Detail dialog opens: Action, Entry ID + timestamp, User, Entity, Details, retention notice', ''],
+    ['Click "Copy Entry ID" in the detail dialog', "Entry's UUID is copied", ''],
+    ['Click "Export CSV" / "Export Excel"', 'File downloads, matching the currently filtered rows', ''],
+    ['Create a Sub Admin/Employee with a planted <img onerror> name (see DEF-005/009), find their entry here', 'Markup renders as literal escaped text, not executed — 4th independent XSS checkpoint', ''],
+  ]);
+
+  audit.addRow([]);
+  addSectionRow(audit, 'NEGATIVE', AUDIT_COLS);
+  styleHeaderRow(audit.addRow(['Steps', 'Expected', 'Actual (confirmed)']));
+  addDataRows(
+    audit,
+    [
+      ['As a Sub Admin, look at the sidebar', 'No "Audit Log" link anywhere', 'Matches expected'],
+      ['As a Sub Admin, navigate directly to /sa/audit-log or /sub/audit-log', 'Redirected to /sub/dashboard — not even a read-only view', 'Matches expected'],
+      ['Search for a nonsense string, e.g. "zzz-no-such-entry-zzz"', 'Table shows 0 rows / an empty state, no error', 'Matches expected'],
+      ['Filter by an Action + User + Event combination that matches nothing', 'Empty result, not an error page', 'Matches expected'],
+      ['Look for an Edit or Delete action on any row', 'None exists anywhere — read-only by design', 'Matches expected'],
+    ],
+    3,
+  );
+
+  // ============================================================
+  // SHEET 7 — Support Log
+  // ============================================================
+  const support = wb.addWorksheet('Support Log', { views: [{ showGridLines: false }] });
+  const SUPPORT_COLS = 3;
+  support.columns = [{ width: 46 }, { width: 50 }, { width: 50 }];
+  titleBlock(
+    support,
+    SUPPORT_COLS,
+    'Support Log — Manual Test Data',
+    'App: TTDC Fair Super Admin · /sa/support-log (Super Admin only) — a raw server/API request log, not a business-action trail like Audit Log',
+  );
+
+  addSectionRow(support, 'POSITIVE', SUPPORT_COLS);
+  styleHeaderRow(support.addRow(['Steps', 'Expected', '']));
+  addDataRows(support, [
+    ['Go to /sa/support-log', 'Loads populated, defaulted to "Last 1 hour" / "All areas"', ''],
+    ['Click the "Login" category chip', 'Table narrows to Login-area requests; Area dropdown updates to "Login"', ''],
+    ['Search a known ticket number (e.g. one just sold at Counter)', 'Table narrows to server requests referencing that ticket', ''],
+    ['Click "Export CSV" / "Export Excel"', 'File downloads', ''],
+    ['Open an entry', 'Shows the full detail the server logged for that request', ''],
+    ['Perform any search here, then check Audit Log afterward', 'A "Server Log Searched" entry appears in the Audit Log — this screen is itself audited', ''],
+  ]);
+
+  support.addRow([]);
+  addSectionRow(support, 'NEGATIVE', SUPPORT_COLS);
+  styleHeaderRow(support.addRow(['Steps', 'Expected', 'Actual (confirmed)']));
+  addDataRows(
+    support,
+    [
+      ['As a Sub Admin, look at the sidebar', 'No "Support Log" link anywhere', 'Matches expected'],
+      ['As a Sub Admin, navigate directly to /sa/support-log', 'Redirected away (same pattern as Audit Log)', 'Matches expected'],
+      ['Search for a nonsense string, e.g. "zzz-no-such-entry-zzz"', '0 matching entries, no error', 'Matches expected'],
+      ['Toggle "Only problems" during a period with no failed requests', 'Empty result, not an error state', 'Not independently re-verified this session — dev traffic is mostly 200 OK, a genuine failure may be hard to find on demand'],
+    ],
+    3,
+  );
+
+  // ============================================================
+  // SHEET 8 — Gate Ticket Scanner (Android app — NOT reachable via this website/automation)
+  // ============================================================
+  const gate = wb.addWorksheet('Gate Scanner (Android)', { views: [{ showGridLines: false }] });
+  const GATE_COLS = 2;
+  gate.columns = [{ width: 60 }, { width: 60 }];
+  titleBlock(
+    gate,
+    GATE_COLS,
+    'Gate Ticket Scanner — Manual Test Data (UNVERIFIED)',
+    'Confirmed live 2026-12-16: Gate Employees have NO web scanning UI at all — logging in via the shared /login redirects to /gate-app, which only says ' +
+      '"Gate employees scan tickets on the TTDC gate app on the Android phone. There is nothing to do on this website." ' +
+      'Scanning is a native Android app feature, out of reach of this website/automation. Every row below is written from standard QR-admission expectations, NOT confirmed against the real app — run on the actual device and report back real findings.',
+  );
+
+  addSectionRow(gate, 'ABOUT YOUR "TICKET NOT PRINTED" SCENARIO', GATE_COLS);
+  const noteRow = gate.addRow([
+    'There is no physical receipt printer in this dev environment, so every ticket sold here ends up "not printed" in the literal sense — that is expected, not a defect.',
+    'What matters for scanning is whether the ticket was confirmed/issued in the system (a "Ticket Sold" row in the Audit Log with a real TTF-... number) — that is what the QR encodes and what the scanner checks, not whether paper came out of a printer. Your existing unprinted ticket should be valid to scan.',
+  ]);
+  noteRow.eachCell((cell) => {
+    cell.alignment = { vertical: 'top', wrapText: true };
+    cell.font = { size: 10, italic: true };
+  });
+  gate.addRow([]);
+
+  addSectionRow(gate, 'POSITIVE (run on the Android device)', GATE_COLS);
+  styleHeaderRow(gate.addRow(['Steps', 'Expected']));
+  addDataRows(gate, [
+    ["Log in on the Android app with a valid Gate Employee's username/password, assigned to today's running event", 'Login succeeds, app reaches its scanning screen'],
+    ["Scan the QR code of a real, confirmed-but-unprinted ticket for today's event", 'Clear "Admitted" / success state; shows ticket details (category, event)'],
+    ['Immediately after, check Super Admin/Sub Admin Gate Entries report for that event', '"Persons admitted" / "Scans" counts increase by 1'],
+    ['Check the Audit Log around the same timestamp', 'A scan/admission-related entry exists for that ticket'],
+    ['Scan a second, different valid ticket for the same event', 'Also admitted successfully'],
+  ]);
+
+  gate.addRow([]);
+  addSectionRow(gate, 'NEGATIVE (run on the Android device)', GATE_COLS);
+  styleHeaderRow(gate.addRow(['Steps', 'Expected']));
+  addDataRows(gate, [
+    ['Scan the exact same ticket a second time', 'Rejected — "Already scanned" / duplicate message, not silently re-admitted'],
+    ['Scan a valid ticket belonging to a DIFFERENT event than this device/employee is assigned to', 'Rejected — "wrong event" or similar, not admitted'],
+    ["Scan a ticket whose visit date isn't today (if the event supports date-specific visit days)", 'Rejected as out-of-date'],
+    ['Scan an invalid/garbled QR code (not a real ticket at all)', 'Clear error shown — no crash, no false "Admitted"'],
+    ['Deactivate this Gate Employee from Super Admin > Employees, then try logging in again', 'Login rejected'],
+    ["Scan a valid ticket for an event that hasn't started yet, or has already ended", "Rejected outside the event's valid day window"],
+  ]);
+
   const outPath = path.resolve(__dirname, '..', '..', 'docs', 'Manual-Test-Data.xlsx');
   await wb.xlsx.writeFile(outPath);
   console.log('Wrote', outPath);

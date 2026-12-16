@@ -4,7 +4,8 @@ Reference data for manually exercising the TTDC Fair Ticketing System's Super Ad
 (`https://fts-dev.emeetify.com`). Every "expected" result below is what the app **should** do;
 where that differs from what it **actually** does today, the row says so and links the defect
 (`DEF-00N`) already logged in `docs/qa-reports/dev/defects.json` — these aren't guesses, they're
-confirmed live.
+confirmed live. The one exception is Section 8 (Gate Ticket Scanner), which lives on a separate
+Android app this document's author can't reach — see that section's own note.
 
 > **Known app quirk — read first:** the **Name** and **Username** fields on the Create Counter
 > Employee, Create Gate Employee, and Add Sub Admin forms silently strip every digit (`0-9`),
@@ -152,6 +153,131 @@ both dialogs, not assumed from one.
 | 3   | GST Rate     | `-1` (negative)        | "Must be between 0 and 100"                                | Matches expected                                                                                                                    |
 | 4   | GSTIN        | `"invalid-gstin"`      | "Enter a valid 15-character GSTIN, e.g. 33AAAAA0000A1Z5"   | Matches expected                                                                                                                    |
 | 5   | HSN/SAC Code | `"!!!"` (symbols only) | Should be rejected, consistent with GSTIN's own validation | **Accepted and saved with no validation — DEF-010. This value feeds the GST Reports filing summary, so has real compliance impact** |
+
+---
+
+## 6. Audit Log
+
+`/sa/audit-log` — **Super Admin only** (confirmed live: no sidebar link for Sub Admin, and
+navigating directly to either `/sa/audit-log` or `/sub/audit-log` while logged in as a Sub Admin
+redirects to `/sub/dashboard`). Its own subtitle: "Full, tamper-proof history of every
+state-changing action. Entries cannot be edited or deleted." Every write action elsewhere in the
+app (logins, Employee/Sub Admin create & deactivate, Tax Settings changes, ticket sales, etc.)
+appears here as a row.
+
+Filters: Search box (`Search ticket no, user, entity…`), User / Action / Event dropdowns, a Date
+field, and quick Action chips (All / Login / Ticket Sold / Shift Closed / Reprint / Price Change /
+Settings Change — these drive the same Action dropdown, not a separate facet). Export CSV / Export
+Excel. Clicking a row opens a detail dialog: Action, entry UUID + timestamp, User, Entity, Details,
+a fixed retention notice ("This entry is immutable and retained for 8 years."), Copy Entry ID,
+Close.
+
+### Positive
+
+| #   | Steps                                                                                                                            | Expected                                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Go to `/sa/audit-log`                                                                                                            | Table is populated; filters, Export CSV/Excel are visible                                                                                                                                 |
+| 2   | Click the "Login" Action chip                                                                                                    | Table narrows to Login entries only; Action dropdown shows "Login" as selected                                                                                                            |
+| 3   | Type a real ticket number into Search                                                                                            | Table narrows to the entries that reference that ticket (e.g. "Ticket Sold")                                                                                                              |
+| 4   | Click any row                                                                                                                    | Detail dialog opens with Action, Entry ID + timestamp, User, Entity, Details, retention notice                                                                                            |
+| 5   | In the detail dialog, click "Copy Entry ID"                                                                                      | Entry's UUID is copied (paste somewhere to confirm)                                                                                                                                       |
+| 6   | Click "Export CSV" / "Export Excel"                                                                                              | File downloads, matching the currently filtered rows                                                                                                                                      |
+| 7   | Create a Sub Admin or Employee whose name contains `<img src=q onerror=...>` (see DEF-005/009 above), then find their entry here | The planted markup renders as literal escaped text in Entity/Details, not executed — confirms this is a 4th independent checkpoint alongside the Sub Admins list and login welcome screen |
+
+### Negative
+
+| #   | Steps                                                                    | Expected                                                   | Actual (confirmed) |
+| --- | ------------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------ |
+| 1   | As a Sub Admin, look at the sidebar                                      | No "Audit Log" link anywhere                               | Matches expected   |
+| 2   | As a Sub Admin, navigate directly to `/sa/audit-log` or `/sub/audit-log` | Redirected to `/sub/dashboard` — not even a read-only view | Matches expected   |
+| 3   | Search for a nonsense string, e.g. `"zzz-no-such-entry-zzz"`             | Table shows 0 rows / an empty state, no error              | Matches expected   |
+| 4   | Filter by an Action + User + Event combination that matches nothing      | Empty result, not an error page                            | Matches expected   |
+| 5   | Look for an Edit or Delete action on any row                             | None exists anywhere in the UI — read-only by design       | Matches expected   |
+
+---
+
+## 7. Support Log
+
+`/sa/support-log` — **Super Admin only** (same restriction as Audit Log — confirmed via the Sub
+Admin sidebar listing, which has neither link). This is a different, lower-level feature than
+Audit Log: it's a raw **server/API request log** for debugging support issues, not a business
+action trail. Its own description (confirmed live): _"Everything the server did, newest first:
+every request (who, what, the result) and what failed, with the message the user saw. Opens on the
+last hour. Search by request id, order or booking id, ticket number, username or text; open an
+entry for everything the server logged about it. From the server log (CloudWatch, kept a few
+days); every search is recorded in the Audit Log."_
+
+Table columns: Time, Result (HTTP status), Area, What happened, Who, Reference. Filters: Search
+box, an Area dropdown (default "All areas"), a time-range dropdown (default "Last 1 hour"), quick
+category chips (All / Payment / Booking / Ticket / Event / Login / POS device — same underlying
+Area filter as the dropdown), an "Only problems" toggle, and Export CSV / Export Excel.
+
+### Positive
+
+| #   | Steps                                                        | Expected                                                                                                                          |
+| --- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Go to `/sa/support-log`                                      | Loads populated, defaulted to "Last 1 hour" / "All areas"                                                                         |
+| 2   | Click the "Login" category chip                              | Table narrows to Login-area requests; Area dropdown updates to "Login"                                                            |
+| 3   | Search a known ticket number (e.g. one just sold at Counter) | Table narrows to the server requests that reference that ticket                                                                   |
+| 4   | Click "Export CSV" / "Export Excel"                          | File downloads                                                                                                                    |
+| 5   | Open an entry                                                | Shows the full detail the server logged for that request                                                                          |
+| 6   | Perform any search here, then check Audit Log afterward      | A corresponding "Server Log Searched" entry appears in the Audit Log (confirmed live) — this screen's own usage is itself audited |
+
+### Negative
+
+| #   | Steps                                                          | Expected                                    | Actual (confirmed)                                                                                                                                      |
+| --- | -------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | As a Sub Admin, look at the sidebar                            | No "Support Log" link anywhere              | Matches expected                                                                                                                                        |
+| 2   | As a Sub Admin, navigate directly to `/sa/support-log`         | Redirected away (same pattern as Audit Log) | Matches expected                                                                                                                                        |
+| 3   | Search for a nonsense string, e.g. `"zzz-no-such-entry-zzz"`   | 0 matching entries, no error                | Matches expected                                                                                                                                        |
+| 4   | Toggle "Only problems" during a period with no failed requests | Empty result, not an error state            | Not independently re-verified this session — confirm on your next pass; dev traffic is mostly 200 OK so a genuine failure may be hard to find on demand |
+
+---
+
+## 8. Gate Ticket Scanner — Android app only, cannot be tested via the website
+
+**Important finding, confirmed live 2026-12-16:** Gate Employees have **no web-based scanning UI
+at all**. Logging in as a Gate Employee through the shared `/login` page (same login screen as
+every other role) redirects to `/gate-app`, which shows only: _"Gate employees scan tickets on the
+TTDC gate app on the Android phone. There is nothing to do on this website."_ and a Logout button
+— nothing else. Scanning is exclusively a native Android app feature, entirely separate from the
+Super Admin / Sub Admin website this whole test suite (and this document's other sections) covers.
+
+**This means the steps below cannot be verified by me, through a browser, at all** — they have to
+be run by hand on the actual Android device (or an emulator) running the real TTDC Gate app.
+They're written from standard QR-admission-system expectations, not confirmed against this app's
+real implementation — treat every "Expected" below as **unverified** until someone runs it on the
+device and reports back what actually happened, so this doc (and `docs/qa-reports/dev/defects.json`
+if anything's wrong) can be updated with real findings.
+
+> **About your "ticket not printed" scenario:** that's expected, not a defect, in this dev
+> environment — there's no physical receipt printer attached, so every ticket sold here ends up
+> "not printed" in the literal sense. What matters for scanning is whether the ticket was
+> **confirmed/issued** in the system (i.e. a "Ticket Sold" row exists in the Audit Log with a real
+> `TTF-...` number) — that's what the QR code encodes and what the scanner checks, not whether
+> paper came out of a printer. So your existing unprinted ticket should be perfectly valid to
+> scan.
+
+### Positive (run on the Android device)
+
+| #   | Steps                                                                                                       | Expected                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1   | Log in on the Android app with a valid Gate Employee's username/password, assigned to today's running event | Login succeeds, app reaches its scanning screen                                     |
+| 2   | Scan the QR code of a real, confirmed-but-unprinted ticket for today's event (your existing scenario)       | Clear "Admitted" / success state; shows ticket details (category, event)            |
+| 3   | Immediately after, check Super Admin/Sub Admin's Gate Entries report for that event                         | "Persons admitted" / "Scans" counts increase by 1, matching the scan just performed |
+| 4   | Check the Audit Log around the same timestamp                                                               | A scan/admission-related entry exists for that ticket                               |
+| 5   | Scan a second, different valid ticket for the same event                                                    | Also admitted successfully                                                          |
+
+### Negative (run on the Android device)
+
+| #   | Steps                                                                                                      | Expected                                                                           |
+| --- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1   | Scan the exact same ticket a second time                                                                   | Rejected — a clear "Already scanned" / duplicate message, not silently re-admitted |
+| 2   | Scan a valid ticket that belongs to a **different** event than the one this device/employee is assigned to | Rejected — "wrong event" or similar, not admitted                                  |
+| 3   | Scan a ticket whose visit date isn't today (if the event supports date-specific visit days)                | Rejected as out-of-date                                                            |
+| 4   | Scan an invalid/garbled QR code (not a real ticket at all)                                                 | Clear error shown — no crash, and definitely no false "Admitted"                   |
+| 5   | Deactivate this Gate Employee from Super Admin > Employees, then try logging in again on the Android app   | Login rejected                                                                     |
+| 6   | Scan a valid ticket for an event that hasn't started yet, or has already ended                             | Rejected outside the event's valid day window                                      |
 
 ---
 
