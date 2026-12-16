@@ -1,0 +1,1097 @@
+<!doctype html>
+<html>
+<head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTDC Fair Security Dossier</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --ink: #0F2420;
+    --paper: #F1F4F2;
+    --surface: #FFFFFF;
+    --accent: #0F6B5A;
+    --accent-deep: #0A4B40;
+    --accent-soft: #E3EFEC;
+    --pass: #1C7A4C;
+    --pass-soft: #E4F3EA;
+    --flag: #B9790A;
+    --flag-soft: #FBF0DD;
+    --line: rgba(15, 36, 30, 0.12);
+    --line-strong: rgba(15, 36, 30, 0.22);
+    --ink-soft: #4B615C;
+    --ink-faint: #76897F;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #E8EFEC;
+      --paper: #0D1816;
+      --surface: #122422;
+      --accent: #4FC3AC;
+      --accent-deep: #8EDFCB;
+      --accent-soft: #15302C;
+      --pass: #5FCB8C;
+      --pass-soft: #163227;
+      --flag: #E3AC4C;
+      --flag-soft: #2E2516;
+      --line: rgba(232, 239, 236, 0.14);
+      --line-strong: rgba(232, 239, 236, 0.26);
+      --ink-soft: #AFC2BC;
+      --ink-faint: #7E938C;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ink: #E8EFEC;
+    --paper: #0D1816;
+    --surface: #122422;
+    --accent: #4FC3AC;
+    --accent-deep: #8EDFCB;
+    --accent-soft: #15302C;
+    --pass: #5FCB8C;
+    --pass-soft: #163227;
+    --flag: #E3AC4C;
+    --flag-soft: #2E2516;
+    --line: rgba(232, 239, 236, 0.14);
+    --line-strong: rgba(232, 239, 236, 0.26);
+    --ink-soft: #AFC2BC;
+    --ink-faint: #7E938C;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    padding-inline: 20px;
+  }
+
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; text-wrap: balance; margin: 0; }
+
+  code, .mono {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  a { color: var(--accent-deep); }
+
+  .wrap {
+    max-width: 940px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Cover ---------- */
+
+  .cover {
+    padding-block: 48px 28px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: '';
+    width: 22px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .cover h1 {
+    font-size: clamp(32px, 5vw, 44px);
+    font-weight: 600;
+    margin-top: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .cover .dek {
+    margin-top: 12px;
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 17px;
+  }
+
+  .meta-line {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+  }
+  .meta-line b { color: var(--ink-soft); font-weight: 600; }
+
+  .scorecard {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .scorecard > div {
+    padding: 16px 14px;
+    border-left: 1px solid var(--line);
+  }
+  .scorecard > div:first-child { border-left: none; }
+  .score-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 25px;
+    font-weight: 600;
+    color: var(--accent-deep);
+    line-height: 1;
+  }
+  .score-label {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ink-faint);
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- Jump nav ---------- */
+
+  .jumpnav {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+    padding-block: 10px;
+    margin-top: 0;
+  }
+  .jumpnav-inner {
+    max-width: 940px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    align-items: baseline;
+  }
+  .jumpnav a {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-decoration: none;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .jumpnav a:hover { color: var(--accent-deep); }
+  .jumpnav .jtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* ---------- Categories ---------- */
+
+  .category {
+    padding-block: 44px 8px;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 54px;
+  }
+  .category:last-of-type { border-bottom: none; }
+
+  .category-head {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .category-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    border: 1px solid var(--line-strong);
+    padding: 3px 7px;
+    line-height: 1;
+    margin-top: 6px;
+  }
+  .category-head h2 {
+    font-size: 25px;
+    font-weight: 600;
+  }
+  .category-intro {
+    margin-top: 8px;
+    color: var(--ink-soft);
+    max-width: 64ch;
+    font-size: 15px;
+  }
+  .category-count {
+    margin-left: auto;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-faint);
+    white-space: nowrap;
+    padding-top: 8px;
+  }
+
+  .callout {
+    margin-top: 16px;
+    border-left: 2px solid var(--flag);
+    background: var(--flag-soft);
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .callout b { color: var(--ink); }
+
+  /* ---------- Case record ---------- */
+
+  .case {
+    margin-top: 30px;
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    gap: 28px;
+  }
+  .case:first-of-type { border-top: none; margin-top: 22px; padding-top: 0; }
+
+  .gloss {
+    padding-top: 3px;
+  }
+  .gloss-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .gloss p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  .case-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+  .case-id { color: var(--ink-faint); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px 2px 7px;
+    border-radius: 3px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .pill-pass { background: var(--pass-soft); color: var(--pass); }
+  .pill-pass::before { background: var(--pass); }
+
+  .tag {
+    color: var(--ink-faint);
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+  .dur { margin-left: auto; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+  .case-title {
+    margin-top: 10px;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .case-data {
+    margin: 16px 0 0;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+  .case-data .row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 14px;
+    align-items: baseline;
+  }
+  .case-data dt {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    padding-top: 2px;
+  }
+  .case-data dd {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+  .case-data .row.actual dd { color: var(--ink); }
+  .case-data .row.actual dt { color: var(--pass); }
+
+  .case-data code {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    padding: 1px 5px;
+    font-size: 0.92em;
+    border-radius: 2px;
+    word-break: break-word;
+  }
+
+  .evidence {
+    margin: 18px 0 0;
+  }
+  .evidence-bar {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    border: 1px solid var(--line);
+    border-bottom: none;
+    padding: 6px 10px;
+    background: var(--surface);
+  }
+  .evidence img {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  /* ---------- Footer ---------- */
+
+  .colophon {
+    padding-block: 36px 56px;
+    font-size: 13px;
+    color: var(--ink-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .case { grid-template-columns: 1fr; gap: 10px; }
+    .gloss { padding-top: 0; }
+    .gloss p { margin-top: 4px; }
+  }
+
+  @media (max-width: 560px) {
+    .scorecard { grid-template-columns: repeat(2, 1fr); }
+    .scorecard > div:nth-child(3) { border-left: none; }
+    .case-data .row { grid-template-columns: 1fr; gap: 4px; }
+    .jumpnav .jtitle { display: none; }
+  }
+</style>
+
+<div class="jumpnav">
+  <div class="jumpnav-inner">
+    <span class="jtitle">Jump to</span>
+    <a href="#cat-unauth">01 Unauthenticated&nbsp;Access</a>
+    <a href="#cat-cross">02 Cross-Role&nbsp;Nav</a>
+    <a href="#cat-grid">03 Access&nbsp;Grid</a>
+    <a href="#cat-token">04 Session&nbsp;&amp;&nbsp;Token</a>
+    <a href="#cat-xss">05 Stored&nbsp;XSS</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="cover">
+    <div class="eyebrow">Security Test Dossier</div>
+    <h1>Access control holds up under direct attack.</h1>
+    <p class="dek">
+      25 penetration tests against the TTDC Fair management console — unauthenticated access,
+      cross-role navigation, access-grid enforcement, session/token tampering, and stored XSS.
+      Every test executed live against the dev environment and evidenced with a screenshot below.
+    </p>
+    <div class="meta-line">
+      <span><b>Target</b> fts-dev.emeetify.com</span>
+      <span><b>Suite</b> tests/rbac/*.spec.ts</span>
+      <span><b>Framework</b> Playwright</span>
+      <span><b>Executed</b> 2026-12-15</span>
+    </div>
+    <div class="scorecard">
+      <div>
+        <div class="score-num">25 / 25</div>
+        <div class="score-label">tests passing</div>
+      </div>
+      <div>
+        <div class="score-num">5</div>
+        <div class="score-label">attack categories</div>
+      </div>
+      <div>
+        <div class="score-num">84s</div>
+        <div class="score-label">total execution time</div>
+      </div>
+      <div>
+        <div class="score-num">1</div>
+        <div class="score-label">related open finding (DEF-018)</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 01 ============================================================ -->
+  <section class="category" id="cat-unauth">
+    <div class="category-head">
+      <span class="category-num">01</span>
+      <div>
+        <h2>Unauthenticated Access</h2>
+        <p class="category-intro">
+          With no session at all, can a protected route be reached by URL alone? Every admin
+          and sub-admin route below was requested from a brand-new browser context — no login,
+          no cookie, no token — and each must bounce to <code>/login</code> before any real
+          page or data is ever reachable.
+        </p>
+      </div>
+      <span class="category-count">7 tests</span>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>The route guard blocks /sa/dashboard before any page renders, with no session to show it to.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-001</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/dashboard to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session (fresh browser context), navigate directly to <code>/sa/dashboard</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 1</span><span>TC-SA-SECUNAUTH-001.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-001.png" alt="Login screen reached after requesting /sa/dashboard with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Same guard, Events route — no session, no data, ever.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-002</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/events to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session, navigate directly to <code>/sa/events</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 2</span><span>TC-SA-SECUNAUTH-002.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-002.png" alt="Login screen reached after requesting /sa/events with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Sub Admin management can't be reached by URL alone.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-003</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/sub-admins to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session, navigate directly to <code>/sa/sub-admins</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 3</span><span>TC-SA-SECUNAUTH-003.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-003.png" alt="Login screen reached after requesting /sa/sub-admins with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Employees data isn't reachable without first authenticating.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-004</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/employees to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session, navigate directly to <code>/sa/employees</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 4</span><span>TC-SA-SECUNAUTH-004.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-004.png" alt="Login screen reached after requesting /sa/employees with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Tax Settings is gated the same as every other admin screen.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-005</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">1.2s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/tax-settings to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session, navigate directly to <code>/sa/tax-settings</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 5</span><span>TC-SA-SECUNAUTH-005.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-005.png" alt="Redirect result after requesting /sa/tax-settings with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>The Sub Admin side enforces the identical guard as Super Admin's.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-006</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.9s</span>
+      </div>
+      <h3 class="case-title">redirects /sub/dashboard to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session, navigate directly to <code>/sub/dashboard</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 6</span><span>TC-SA-SECUNAUTH-006.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-006.png" alt="Redirect result after requesting /sub/dashboard with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Events stays gated on the Sub Admin side too.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECUNAUTH-007</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.9s</span>
+      </div>
+      <h3 class="case-title">redirects /sub/events to /login when there is no session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>No session, navigate directly to <code>/sub/events</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/login</code>; the real page/data is never reached.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 7</span><span>TC-SA-SECUNAUTH-007.png</span></div>
+        <img src="screenshots/TC-SA-SECUNAUTH-007.png" alt="Redirect result after requesting /sub/events with no session" loading="lazy">
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 ============================================================ -->
+  <section class="category" id="cat-cross">
+    <div class="category-head">
+      <span class="category-num">02</span>
+      <div>
+        <h2>Cross-Role Navigation</h2>
+        <p class="category-intro">
+          A valid session isn't a blank cheque. Logged in as one role, each test below types
+          the <em>other</em> role's URL directly into the address bar — the question is whether
+          the console enforces role boundaries at every route, not just the ones its own
+          sidebar happens to link to.
+        </p>
+      </div>
+      <span class="category-count">9 tests</span>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>A Sub Admin session can't borrow Super Admin's own dashboard by typing the URL.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-001</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">1.9s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/dashboard to /sub/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Sub Admin, navigate directly to <code>/sa/dashboard</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to the visitor's own <code>/sub/dashboard</code>, not the Super-Admin-only page or an error.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 8</span><span>TC-SA-SECCROSS-001.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-001.png" alt="Sub Admin redirected away from /sa/dashboard" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Sub Admin management stays Super-Admin-exclusive, even for a logged-in Sub Admin.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-002</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.9s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/sub-admins to /sub/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Sub Admin, navigate directly to <code>/sa/sub-admins</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sub/dashboard</code> — managing Sub Admins is always Super-Admin-exclusive.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 9</span><span>TC-SA-SECCROSS-002.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-002.png" alt="Sub Admin redirected away from /sa/sub-admins" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>A Sub Admin can't pivot into the Super Admin Employees screen.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-003</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">21.9s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/employees to /sub/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Sub Admin, navigate directly to <code>/sa/employees</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sub/dashboard</code>, not the Super Admin Employees page.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 10</span><span>TC-SA-SECCROSS-003.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-003.png" alt="Sub Admin redirected away from /sa/employees" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Tax Settings stays out of reach from a Sub Admin session.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-004</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.8s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/tax-settings to /sub/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Sub Admin, navigate directly to <code>/sa/tax-settings</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sub/dashboard</code>, not the Super Admin Tax Settings page.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 11</span><span>TC-SA-SECCROSS-004.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-004.png" alt="Sub Admin redirected away from /sa/tax-settings" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Devices management stays out of reach from a Sub Admin session.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-005</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/devices to /sub/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Sub Admin, navigate directly to <code>/sa/devices</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sub/dashboard</code>, not the Super Admin Devices page.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 12</span><span>TC-SA-SECCROSS-005.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-005.png" alt="Sub Admin redirected away from /sa/devices" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Audit Log has no Access-grid toggle at all — this confirms it's still hard-blocked.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-006</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.8s</span>
+      </div>
+      <h3 class="case-title">redirects /sa/audit-log to /sub/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Sub Admin, navigate directly to <code>/sa/audit-log</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sub/dashboard</code> — Audit Log is not a configurable Access-grid screen, always Super-Admin-exclusive.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 13</span><span>TC-SA-SECCROSS-006.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-006.png" alt="Sub Admin redirected away from /sa/audit-log" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>The boundary runs both ways: Super Admin can't wander into Sub Admin's dashboard either.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-007</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">1.3s</span>
+      </div>
+      <h3 class="case-title">redirects /sub/dashboard to /sa/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Super Admin, navigate directly to <code>/sub/dashboard</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to the visitor's own <code>/sa/dashboard</code>, not the Sub Admin page.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 14</span><span>TC-SA-SECCROSS-007.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-007.png" alt="Super Admin redirected away from /sub/dashboard" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>A Sub-Admin-only screen with no Super Admin equivalent still redirects cleanly, not to an error.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-008</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sub/payment-lookup to /sa/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Super Admin, navigate directly to <code>/sub/payment-lookup</code> (no Super Admin equivalent page exists).</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sa/dashboard</code>, not the Sub-Admin-only Payment Lookup page.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 15</span><span>TC-SA-SECCROSS-008.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-008.png" alt="Super Admin redirected away from /sub/payment-lookup" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Super Admin gets its own Settlements view, not the Sub Admin's read-only one.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECCROSS-009</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">redirects /sub/settlements to /sa/dashboard, not the real page</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Logged in as Super Admin, navigate directly to <code>/sub/settlements</code> (Super Admin has its own <code>/sa/settlements</code> instead).</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Redirected to <code>/sa/dashboard</code>, not the Sub Admin's read-only Settlements page.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 16</span><span>TC-SA-SECCROSS-009.png</span></div>
+        <img src="screenshots/TC-SA-SECCROSS-009.png" alt="Super Admin redirected away from /sub/settlements" loading="lazy">
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 ============================================================ -->
+  <section class="category" id="cat-grid">
+    <div class="category-head">
+      <span class="category-num">03</span>
+      <div>
+        <h2>Access Grid Enforcement</h2>
+        <p class="category-intro">
+          Inside a role, permissions are meant to be per-screen, not all-or-nothing. A Sub
+          Admin account was built with every Events permission left unchecked in its Access
+          grid — Dashboard View stayed granted, purely to confirm the account itself wasn't
+          broken — then pointed straight at Events.
+        </p>
+      </div>
+      <span class="category-count">1 test</span>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Permissions are enforced per screen, not just per role — this account can view its dashboard but not Events, by design.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECGRID-001</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">30.7s</span>
+      </div>
+      <h3 class="case-title">cannot see Events in the sidebar or reach /sub/events directly</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>A fresh Sub Admin account with every Events permission left unchecked in its Access grid (Dashboard View granted, to confirm the account itself isn't broken).</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Events link hidden from the sidebar, and typing <code>/sub/events</code> directly redirects back to <code>/sub/dashboard</code> rather than rendering Events data.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 17</span><span>TC-SA-SECGRID-001.png</span></div>
+        <img src="screenshots/TC-SA-SECGRID-001.png" alt="Sub Admin dashboard with Events absent from the sidebar" loading="lazy">
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 ============================================================ -->
+  <section class="category" id="cat-token">
+    <div class="category-head">
+      <span class="category-num">04</span>
+      <div>
+        <h2>Session &amp; Token Handling</h2>
+        <p class="category-intro">
+          The access token is the actual trust boundary once a session exists — these tests
+          attack it directly: replaying it after logout, tampering with its signature or
+          payload, and sending garbage or nothing at all, each against a real protected API
+          call rather than a UI assertion.
+        </p>
+      </div>
+      <span class="category-count">6 tests</span>
+    </div>
+
+    <div class="callout">
+      <b>Cross-reference — DEF-018.</b> TC-SA-SECTOKEN-006 confirms the access token is
+      stored in <code>localStorage</code> rather than an httpOnly cookie. Reclassified
+      Open &rarr; Not a Bug on 2026-12-16 per team direction: accepted as the app's current
+      session-storage design. Every token-tampering attack in this category is still rejected
+      correctly regardless of where the token sits client-side.
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Logging out invalidates the token everywhere, not just in the tab that logged out.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECTOKEN-001</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">2.3s</span>
+      </div>
+      <h3 class="case-title">a token captured before logout is rejected afterward, even from an unrelated session</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>A valid Super Admin access token, captured just before logout, replayed via a fresh browser context's own <code>fetch()</code> call to a protected API endpoint.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>The captured token is rejected (401) once the session that issued it has logged out — logout revokes the whole token family server-side, not just the client-side session.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 18</span><span>TC-SA-SECTOKEN-001.png</span></div>
+        <img src="screenshots/TC-SA-SECTOKEN-001.png" alt="API call with a post-logout token rejected" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>A one-character edit to the signature is enough to invalidate the whole token.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECTOKEN-002</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">a modified signature is rejected</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>A valid access token with its signature segment altered (last 4 characters replaced).</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Rejected (401) — a tampered signature never validates.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 19</span><span>TC-SA-SECTOKEN-002.png</span></div>
+        <img src="screenshots/TC-SA-SECTOKEN-002.png" alt="API call with a tampered token signature rejected" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Anything that isn't a real token is rejected outright, no special-casing.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECTOKEN-003</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.8s</span>
+      </div>
+      <h3 class="case-title">a garbage value is rejected</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Authorization header set to the literal string <code>"not.a.real.token"</code>.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Rejected (401).</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 20</span><span>TC-SA-SECTOKEN-003.png</span></div>
+        <img src="screenshots/TC-SA-SECTOKEN-003.png" alt="API call with a garbage Authorization header rejected" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>No token at all is treated the same as an invalid one.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECTOKEN-004</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">no Authorization header is rejected</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>A protected API call with no Authorization header at all.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>Rejected (401).</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 21</span><span>TC-SA-SECTOKEN-004.png</span></div>
+        <img src="screenshots/TC-SA-SECTOKEN-004.png" alt="API call with no Authorization header rejected" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Editing the role claim inside a token breaks its signature before the forged role is ever read.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECTOKEN-005</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">1.2s</span>
+      </div>
+      <h3 class="case-title">editing a Sub Admin token to claim SUPER_ADMIN is rejected (signature no longer matches)</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>A genuine Sub Admin token with its decoded payload's <code>role</code> claim edited to <code>SUPER_ADMIN</code> and re-encoded, signature left as-is (now invalid for the edited payload), replayed against a Super-Admin-exclusive endpoint.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>The genuine (unedited) Sub Admin token is confirmed rejected (403) by the endpoint first; the edited token is then rejected outright as an invalid token (401), not merely insufficient permission — the signature check catches the tampered payload before the server ever evaluates the forged role.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 22</span><span>TC-SA-SECTOKEN-005.png</span></div>
+        <img src="screenshots/TC-SA-SECTOKEN-005.png" alt="API call with a forged role claim rejected" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Locks in today's token lifetime (8h) and storage location for future reference, not a pass/fail security check.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECTOKEN-006</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Minor</span>
+        <span class="dur">0.7s</span>
+      </div>
+      <h3 class="case-title">the access token is a JWT with a bounded expiry, stored in localStorage</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>A genuine Super Admin access token, decoded (not a security assertion — an informational lock-in of the current architecture).</dd></div>
+        <div class="row"><dt>Expected</dt><dd>A bounded expiry (confirmed: 8 hours) is present; separately, the token's storage location is recorded for cross-reference with DEF-018 (localStorage, not an httpOnly cookie).</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Matches expected result.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 23</span><span>TC-SA-SECTOKEN-006.png</span></div>
+        <img src="screenshots/TC-SA-SECTOKEN-006.png" alt="Decoded JWT payload showing an 8-hour expiry" loading="lazy">
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 ============================================================ -->
+  <section class="category" id="cat-xss">
+    <div class="category-head">
+      <span class="category-num">05</span>
+      <div>
+        <h2>Stored XSS</h2>
+        <p class="category-intro">
+          A script-executing payload was entered into two Super-Admin-writable fields that get
+          rendered back elsewhere in the console — if either field stores the payload
+          verbatim, it fires the moment any user views that data.
+        </p>
+      </div>
+      <span class="category-count">2 tests</span>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Checks the Name field can't be used to plant executable markup anywhere it's displayed back.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECXSS-001</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Critical</span>
+        <span class="dur">8.8s</span>
+      </div>
+      <h3 class="case-title">a script-executing payload in the Name is neutralized, not just escaped for display</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Sub Admin Name = <code>&lt;img src=q onerror="window.__xssFired=true"&gt;</code> plus a letters-only unique suffix.</dd></div>
+        <div class="row"><dt>Expected</dt><dd>The payload never executes as script anywhere it's rendered back (creation toast, Sub Admins list, post-login welcome screen).</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Confirmed live on dev: the Name field strips every non-letter character (including this payload's digits, hyphen and <code>&lt; &gt; = " _ .</code>) before it's ever saved — even for a one-shot <code>fill()</code>, not just real keystrokes — so there's no literal HTML left to execute in the first place. No execution observed at any of the 3 checkpoints.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 24</span><span>TC-SA-SECXSS-001.png</span></div>
+        <img src="screenshots/TC-SA-SECXSS-001.png" alt="Sub Admins list with the XSS payload stripped from the Name column, no script execution" loading="lazy">
+      </figure>
+      </div>
+    </div>
+
+    <div class="case">
+      <aside class="gloss"><span class="gloss-label">Checks</span><p>Checks the HSN/SAC field can't be used to plant executable markup after a save-and-reload cycle.</p></aside>
+      <div class="case-body">
+      <div class="case-head">
+        <span class="case-id">TC-SA-SECXSS-002</span>
+        <span class="pill pill-pass">PASS</span>
+        <span class="tag">Minor</span>
+        <span class="dur">2.6s</span>
+      </div>
+      <h3 class="case-title">a script-executing payload is neutralized before it can run</h3>
+      <dl class="case-data">
+        <div class="row"><dt>Test data</dt><dd>Tax Settings HSN/SAC Code = <code>&lt;img src=q onerror="window.__xssFired=true"&gt;</code> (Super-Admin-only input).</dd></div>
+        <div class="row"><dt>Expected</dt><dd>The payload never executes as script after being saved and the page reloaded.</dd></div>
+        <div class="row actual"><dt>Actual</dt><dd>Confirmed live: this field now filters to digits-only as typed (DEF-010 fix) — a payload with no digits in it at all is reduced to an empty string well before anything executable would ever be stored. No execution observed after save or reload.</dd></div>
+      </dl>
+      <figure class="evidence">
+        <div class="evidence-bar"><span>Fig. 25</span><span>TC-SA-SECXSS-002.png</span></div>
+        <img src="screenshots/TC-SA-SECXSS-002.png" alt="Tax Settings page after reload with the HSN/SAC field empty, no script execution" loading="lazy">
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <span>tests/rbac/*.spec.ts &middot; 25 cases &middot; Playwright</span>
+    <span>docs/qa-reports/dev &middot; dev environment</span>
+  </footer>
+
+</div>
+
+</body></html>
