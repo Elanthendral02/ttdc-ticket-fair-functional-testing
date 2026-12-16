@@ -45,7 +45,8 @@ export class ReportsPage extends BasePage {
     this.statusFilter = page.getByRole('combobox', { name: 'Status' });
     this.resetButton = page.getByRole('button', { name: 'Reset' });
     this.applyFiltersButton = page.getByRole('button', { name: 'Apply Filters' });
-    this.searchInput = page.getByPlaceholder('Search by ticket no., visitor, bank ref…');
+    // Confirmed live 2026-12-16: shortened from "Search by ticket no., visitor, bank ref…".
+    this.searchInput = page.getByPlaceholder('Search by ticket no.');
     this.table = page.getByRole('table');
   }
 

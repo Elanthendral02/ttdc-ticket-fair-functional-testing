@@ -414,24 +414,28 @@ const META = {
     priority: 'High', severity: 'Critical',
   },
 
-  'super-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {
+  // Confirmed live 2026-12-16: Gate Entries moved to the same report-style layout as every
+  // other Reports tab (Date range picker + Event filter + Reset/Apply Filters, tabs instead of
+  // section headings) — the old standalone Today/Yesterday/This Week buttons and From/To date
+  // fields are gone; the 3 presets now live inside the Date range picker's own popover.
+  'super-admin\\gate-entries.spec.ts::loads with the Date range picker and summary tiles': {
     testData: 'Navigate to /sa/reports/gate-entries as Super Admin',
-    expected: 'Today / Yesterday / This Week shortcuts and From/To date fields are visible.',
+    expected: 'Date range picker and the Persons admitted / Scans / Rejected / Most common reason tiles are visible.',
     priority: 'Medium', severity: 'Minor',
   },
-  'super-admin\\gate-entries.spec.ts::exposes the By day, By gate employee and Scans sections @regression': {
+  'super-admin\\gate-entries.spec.ts::exposes the By day, By gate employee and Scans tabs @regression': {
     testData: 'Gate Entries default view',
-    expected: '"By day", "By gate employee" and "Scans (latest 500)" section headings are visible.',
+    expected: '"By day", "By gate employee" and "Scans" tabs are visible.',
     priority: 'Medium', severity: 'Minor',
   },
   'super-admin\\gate-entries.spec.ts::switches to the Yesterday quick range @regression': {
-    testData: 'Click "Yesterday" quick-range button',
-    expected: "From/To date fields update to yesterday's date and the button shows a pressed/selected state (aria-pressed=true).",
+    testData: 'Open the Date range picker, click "Yesterday", Done, then Apply Filters',
+    expected: 'The Date range input\'s value changes from today\'s date; the "Yesterday" preset shows a pressed/selected state (aria-pressed=true).',
     priority: 'Medium', severity: 'Minor',
   },
   'super-admin\\gate-entries.spec.ts::switches to the This Week quick range @regression': {
-    testData: 'Click "This Week" quick-range button',
-    expected: "From/To date fields update to this week's range and the button shows a pressed/selected state (aria-pressed=true); the previously-selected button's aria-pressed returns to false.",
+    testData: 'Open the Date range picker, click "This Week", Done, then Apply Filters',
+    expected: 'The Date range input\'s value changes from today\'s date to a "D MMM – D MMM YYYY" range; the "This Week" preset shows a pressed/selected state (aria-pressed=true).',
     priority: 'Medium', severity: 'Minor',
   },
   'super-admin\\gate-entries.spec.ts::exposes the event filter @regression': {
@@ -667,26 +671,22 @@ const META = {
     expected: 'Sub Admins, Audit Log and General Settings links are not present (Super-Admin-only sections).',
     priority: 'High', severity: 'Major',
   },
+  // Devices became Super-Admin-only on 11 Dec 2026, and Payment Lookup's sidebar link was
+  // hidden on 14 Dec 2026 (both confirmed live) — neither is granted to this account anymore.
   'sub-admin\\dashboard.spec.ts::sidebar exposes the modules granted to this account': {
-    testData: 'Log in as Sub Admin (default Access template: Dashboard/Events/Employees/Devices/Reports/Gate/Payment Lookup/Tax Settings/Settlements)',
-    expected: 'Each granted module\'s sidebar link is visible.',
+    testData: 'Log in as Sub Admin (default Access template: Dashboard/Events/Employees/Reports/Gate/Tax Settings/Settlements)',
+    expected: 'Each granted module\'s sidebar link is visible; Devices and Payment Lookup links are absent.',
     priority: 'High', severity: 'Major',
   },
 
-  'sub-admin\\devices.spec.ts::loads the registered device list': {
+  // Devices became a Super-Admin-only screen as of 11 Dec 2026 (confirmed live) — no Sub Admin
+  // device list exists anymore to filter, so the 2 tests that used to cover its filters were
+  // removed rather than rewritten against nothing (see tests/super-admin/devices.spec.ts for
+  // that coverage instead).
+  'sub-admin\\devices.spec.ts::/sub/devices redirects away instead of showing a device list': {
     testData: 'Navigate to /sub/devices as Sub Admin',
-    expected: 'Devices heading and table are visible.',
+    expected: 'Redirected away (to the Sub Admin\'s own dashboard) — no Devices heading or table rendered.',
     priority: 'Medium', severity: 'Minor',
-  },
-  'sub-admin\\devices.spec.ts::filters the list by name or hardware ID @regression': {
-    testData: 'Search: "zzz-no-such-device-zzz"',
-    expected: 'Table shows a "no devices" style empty state.',
-    priority: 'Medium', severity: 'Minor',
-  },
-  'sub-admin\\devices.spec.ts::exposes type and status filters @regression': {
-    testData: 'Navigate to /sub/devices as Sub Admin',
-    expected: 'Type and Status filter dropdowns are visible.',
-    priority: 'Low', severity: 'Minor',
   },
 
   'sub-admin\\employees.spec.ts::loads on the Counter Employees tab by default': {
@@ -949,24 +949,26 @@ const META = {
     expected: 'Each step shows its correct validation message in sequence; the wizard never reaches the detail page at any point — nothing is ever created.',
     priority: 'High', severity: 'Major',
   },
-  'sub-admin\\gate-entries.spec.ts::loads with quick date-range shortcuts and summary tiles': {
+  // Same report-style layout change as tests/super-admin/gate-entries.spec.ts (confirmed live
+  // this is the identical component, just a different base path) — see that file's META header.
+  'sub-admin\\gate-entries.spec.ts::loads with the Date range picker and summary tiles': {
     testData: 'Navigate to /sub/reports/gate-entries as Sub Admin',
-    expected: 'Today/Yesterday/This Week buttons and From/To date groups are visible.',
+    expected: 'Date range picker and the Persons admitted / Scans / Rejected / Most common reason tiles are visible.',
     priority: 'Medium', severity: 'Minor',
   },
-  'sub-admin\\gate-entries.spec.ts::exposes the By day, By gate employee and Scans sections @regression': {
+  'sub-admin\\gate-entries.spec.ts::exposes the By day, By gate employee and Scans tabs @regression': {
     testData: 'Navigate to /sub/reports/gate-entries as Sub Admin',
-    expected: 'By day, By gate employee and Scans (latest 500) section headings are visible.',
+    expected: '"By day", "By gate employee" and "Scans" tabs are visible.',
     priority: 'Low', severity: 'Minor',
   },
   'sub-admin\\gate-entries.spec.ts::switches to the Yesterday quick range @regression': {
-    testData: 'Click "Yesterday"',
-    expected: 'From date updates away from today\'s date.',
+    testData: 'Open the Date range picker, click "Yesterday", Done, then Apply Filters',
+    expected: 'The Date range input\'s value changes from today\'s date.',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\gate-entries.spec.ts::switches to the This Week quick range @regression': {
-    testData: 'Click "This Week"',
-    expected: 'From date updates away from today\'s date.',
+    testData: 'Open the Date range picker, click "This Week", Done, then Apply Filters',
+    expected: 'The Date range input\'s value changes from today\'s date.',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\gate-entries.spec.ts::exposes the event filter @regression': {
@@ -975,9 +977,12 @@ const META = {
     priority: 'Low', severity: 'Minor',
   },
 
-  'sub-admin\\payment-lookup.spec.ts::loads with search, filters and quick status shortcuts': {
+  // Payment Lookup's sidebar link was hidden on 14 Dec 2026 and its old quick status-shortcut
+  // buttons (All/Needs attention/Paid/Pending/Refund due) were removed, replaced by the Status
+  // dropdown below (both confirmed live) — the page itself is still directly reachable.
+  'sub-admin\\payment-lookup.spec.ts::loads with the search box visible': {
     testData: 'Navigate to /sub/payment-lookup as Sub Admin',
-    expected: 'Search box and All/Needs attention/Paid/Pending/Refund due quick-status buttons are visible.',
+    expected: 'Search box is visible.',
     priority: 'Medium', severity: 'Minor',
   },
   'sub-admin\\payment-lookup.spec.ts::exposes channel, status and event filters @regression': {
@@ -987,7 +992,7 @@ const META = {
   },
   'sub-admin\\payment-lookup.spec.ts::searching for a non-existent reference shows no results @regression': {
     testData: 'Search: "zzz-no-such-payment-zzz"',
-    expected: '"No payments" style empty state shown.',
+    expected: '"No payment matches this search and these filters." message shown.',
     priority: 'Medium', severity: 'Minor',
   },
 

@@ -8,6 +8,11 @@ import { SidebarComponent } from '../components/sidebar.component';
  * finding a single payment (ticket no, mobile, order ID, RRN, UTR or payment ref) and checking
  * its status/settlement. No Super Admin equivalent page object exists yet (that module hasn't
  * been covered on the Super Admin side either), so this is built fresh rather than subclassed.
+ *
+ * As of 14 Dec 2026 (confirmed live) the Payment Lookup link is hidden from the Sub Admin
+ * sidebar — see SubAdminDashboardPage's sidebar test — though the page itself still renders fine
+ * on direct navigation. Its old "All / Needs attention / Paid / Pending / Refund due" quick
+ * status-shortcut buttons are also gone, replaced by the Status dropdown below.
  */
 export class PaymentLookupPage extends BasePage {
   readonly sidebar: SidebarComponent;
@@ -17,11 +22,6 @@ export class PaymentLookupPage extends BasePage {
   readonly statusFilter: Locator;
   readonly eventFilter: Locator;
   readonly sortSelect: Locator;
-  readonly allStatusButton: Locator;
-  readonly needsAttentionButton: Locator;
-  readonly paidButton: Locator;
-  readonly pendingButton: Locator;
-  readonly refundDueButton: Locator;
   readonly moreFiltersButton: Locator;
 
   constructor(page: Page) {
@@ -38,11 +38,6 @@ export class PaymentLookupPage extends BasePage {
     this.statusFilter = page.getByRole('combobox', { name: 'Status', exact: true });
     this.eventFilter = page.getByRole('combobox', { name: 'Event', exact: true });
     this.sortSelect = page.getByRole('combobox', { name: 'Sort by' });
-    this.allStatusButton = page.getByRole('button', { name: 'All', exact: true });
-    this.needsAttentionButton = page.getByRole('button', { name: 'Needs attention' });
-    this.paidButton = page.getByRole('button', { name: 'Paid', exact: true });
-    this.pendingButton = page.getByRole('button', { name: 'Pending', exact: true });
-    this.refundDueButton = page.getByRole('button', { name: 'Refund due' });
     this.moreFiltersButton = page.getByRole('button', { name: /More filters/ });
   }
 

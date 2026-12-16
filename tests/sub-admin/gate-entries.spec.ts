@@ -1,45 +1,46 @@
 import { test, expect } from '../../src/fixtures';
 
 /** Sub Admin's own `/sub/reports/gate-entries` — same component as Super Admin's
- * `/sa/reports/gate-entries`, same read-only depth. */
+ * `/sa/reports/gate-entries`, same read-only depth. Confirmed live 2026-12-16 this moved to the
+ * same report-style layout as every other Reports tab — see
+ * tests/super-admin/gate-entries.spec.ts's file header for the full before/after. */
 test.describe('Sub Admin gate entries @sub-admin @smoke', () => {
   test.beforeEach(async ({ subAdminGateEntriesPage }) => {
     await subAdminGateEntriesPage.goto();
   });
 
-  test('loads with quick date-range shortcuts and summary tiles', async ({
+  test('loads with the Date range picker and summary tiles', async ({
     subAdminGateEntriesPage,
   }) => {
     await subAdminGateEntriesPage.expectLoaded();
     await subAdminGateEntriesPage.sidebar.expectActiveSection('Gate Entries');
-    await expect(subAdminGateEntriesPage.todayButton).toBeVisible();
-    await expect(subAdminGateEntriesPage.yesterdayButton).toBeVisible();
-    await expect(subAdminGateEntriesPage.thisWeekButton).toBeVisible();
-    await expect(subAdminGateEntriesPage.fromDateGroup).toBeVisible();
-    await expect(subAdminGateEntriesPage.toDateGroup).toBeVisible();
+    await expect(subAdminGateEntriesPage.dateRangeInput).toBeVisible();
+    await expect(subAdminGateEntriesPage.personsAdmittedTile).toBeVisible();
+    await expect(subAdminGateEntriesPage.scansTile).toBeVisible();
+    await expect(subAdminGateEntriesPage.rejectedTile).toBeVisible();
+    await expect(subAdminGateEntriesPage.mostCommonReasonTile).toBeVisible();
   });
 
-  test('exposes the By day, By gate employee and Scans sections @regression', async ({
+  test('exposes the By day, By gate employee and Scans tabs @regression', async ({
     subAdminGateEntriesPage,
   }) => {
-    await expect(subAdminGateEntriesPage.byDayHeading).toBeVisible();
-    await expect(subAdminGateEntriesPage.byGateEmployeeHeading).toBeVisible();
-    await expect(subAdminGateEntriesPage.scansHeading).toBeVisible();
+    await expect(subAdminGateEntriesPage.byDayTab).toBeVisible();
+    await expect(subAdminGateEntriesPage.byGateEmployeeTab).toBeVisible();
+    await expect(subAdminGateEntriesPage.scansTab).toBeVisible();
   });
 
   test('switches to the Yesterday quick range @regression', async ({ subAdminGateEntriesPage }) => {
-    const todayDate = await subAdminGateEntriesPage.fromDateGroup.innerText();
-    await subAdminGateEntriesPage.yesterdayButton.click();
-    await expect(subAdminGateEntriesPage.fromDateGroup).not.toHaveText(todayDate);
-    // DEF-003 confirmed fixed on dev 2026-12-15 — see tests/super-admin/gate-entries.spec.ts.
-    await expect(subAdminGateEntriesPage.yesterdayButton).toHaveAttribute('aria-pressed', 'true');
+    const todayValue = await subAdminGateEntriesPage.dateRangeInput.inputValue();
+    await subAdminGateEntriesPage.pickDateRangePreset('Yesterday');
+    await subAdminGateEntriesPage.applyFiltersButton.click();
+    await expect(subAdminGateEntriesPage.dateRangeInput).not.toHaveValue(todayValue);
   });
 
   test('switches to the This Week quick range @regression', async ({ subAdminGateEntriesPage }) => {
-    const todayDate = await subAdminGateEntriesPage.fromDateGroup.innerText();
-    await subAdminGateEntriesPage.thisWeekButton.click();
-    await expect(subAdminGateEntriesPage.fromDateGroup).not.toHaveText(todayDate);
-    await expect(subAdminGateEntriesPage.thisWeekButton).toHaveAttribute('aria-pressed', 'true');
+    const todayValue = await subAdminGateEntriesPage.dateRangeInput.inputValue();
+    await subAdminGateEntriesPage.pickDateRangePreset('This Week');
+    await subAdminGateEntriesPage.applyFiltersButton.click();
+    await expect(subAdminGateEntriesPage.dateRangeInput).not.toHaveValue(todayValue);
   });
 
   test('exposes the event filter @regression', async ({ subAdminGateEntriesPage }) => {

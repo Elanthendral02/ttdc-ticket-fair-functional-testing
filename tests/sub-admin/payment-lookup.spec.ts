@@ -1,21 +1,17 @@
 import { test, expect } from '../../src/fixtures';
 
 /** Sub Admin's `/sub/payment-lookup` — read-only search/filter tool, no Super Admin counterpart
- * built yet. Confirmed live: no create/edit action anywhere on this page. */
+ * built yet. Confirmed live: no create/edit action anywhere on this page. As of 14 Dec 2026 its
+ * sidebar link is hidden (see SubAdminDashboardPage's sidebar test) and its old quick
+ * status-shortcut buttons are gone — the page itself is still directly reachable, just unlinked. */
 test.describe('Sub Admin payment lookup @sub-admin @smoke', () => {
   test.beforeEach(async ({ paymentLookupPage }) => {
     await paymentLookupPage.goto();
   });
 
-  test('loads with search, filters and quick status shortcuts', async ({ paymentLookupPage }) => {
+  test('loads with the search box visible', async ({ paymentLookupPage }) => {
     await paymentLookupPage.expectLoaded();
-    await paymentLookupPage.sidebar.expectActiveSection('Payment Lookup');
     await expect(paymentLookupPage.searchInput).toBeVisible();
-    await expect(paymentLookupPage.allStatusButton).toBeVisible();
-    await expect(paymentLookupPage.needsAttentionButton).toBeVisible();
-    await expect(paymentLookupPage.paidButton).toBeVisible();
-    await expect(paymentLookupPage.pendingButton).toBeVisible();
-    await expect(paymentLookupPage.refundDueButton).toBeVisible();
   });
 
   test('exposes channel, status and event filters @regression', async ({ paymentLookupPage }) => {
@@ -30,6 +26,8 @@ test.describe('Sub Admin payment lookup @sub-admin @smoke', () => {
     paymentLookupPage,
   }) => {
     await paymentLookupPage.searchFor('zzz-no-such-payment-zzz');
-    await expect(page.getByText(/no payments/i)).toBeVisible();
+    // Confirmed live 2026-12-16: copy changed from a generic "No payments yet." to this more
+    // specific message once a search/filter is actually active.
+    await expect(page.getByText('No payment matches this search and these filters.')).toBeVisible();
   });
 });

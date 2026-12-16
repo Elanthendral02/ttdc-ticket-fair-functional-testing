@@ -35,16 +35,22 @@ test.describe('Sub Admin dashboard @sub-admin @smoke', () => {
     await expect(sidebar.generalSettingsLink).toHaveCount(0);
   });
 
+  /**
+   * Devices became Super-Admin-only on 11 Dec 2026, and the Payment Lookup link was hidden from
+   * the Sub Admin sidebar on 14 Dec 2026 (both confirmed live) — neither is expected here anymore.
+   * Audit Log is omitted too: it's only shown when that access is separately granted, which this
+   * test account's default Access template doesn't include.
+   */
   test('sidebar exposes the modules granted to this account', async ({ subAdminDashboardPage }) => {
     const { sidebar } = subAdminDashboardPage;
     await expect(sidebar.dashboardLink).toBeVisible();
     await expect(sidebar.eventsLink).toBeVisible();
     await expect(sidebar.employeesLink).toBeVisible();
-    await expect(sidebar.devicesLink).toBeVisible();
     await expect(sidebar.reportsLink).toBeVisible();
     await expect(sidebar.gateEntriesLink).toBeVisible();
-    await expect(sidebar.paymentLookupLink).toBeVisible();
     await expect(sidebar.taxSettingsLink).toBeVisible();
     await expect(sidebar.settlementsLink).toBeVisible();
+    await expect(sidebar.devicesLink).toHaveCount(0);
+    await expect(sidebar.paymentLookupLink).toHaveCount(0);
   });
 });

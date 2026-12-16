@@ -36,6 +36,27 @@ function ensureTamilScript(text: string, fallback: string): string {
   return /[஀-௿]/.test(text) ? text : fallback;
 }
 
+const TAMIL_DIGITS = '௦௧௨௩௪௫௬௭௮௯';
+
+/** Tamil-script digits for `n` — survives the Tamil field's own "real Tamil script only"
+ * character filter (confirmed live the Unicode Tamil digit block U+0BE6–U+0BEF counts as Tamil
+ * script there), unlike plain ASCII digits. */
+function toTamilDigits(n: number): string {
+  return String(n)
+    .split('')
+    .map((d) => TAMIL_DIGITS[Number(d)])
+    .join('');
+}
+
+/** A fresh, always-unique Tamil fallback for the Event Name field specifically — unlike the
+ * fixed fallbacks used for venue/city (never required to be globally unique), an event's Tamil
+ * name IS checked for uniqueness on its own, independent of the English name (confirmed live:
+ * "An event named நிகழ்வு பெயர் already exists" once a 2nd QA event ever fell back to that same
+ * fixed placeholder on the same day). */
+function uniqueTamilEventNameFallback(): string {
+  return `நிகழ்வு பெயர் ${toTamilDigits(Date.now())}`;
+}
+
 /** Events list at `/sa/events`. */
 export class EventsPage extends BasePage {
   /** `/sa` for Super Admin, `/sub` for Sub Admin — see SubAdminEventsPage. */
@@ -290,7 +311,9 @@ export class CreateEventPage extends BasePage {
 
   async fillEventDetails(details: EventDetailsInput): Promise<void> {
     await this.eventNameEnglishInput.fill(details.nameEnglish);
-    await this.eventNameTamilInput.fill(ensureTamilScript(details.nameTamil, 'நிகழ்வு பெயர்'));
+    await this.eventNameTamilInput.fill(
+      ensureTamilScript(details.nameTamil, uniqueTamilEventNameFallback()),
+    );
     // Description and the banner upload only exist on dev's build, not QA's — confirmed live
     // (QA's step 1 has no such fields at all), so these are skipped entirely when absent rather
     // than failing on QA.
