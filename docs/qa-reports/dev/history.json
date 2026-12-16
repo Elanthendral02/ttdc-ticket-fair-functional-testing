@@ -228,5 +228,15 @@
     "fail": 1,
     "blocked": 0,
     "defects": 19
+  },
+  {
+    "timestamp": "2026-12-16T12:17:24+05:30",
+    "commit": "9d7a879",
+    "label": "Update Sub Admin tests for intentional app changes; fix 2 unrelated bugs found while retesting",
+    "total": 223,
+    "pass": 222,
+    "fail": 1,
+    "blocked": 0,
+    "defects": 19
   }
 ]
