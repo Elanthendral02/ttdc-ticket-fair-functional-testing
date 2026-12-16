@@ -275,8 +275,11 @@ function titleBlock(ws, colSpan, title, subtitle) {
     [
       ['As a Sub Admin, look at the sidebar', 'No "Audit Log" link anywhere', 'Matches expected'],
       ['As a Sub Admin, navigate directly to /sa/audit-log or /sub/audit-log', 'Redirected to /sub/dashboard — not even a read-only view', 'Matches expected'],
-      ['Search for a nonsense string, e.g. "zzz-no-such-entry-zzz"', 'Table shows 0 rows / an empty state, no error', 'Matches expected'],
+      ['Search for a plain nonsense string, e.g. "zzz-no-such-entry-zzz"', 'Table shows 0 rows / an empty state, no error', 'Matches expected — "No entries match your filters."'],
+      ['Search a SQL-injection-style string, e.g. \' OR 1=1 --', 'Treated as a literal search term — no error, no data leak, correctly matches nothing', 'Matches expected — confirmed via the numeric summary, not just a row count'],
+      ['Search an extremely long string (3000+ characters)', 'No crash/truncation error; correctly matches nothing', 'Matches expected — page stays stable'],
       ['Filter by an Action + User + Event combination that matches nothing', 'Empty result, not an error page', 'Matches expected'],
+      ['Filter down to 0 matching rows, then look at Export CSV/Export Excel', 'Buttons should be disabled (nothing meaningful to export)', 'Matches expected — both disabled when the filtered set is empty'],
       ['Look for an Edit or Delete action on any row', 'None exists anywhere — read-only by design', 'Matches expected'],
     ],
     3,
@@ -299,8 +302,7 @@ function titleBlock(ws, colSpan, title, subtitle) {
   styleHeaderRow(support.addRow(['Steps', 'Expected', '']));
   addDataRows(support, [
     ['Go to /sa/support-log', 'Loads populated, defaulted to "Last 1 hour" / "All areas"', ''],
-    ['Click the "Login" category chip', 'Table narrows to Login-area requests; Area dropdown updates to "Login"', ''],
-    ['Search a known ticket number (e.g. one just sold at Counter)', 'Table narrows to server requests referencing that ticket', ''],
+    ['Click the "Login" category chip', 'Table narrows to Login-area requests; Area dropdown updates to "Login" (confirmed: 427 -> 48 entries)', ''],
     ['Click "Export CSV" / "Export Excel"', 'File downloads', ''],
     ['Open an entry', 'Shows the full detail the server logged for that request', ''],
     ['Perform any search here, then check Audit Log afterward', 'A "Server Log Searched" entry appears in the Audit Log — this screen is itself audited', ''],
@@ -314,7 +316,11 @@ function titleBlock(ws, colSpan, title, subtitle) {
     [
       ['As a Sub Admin, look at the sidebar', 'No "Support Log" link anywhere', 'Matches expected'],
       ['As a Sub Admin, navigate directly to /sa/support-log', 'Redirected away (same pattern as Audit Log)', 'Matches expected'],
-      ['Search for a nonsense string, e.g. "zzz-no-such-entry-zzz"', '0 matching entries, no error', 'Matches expected'],
+      ['Search a known ticket number, or real text visibly present in several rows, e.g. "audit logs"', 'Entry count should narrow to just the matching requests', 'DEFECT DEF-020: entry count never changes — 437 before and after typing "audit logs" (real keystrokes, 3s settle)'],
+      ['Search a plain nonsense string, e.g. "zzz-no-such-entry-zzz"', '0 matching entries', 'DEFECT DEF-020: count stays at the full unfiltered total'],
+      ['Search a SQL-injection-style string, e.g. \' OR 1=1 --', 'No error, correctly matches nothing', 'No crash (safe), but DEFECT DEF-020: also does not filter'],
+      ['Search an extremely long string (3000+ characters)', 'No crash; correctly matches nothing', 'No crash (safe), but DEFECT DEF-020: also does not filter'],
+      ['Apply the "Login" chip, then ALSO type a non-matching search term', 'Should narrow further than the chip alone', 'Stays at the chip-only count (48) — search adds nothing, consistent with DEF-020'],
       ['Toggle "Only problems" during a period with no failed requests', 'Empty result, not an error state', 'Not independently re-verified this session — dev traffic is mostly 200 OK, a genuine failure may be hard to find on demand'],
     ],
     3,

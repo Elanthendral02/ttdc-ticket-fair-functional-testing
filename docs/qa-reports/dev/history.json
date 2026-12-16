@@ -248,5 +248,15 @@
     "fail": 0,
     "blocked": 0,
     "defects": 19
+  },
+  {
+    "timestamp": "2026-12-16T14:31:10+05:30",
+    "commit": "7b1c4f3",
+    "label": "Add manual test data for Audit Log, Support Log, and Gate Scanner",
+    "total": 223,
+    "pass": 223,
+    "fail": 0,
+    "blocked": 0,
+    "defects": 20
   }
 ]

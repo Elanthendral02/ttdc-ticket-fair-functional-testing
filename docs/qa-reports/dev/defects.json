@@ -335,5 +335,23 @@
     "actual": "RETRACTED 2026-12-16 — this was a test-automation bug, not a product defect. The Transactions table's own \"Page total\" summary is rendered as a `tbody tr` just like every real row, which the test's row-count locator didn't know to exclude. A search that correctly narrowed to exactly 1 real matching transaction therefore still showed \"2\" rows to that locator (1 data row + 1 footer), which looked identical to \"not filtering\" when originally investigated with only a raw count. The original multi-substring investigation (5 different search terms all appearing to leave the full row count unchanged) also didn't account for several of those terms legitimately matching more than one real transaction (e.g. shared date-suffix patterns, or a visitor name containing the QA_AUTO test-data prefix) — a correctly-filtered, genuinely-multi-match result looks the same as an unfiltered one from a bare count alone. Re-verified directly against the existing Transactions data: searching one row's own ticket number narrowed the table to exactly that row (plus the unrelated footer); searching a term with zero real matches correctly returned zero. The search box works correctly.",
     "impact": "None — retracted.",
     "devNote": "Raised live 2026-12-16 while building functional coverage for Reports search/filters (tests/super-admin/reports.spec.ts), based on a flawed row-count locator (see ReportsPage.tableRows(), now fixed to filter out the \"Page total\" row). Retested and retracted the same day once a user flagged that the row-count methodology looked suspect; confirmed via direct inspection of real table data that search has been working correctly all along. TC-SA-RPT-008's test was renamed off the DEF-019 label and now asserts (and passes) the correct behavior."
+  },
+  {
+    "id": "DEF-020",
+    "title": "Support Log's free-text Search box never narrows the entry list — it's a complete no-op",
+    "module": "Support Log",
+    "linkedTests": [],
+    "severity": "Major",
+    "priority": "High",
+    "status": "Open",
+    "steps": [
+      "Go to /sa/support-log as Super Admin (defaults to \"Last 1 hour\", \"All areas\")",
+      "Note the total entry count in the page's own summary line (e.g. \"427 entries, ...\")",
+      "Type any value into the Search box — real keystrokes, not just .fill(), with a 2-3s settle pause"
+    ],
+    "expected": "The entry list and its total count should narrow to only entries matching the search term — the page's own description explicitly promises this: \"Search by request id, order or booking id, ticket number, username or text.\"",
+    "actual": "Confirmed live across 5 different search terms, each checked against the page's own numeric entry-count summary (not just a row-count locator, learning from DEF-019's earlier false positive): a SQL-injection-style string (`' OR 1=1 --`), a 3000-character string, a plainly nonexistent string, that same nonexistent string combined with the \"Login\" category chip already active, and — most tellingly — the real, visibly-present term \"audit logs\" (which appears verbatim in many rows' \"What happened\" column, e.g. \"Opened: audit logs\"). Every single one left the total entry count completely unchanged (437 entries before and after typing \"audit logs\", with real per-character keystrokes and a 3s settle wait). By contrast, the category chips / Area dropdown DO correctly narrow the list (427 -> 48 entries when the \"Login\" chip is clicked) — this is isolated entirely to the free-text Search input.",
+    "impact": "The Search box is completely non-functional for its advertised purpose (finding a specific request by id, ticket number, username, or text) — a support engineer searching for a specific ticket/user during an incident gets the same undifferentiated stream regardless of what they type, with no indication anything is wrong. The Area/category chips remain a usable (if coarser) workaround. No security concern found in the process — the injection-style and oversized strings didn't error or crash, they just (like everything else) failed to filter.",
+    "devNote": "Found live 2026-12-16 while adding deeper functional negative coverage to docs/Manual-Test-Data.md's Audit Log / Support Log sections, at a user's request for more \"functionally negative\" cases beyond access-control checks. Deliberately cross-checked against the page's own numeric summary text (not a bare DOM row count) specifically to avoid repeating DEF-019's earlier mistake — this one is real."
   }
 ]
